@@ -53,7 +53,7 @@ static World *door_room(KeyColor key)
     level_index(l);
     nav_build(&w->nav, l);
     SDL_memset(w->monsters, 0, sizeof w->monsters);
-    SDL_memset(w->pickups, 0, sizeof w->pickups);
+    pickups_clear(&w->pickups);
     doors_start(w);
     pmove_spawn(&w->player, l->spawn, 0.0f);
     return w;
@@ -88,16 +88,15 @@ static Trace3 through(const World *w, float y)
 static void test_traces(void)
 {
     World *w = door_room(KEY_NONE);
-    LevelDoor *d = &w->level.doors[0];
     Trace3 t = through(w, 1.0f);
     CHECK(t.fraction < 1.0f && t.hit == LEVEL_DOOR_HIT && t.normal.z < -0.9f);
     CHECK(level_hit_material(&w->level, t.hit) == MAT_HULL && level_hit_material(&w->level, 0) == MAT_FLOOR);
     CHECK(level_point_solid(&w->level, vec3(0, 1, 0), 0.0f));
     CHECK(!level_box_fits(&w->level, vec3(0, 1.0f, 0), pmove_half(false)));   /* a body in the doorway: in the slab */
-    d->open = 0.5f;   /* the slab from 1.5 m to 4.5 m up */
+    door_set_open(&w->level, 0, 0.5f);   /* the slab from 1.5 m to 4.5 m up */
     CHECK(through(w, 1.0f).fraction >= 1.0f && through(w, 2.0f).fraction < 1.0f);
     CHECK(!level_point_solid(&w->level, vec3(0, 1, 0), 0.0f) && level_point_solid(&w->level, vec3(0, 2, 0), 0.0f));
-    d->open = 1.0f;
+    door_set_open(&w->level, 0, 1.0f);
     CHECK(through(w, 1.0f).fraction >= 1.0f && through(w, 2.5f).fraction >= 1.0f);
     Trace3 box;   /* the player's box walks through */
     level_trace(&w->level, vec3(0, 0.95f, -3), vec3(0, 0.95f, 3), pmove_half(false), &box);
@@ -107,7 +106,7 @@ static void test_traces(void)
 static void test_plain_door(void)
 {
     World *w = door_room(KEY_NONE);
-    const LevelDoor *d = &w->level.doors[0];
+    const Door3 *d = &w->level.doors.doors[0];
     CHECK(run_doors(w, 1.0f, EVT_DOOR_OPEN) == 0 && d->open == 0.0f);   /* the player far off */
     put_player(w, 0.0f, -2.5f);
     CHECK(run_doors(w, 1.0f, EVT_DOOR_OPEN) == 1 && d->open >= 1.0f);
@@ -125,7 +124,7 @@ static void test_plain_door(void)
 static void test_locked_door(void)
 {
     World *w = door_room(KEY_BLUE);
-    const LevelDoor *d = &w->level.doors[0];
+    const Door3 *d = &w->level.doors.doors[0];
     put_player(w, 0.0f, -1.4f);   /* right up to it */
     events_clear(&w->events);
     doors_tick(w, GAME_TICK_DT);
@@ -150,7 +149,7 @@ static void test_locked_door(void)
     CHECK(saw_event(w, EVT_KEY_PICKUP, KEY_BLUE) && w->doors.keys[KEY_BLUE] && w->doors.message == DOOR_MSG_GOT_KEY);
     CHECK(run_doors(w, 1.0f, EVT_KEY_PICKUP) == 0);
     put_player(w, 0.0f, -2.5f);
-    CHECK(run_doors(w, 1.0f, EVT_DOOR_OPEN) == 1 && d->open >= 1.0f && doors_may_pass(w, d));
+    CHECK(run_doors(w, 1.0f, EVT_DOOR_OPEN) == 1 && d->open >= 1.0f && doors_may_pass(w, 0));
 }
 
 /* A door that may not stay open (its key gone) with the player in its
@@ -161,13 +160,13 @@ static void test_never_crushes(void)
     w->doors.keys[KEY_YELLOW] = true;
     put_player(w, 0.0f, 0.0f);
     run_doors(w, 1.0f, EVT_DOOR_OPEN);
-    CHECK(w->level.doors[0].open >= 1.0f);
+    CHECK(w->level.doors.doors[0].open >= 1.0f);
     w->doors.keys[KEY_YELLOW] = false;
     float lowest = 1.0f;
     bool fits = true;
     for (int t = 0; t < GAME_TICK_RATE * 8; t++) {
         doors_tick(w, GAME_TICK_DT);
-        lowest = SDL_min(lowest, w->level.doors[0].open);
+        lowest = SDL_min(lowest, w->level.doors.doors[0].open);
         fits = fits && level_box_fits(&w->level, pmove_centre(w->player.pos, false), pmove_half(false));
     }
     printf("  a door coming down on the player stops at %.2f open\n", (double)lowest);
@@ -179,11 +178,11 @@ static void test_nav(void)
 {
     for (int k = 0; k < 2; k++) {
         World *w = door_room(k == 0 ? KEY_NONE : KEY_RED);
-        const int from = nav_find(&w->nav, vec3(0, 0, -5), 1.0f), to = nav_find(&w->nav, vec3(0, 0, 5), 1.0f);
+        const int from = nav3d_find(&w->nav, vec3(0, 0, -5), 1.0f), to = nav3d_find(&w->nav, vec3(0, 0, 5), 1.0f);
         CHECK(from >= 0 && to >= 0);
         if (from < 0 || to < 0) continue;
-        nav_flow(&w->nav, to);
-        CHECK(k == 0 ? nav_walk(&w->nav, from) < NAV_FAR : nav_walk(&w->nav, from) >= NAV_FAR);
+        nav3d_flow(&w->nav, to);
+        CHECK(k == 0 ? nav3d_walk(&w->nav, from) < NAV3D_FAR : nav3d_walk(&w->nav, from) >= NAV3D_FAR);
     }
 }
 
@@ -208,8 +207,8 @@ static void test_levels(void)
         World *w = campaign(n);
         const Level *l = &w->level;
         int locked = 0;
-        for (int k = 0; k < l->door_count; k++) {
-            const LevelDoor *d = &l->doors[k];
+        for (int k = 0; k < l->doors.count; k++) {
+            const Door3 *d = &l->doors.doors[k];
             CHECK(d->open == 0.0f && vec3_length(d->slide) > 0.5f);
             if (d->key == KEY_NONE) continue;
             locked++;
@@ -221,18 +220,18 @@ static void test_levels(void)
                 const Vec3 half = pmove_half(false);
                 CHECK(level_box_fits(l, vec3(t->pos.x, t->pos.y + half.y + 0.05f, t->pos.z), half));
                 CHECK(level_point_solid(l, vec3(t->pos.x, t->pos.y - 0.1f, t->pos.z), 0.0f));
-                const int from = nav_find(&w->nav, vec3(l->spawn.x, l->spawn.y - 0.05f, l->spawn.z), 1.0f);
-                const int to = nav_find(&w->nav, t->pos, 1.0f);
+                const int from = nav3d_find(&w->nav, vec3(l->spawn.x, l->spawn.y - 0.05f, l->spawn.z), 1.0f);
+                const int to = nav3d_find(&w->nav, t->pos, 1.0f);
                 CHECK(from >= 0 && to >= 0);
                 if (from >= 0 && to >= 0) {
-                    nav_flow(&w->nav, to);
-                    CHECK(nav_walk(&w->nav, from) < NAV_FAR);   /* reached with no key (the nav never passes a locked door) */
+                    nav3d_flow(&w->nav, to);
+                    CHECK(nav3d_walk(&w->nav, from) < NAV3D_FAR);   /* reached with no key (the nav never passes a locked door) */
                 }
             }
             CHECK(cards == 1);
         }
-        printf("  level %d: %d doors, %d locked\n", n + 1, l->door_count, locked);
-        CHECK(l->door_count >= 2 && locked >= 1);
+        printf("  level %d: %d doors, %d locked\n", n + 1, l->doors.count, locked);
+        CHECK(l->doors.count >= 2 && locked >= 1);
         for (int c = 0; c < KEY_COUNT; c++) CHECK(!w->doors.keys[c]);
     }
 }
@@ -241,8 +240,8 @@ static void test_levels(void)
 static bool in_doorway(const World *w)
 {
     const Vec3 p = w->player.pos;
-    for (int k = 0; k < w->level.door_count; k++) {
-        const Brush3 *s = &w->level.doors[k].slab;
+    for (int k = 0; k < w->level.doors.count; k++) {
+        const Brush3 *s = &w->level.doors.doors[k].mover.shape;
         if (p.x >= s->mins.x && p.x <= s->maxs.x && p.z >= s->mins.z && p.z <= s->maxs.z) return true;
     }
     return false;
@@ -286,7 +285,7 @@ static void test_door_look(void)
 {
     static Depth3Vertex buffer[4096];
     World *w = door_room(KEY_NONE);
-    w->level.doors[0].slab.material = MAT_TRIM;   /* the darkest door material */
+    w->level.doors.doors[0].material = MAT_TRIM;   /* the darkest door material */
     const Color dark = material_def(MAT_TRIM)->albedo;
     Depth3 d;
     depth3_begin_collect(&d, buffer, 4096);
@@ -313,12 +312,12 @@ static void test_door_look(void)
 static void test_bot_way(void)
 {
     World *w = door_room(KEY_RED);
-    const Nav *n = &w->nav;
-    const int from = nav_find(n, vec3(0, 0, -5), 1.0f), to = nav_find(n, vec3(0, 0, 5), 1.0f);
-    const int a = nav_find(n, vec3(0, 0, -1.2f), 1.0f), b = nav_find(n, vec3(0, 0, 1.2f), 1.0f);
+    const Nav3d *n = &w->nav;
+    const int from = nav3d_find(n, vec3(0, 0, -5), 1.0f), to = nav3d_find(n, vec3(0, 0, 5), 1.0f);
+    const int a = nav3d_find(n, vec3(0, 0, -1.2f), 1.0f), b = nav3d_find(n, vec3(0, 0, 1.2f), 1.0f);
     CHECK(from >= 0 && to >= 0 && a >= 0 && b >= 0);
     if (from < 0 || to < 0 || a < 0 || b < 0) return;
-    CHECK(bot_way_walk(n, NULL, to, from) >= NAV_FAR);
+    CHECK(bot_way_walk(n, NULL, to, from) >= NAV3D_FAR);
     static BotWayExtras x;   /* static: zeroed, and kept off the stack */
     x.bridge_count = 1;
     x.bridge_a[0] = a;
@@ -337,14 +336,14 @@ static void test_bot_way(void)
     x.barrel_count = 1;
     x.barrels[0] = vec3(0, 0, -5.5f);
     x.barrel_reach = 0.9f;
-    const int south = nav_find(n, vec3(0, 0, -8), 1.0f), north = nav_find(n, vec3(0, 0, -3), 1.0f);
+    const int south = nav3d_find(n, vec3(0, 0, -8), 1.0f), north = nav3d_find(n, vec3(0, 0, -3), 1.0f);
     CHECK(south >= 0 && north >= 0);
     if (south < 0 || north < 0) return;
     bool clear = true;
     for (u = south, steps = 0; u != north && u >= 0 && steps < 100; steps++) {
         u = bot_way_next(n, &x, north, u);
         if (u < 0) break;
-        const Vec3 p = nav_pos(n, u);
+        const Vec3 p = nav3d_pos(n, u);
         clear = clear && (SDL_fabsf(p.x) > 0.9f || SDL_fabsf(p.z + 5.5f) > 0.9f);
     }
     CHECK(u == north && clear);
@@ -384,12 +383,12 @@ static void test_bot_passes_locked(void)
     objective_force_done(w);
     pmove_spawn(&w->player, vec3(0, 0.05f, 5.0f), 0.0f);
     int locked = -1;
-    for (int k = 0; k < w->level.door_count; k++) {
-        if (w->level.doors[k].key == KEY_BLUE) locked = k;
+    for (int k = 0; k < w->level.doors.count; k++) {
+        if (w->level.doors.doors[k].key == KEY_BLUE) locked = k;
     }
     CHECK(locked >= 0);
     if (locked < 0) return;
-    const Brush3 *s = &w->level.doors[locked].slab;
+    const Brush3 *s = &w->level.doors.doors[locked].mover.shape;
     Input in = { 0 };
     bool through = false, left = false;
     int t = 0;

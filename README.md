@@ -64,7 +64,7 @@ health and armour follow Quake's rules, and health packs and armour lie about.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/fpv-outpost.jpg" alt="A desert outpost of halls and a tower under a ringed gas giant, a zombie at the left"><br><sub><b>The outpost:</b> halls, a tower, a landing pad and a lava fissure, on the surface of an alien planet.</sub></td>
+    <td width="50%"><img src="docs/media/fpv-outpost.jpg" alt="A desert outpost hall under a ringed gas giant, a zombie in its doorway, glowing bulbs in the sand"><br><sub><b>The outpost:</b> halls, a tower, a landing pad and a lava fissure, on the surface of an alien planet.</sub></td>
     <td width="50%"><img src="docs/media/fpv-briefing.jpg" alt="The level's briefing over the outpost: restore the three power relays and light the beacon"><br><sub><b>The briefing:</b> restore the three power relays and light the beacon.</sub></td>
   </tr>
 </table>
@@ -80,6 +80,10 @@ health and armour follow Quake's rules, and health packs and armour lie about.
   <tr>
     <td width="50%"><img src="docs/media/fpv-monsters.jpg" alt="The reactor room with a brute, a spitter and a drone beyond the lava"><br><sub><b>Monsters:</b> a brute, a spitter and a drone round the reactor.</sub></td>
     <td width="50%"><img src="docs/media/fpv-reactor.jpg" alt="A plasma bolt strikes a stalker by the reactor's lava"><br><sub><b>Plasma:</b> a stalker caught by a bolt, smoke rising off the lava.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/fpv-keycard.jpg" alt="A glowing blue keycard on the floor of the station's east catwalk"><br><sub><b>The blue keycard</b> lies on the east catwalk.</sub></td>
+    <td width="50%"><img src="docs/media/fpv-doors.jpg" alt="The cargo bay's doors beyond the reactor room, the middle one marked blue, the key shown in the HUD"><br><sub><b>Doors:</b> the cargo bay's middle door opens only for the blue key; the monsters never pass it.</sub></td>
   </tr>
 </table>
 
@@ -119,7 +123,7 @@ The launch screen chooses the kit a run starts with, and starts again with after
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/fpv-rockets.jpg" alt="A rocket blast throws rocks and dust off a boulder in the outpost"><br><sub><b>Rockets:</b> debris, dust and a fireball fading out.</sub></td>
+    <td width="50%"><img src="docs/media/fpv-rockets.jpg" alt="Debris from a rocket blast flies round a brute in the outpost"><br><sub><b>Rockets:</b> a blast's debris thrown round a brute.</sub></td>
     <td width="50%"><img src="docs/media/fpv-gibs.jpg" alt="A brute burst apart by a heavy blow, its pieces flying over the sand"><br><sub><b>A heavy blow:</b> a big enough hit bursts a monster apart and leaves splats.</sub></td>
   </tr>
 </table>
@@ -138,15 +142,15 @@ Every shot a monster fires can be seen coming and dodged. Monsters flinch and fl
 struck: the brute topples, the drone spins down and breaks up.
 
 <p align="center">
-  <img src="docs/media/fpv-brute.jpg" alt="A brute flashing as plasma hits it, between red barrels in the outpost" width="800"><br>
-  <sub><b>A brute</b> takes the plasma rifle between the outpost's barrels.</sub>
+  <img src="docs/media/fpv-brute.jpg" alt="A brute charging the player outside the outpost's hall, flashing as plasma bolts hit it" width="800"><br>
+  <sub><b>A brute</b> charges into the plasma rifle outside the outpost's hall.</sub>
 </p>
 
 ## ▸ Features
 
 | | |
 |---|---|
-| **Play** | A campaign of three hand-built levels with a story, objectives, locked exits and a bonus per level; lives, health and armour as in Quake. |
+| **Play** | A campaign of three hand-built levels with a story, objectives, locked exits, doors and keycards, and a bonus per level; lives, health and armour as in Quake. |
 | **Movement** | Quake's: ground friction and acceleration, air control, stairs, sliding along walls, crouching, bunny-hopping and strafe-jumping. |
 | **Monsters** | Five kinds, each with its own way of fighting, finding their way through the levels on a walking map. |
 | **Graphics** | Solid lit 3D from code: per-pixel lights, sun shadows in two cascades, bloom, clouds, height fog that glows towards the sun, 4x MSAA. |
@@ -166,6 +170,10 @@ struck: the brute topples, the drone spins down and breaks up.
 
 ## ▸ What's new
 
+**Unreleased:** built on Neon Kit 0.28: the engine now carries the game's lit 3D pass, its brushes, movement and
+walking map, and the world kit's props, doors, pickups and barrels. The same play, to the tick; a few props (the
+barrels, the box of shells, the jungle's plants) take the engine's shapes.
+
 **0.2.0** (2026-11-29, alpha): the campaign: three levels with a story and objectives, five kinds of monster, a
 shotgun, a rocket launcher and a plasma rifle, Quake's movement, explosions, fire, gore, sun shadows and alien flora.
 
@@ -174,7 +182,7 @@ through. See [CHANGELOG.md](CHANGELOG.md).
 
 ## ▸ Build from source
 
-It needs **Neon Kit 0.26 or later**, in a folder `neon-kit` beside this one (or named with
+It needs **Neon Kit 0.28 or later**, in a folder `neon-kit` beside this one (or named with
 `-DNEON_KIT_DIR=/path/to/neon-kit`). Requirements: Linux, CMake 3.25+, a C17 compiler (GCC or Clang), SDL3, Python 3,
 `glslc` or `glslangValidator`, Ninja.
 
@@ -191,6 +199,14 @@ CLion opens the folder directly.
 
 ## ▸ For developers
 
+- **What is the game's and what is the engine's:** this repository holds the rules (`game/world.c` and the files it
+  calls), the three levels, the monsters and their drawing, the weapons, the effects and gore, the bot, the story and
+  objectives, the HUD and the tuning. Neon Kit (0.28 or later) holds the window, menus, sound, saves and test runner,
+  and now the lit 3D pass and its shapes (`render3d/depth3d.h`, `shape3d.h`), the convex brushes, movers and
+  Quake-style movement (`physics/brush3d.h`, `mover3d.h`, `pmove3d.h`), the walking map (`systems/nav3d.h`), and
+  the world kit: the trees, plants and rocks (`render3d/props3d.h`), the doors and keys (`systems/doors3d.h`), the
+  pickups (`pickups3d.h`) and the barrels (`hazards3d.h`). The game drives them through its own files
+  (`game/door.c`, `game/pickup.c`, `game/explosion.c`, `game/nav_world.c`, `game/flora_draw.c`).
 - **Tests:** `ctest --test-dir build --output-on-failure` (the engine's tests for this game and its own: movement,
   combat, monsters, campaign, objectives, weapons, effects, gore, flora, drawing); `cmake --build build --target tidy`
   must print no warnings.
@@ -210,6 +226,7 @@ CLion opens the folder directly.
 | `NEON_FPV_LOADOUT=1..3` | play with that loadout: the trooper, demolition, the scout |
 | `NEON_FPV_WEAPON=1..3` | every weapon full, that one in hand |
 | `NEON_OBJECTIVE=done` | the level's objective done, the exit open |
+| `NEON_FPV_KEYS=1` | every keycard held: the locked doors open |
 | `NEON_SPOT=x,y,z,yaw,pitch` | the player put there, looking that way |
 | `NEON_FPV_KILLCAM=at,damage[,kind]` | a monster struck down in front of the player |
 | `NEON_FPV_FX=1\|lava` | a row of barrels blown up every few seconds |

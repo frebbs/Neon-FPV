@@ -3,9 +3,10 @@
  * monsters, the pickups, the effects and the pellets' tracers
  *
  * The zombie is game/zombie_draw.c, the gun in view game/viewmodel.c; the
- * shapes they are all made of, game/shape3d.h. Every piece only READS the
+ * shapes they are all made of, render3d/shape3d.h. Every piece only READS the
  * World. Colours and shapes are the art direction and live here; how fast
- * things turn, bob and fade are tuned numbers (tune.pickup_spin...).
+ * things turn, bob and fade are tuned numbers (tune.pickup_spin...). The
+ * medkit and the shells' box are the engine's shapes (render3d/props3d.h).
  * ============================================================================= */
 #include "game/actor_draw.h"
 
@@ -13,34 +14,29 @@
 #include "core/config.h"   /* GAME_TICK_DT */
 #include "core/tuning.h"
 #include "game/actor_parts.h"
-#include "game/shape3d.h"
+#include "render3d/props3d.h"   /* the medkit and the ammo box */
+#include "render3d/shape3d.h"
 #include "game/arms_draw.h"   /* the weapon and ammo pickups, the player's rockets and bolts */
 
 /* ---- Pickups ------------------------------------------------------------------ */
 
-static const Color MEDKIT_WHITE = { 0.86f, 0.88f, 0.90f, 1 };
-static const Color MEDKIT_RED   = { 0.95f, 0.10f, 0.08f, 1 };
+static const Color SHELL_RED    = { 0.62f, 0.12f, 0.08f, 1 };
+static const Color SHELL_BRASS  = { 0.90f, 0.70f, 0.30f, 1 };
 static const Color VEST_GREEN   = { 0.20f, 0.72f, 0.30f, 1 };
 static const Color VEST_YELLOW  = { 0.95f, 0.75f, 0.15f, 1 };
 static const Color STRAP        = { 0.10f, 0.11f, 0.12f, 1 };
 
-/* A white case with a red cross on its top and its four sides, and a handle. */
-static void draw_health(Depth3 *d, const Frame3 *f)
+/* A box of shotgun shells (the engine's ammo box, render3d/props3d.h): red,
+ * its brass ends showing through the open top, its lid thrown back. */
+static void draw_shells(Depth3 *d, const Frame3 *f)
 {
-    const Vec3 h = vec3(0.22f, 0.13f, 0.16f);
-    shape_box_in(d, f, vec3(0, h.y, 0), h, (Paint){ MEDKIT_WHITE, 0.15f });
-    const Paint red = { MEDKIT_RED, 0.8f };
-    const float t = 0.003f;   /* the cross stands this proud of the case, so it never fights it for depth */
-    shape_box_in(d, f, vec3(0, 2 * h.y + t, 0), vec3(0.11f, t, 0.035f), red);
-    shape_box_in(d, f, vec3(0, 2 * h.y + t, 0), vec3(0.035f, t, 0.11f), red);
-    for (int s = -1; s <= 1; s += 2) {
-        const float z = (float)s * (h.z + t), x = (float)s * (h.x + t);
-        shape_box_in(d, f, vec3(0, h.y, z), vec3(0.07f, 0.022f, t), red);
-        shape_box_in(d, f, vec3(0, h.y, z), vec3(0.022f, 0.07f, t), red);
-        shape_box_in(d, f, vec3(x, h.y, 0), vec3(t, 0.022f, 0.07f), red);
-        shape_box_in(d, f, vec3(x, h.y, 0), vec3(t, 0.07f, 0.022f), red);
-    }
-    shape_box_in(d, f, vec3(0, 2 * h.y + 0.04f, 0), vec3(0.08f, 0.012f, 0.015f), (Paint){ STRAP, 0 });
+    Props3Ammo box = props3_ammo_default();
+    box.half = vec3(0.17f, 0.08f, 0.11f);
+    box.body = (Paint){ SHELL_RED, 0.15f };
+    box.band = (Paint){ color_scale(SHELL_RED, 0.6f), 0.1f };
+    box.rounds_paint = (Paint){ SHELL_BRASS, 0.5f };
+    box.lid = (Paint){ color_scale(SHELL_RED, 0.8f), 0.1f };
+    props3_ammo(d, f, &box);
 }
 
 /* An armoured vest standing up: the body, two shoulder straps round the
@@ -58,18 +54,23 @@ static void draw_armour(Depth3 *d, const Frame3 *f, Color c)
     shape_box_in(d, f, vec3(0, 0.095f, 0), vec3(0.195f, 0.018f, 0.08f), dark);                            /* the belt */
 }
 
-static void draw_pickup(Depth3 *d, const Pickup *p, int index, float time)
+static void draw_pickup(Depth3 *d, const Pickups3 *ps, int i, float time)
 {
-    if (!pickup_present(p)) return;
-    const float phase = (float)index * 1.7f;   /* each one a little out of step with the others */
-    const float lift = 0.12f + tune.pickup_bob * (0.5f + 0.5f * SDL_sinf(time * tune.pickup_bob_rate + phase));
-    const Frame3 f = frame3_yaw(vec3_add(p->pos, vec3(0, lift, 0)), time * tune.pickup_spin + phase);
-    switch (p->type) {
-    case PICKUP_HEALTH: draw_health(d, &f); break;
+    if (!pickups3_present(ps, i)) return;
+    const Pickup3 *p = &ps->items[i];
+    /* Bobbing and turning, each a little out of step with the others (the engine's pool: pickups3_bob, _spin). */
+    const Frame3 f = props3_pickup_frame(p->pos, pickups3_bob(ps, i, time), pickups3_spin(ps, i, time));
+    switch ((PickupType)p->kind) {
+    case PICKUP_HEALTH: {
+        const Props3Health medkit = props3_health_default();   /* a white case, a red cross on its top and sides, a handle */
+        props3_health(d, &f, &medkit);
+        break;
+    }
+    case PICKUP_SHELLS: draw_shells(d, &f); break;
     case PICKUP_ARMOUR_GREEN: draw_armour(d, &f, VEST_GREEN); break;
     case PICKUP_ARMOUR_YELLOW: draw_armour(d, &f, VEST_YELLOW); break;
     case PICKUP_TYPE_COUNT:
-    default: pickup_arms_draw(d, &f, p->type, time); break;   /* the weapons and ammo */
+    default: pickup_arms_draw(d, &f, (PickupType)p->kind, time); break;   /* the weapons and ammo */
     }
 }
 
@@ -136,9 +137,7 @@ void actors_draw(Depth3 *d, const World *w, float alpha)
     player_shots_draw(d, w, alpha);
     exits_draw(d, w, alpha);
     const float time = w->time + alpha * GAME_TICK_DT;
-    for (int i = 0; i < PICKUP_MAX; i++) {
-        if (w->pickups[i].active) draw_pickup(d, &w->pickups[i], i, time);
-    }
+    for (int i = 0; i < w->pickups.count; i++) draw_pickup(d, &w->pickups, i, time);
     const Vec3 eye = world_eye(w, alpha);
     Vec3 right, up;
     depth3_camera_axes(world_yaw(w, alpha), world_pitch(w, alpha), NULL, &right, &up);

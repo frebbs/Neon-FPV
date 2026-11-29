@@ -3,12 +3,12 @@
  *
  * The demo bot (game/demo_bot.c) walks to the level's terminals and then
  * its exit (TD-010). To find the way it reads the monsters' walking map
- * (game/nav.h) but never changes it: the Nav is part of the World, and the
- * bot only looks at the World, as a player looks at the screen. So the bot
+ * (systems/nav3d.h) but never changes it: the Nav3d is part of the World,
+ * and the bot only looks at the World, as a player looks at the screen. So the bot
  * keeps its OWN flow field: Dijkstra's search run backwards from the node
  * it is heading for, giving each node the length of the walk from it to
  * there; from where the bot stands it steps to the neighbour whose walk is
- * shortest, as a monster follows nav_downhill.
+ * shortest, as a monster follows nav3d_downhill.
  *
  * The search goes only as far as the bot's own node (and on from there
  * later, if the bot is pushed further off), so a near goal costs little.
@@ -35,9 +35,9 @@
 #pragma once
 
 #include <stdbool.h>
-#include "game/nav.h"
+#include "game/nav_world.h"
 
-enum { BOT_WAY_MAX_BRIDGES = LEVEL_MAX_DOORS, BOT_WAY_MAX_BARRELS = 32 };
+enum { BOT_WAY_MAX_BRIDGES = 16, BOT_WAY_MAX_BARRELS = 32 };   /* more locked doors and barrels than a level has */
 
 typedef struct BotWayExtras {
     /* Two-way links across doors the bot may open: from node bridge_a[k] to
@@ -53,14 +53,14 @@ typedef struct BotWayExtras {
     float barrel_reach;
 } BotWayExtras;
 
-/* The walk from node 'from' to node 'goal' on 'n' (metres; NAV_FAR: no
+/* The walk from node 'from' to node 'goal' on 'n' (metres; NAV3D_FAR: no
  * way, or 'n' not built), searching only as far as needed, over the map's
  * links and the 'extras' (NULL: none). */
-float bot_way_walk(const Nav *n, const BotWayExtras *extras, int goal, int from);
+float bot_way_walk(const Nav3d *n, const BotWayExtras *extras, int goal, int from);
 
 /* The next node from 'from' on the way to 'goal': the linked neighbour (or
  * the bridge's far end) with the shortest walk. -1: no way, or already there. */
-int bot_way_next(const Nav *n, const BotWayExtras *extras, int goal, int from);
+int bot_way_next(const Nav3d *n, const BotWayExtras *extras, int goal, int from);
 
 /* True if the flat line from 'from' to 'to' passes clear of the squares
  * round the barrels of 'extras' (NULL: none, always true). */

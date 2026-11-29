@@ -28,7 +28,7 @@
 #include "game/world.h"
 #include "game/combat.h"
 #include "game/explosion.h"
-#include "game/depth3d/depth3d.h"   /* depth3_camera_axes: the same axes the drawing uses */
+#include "render3d/depth3d.h"   /* depth3_camera_axes: the same axes the drawing uses */
 
 static const char *const NAMES[WEAPON_COUNT] = { "SHOTGUN", "ROCKET LAUNCHER", "PLASMA RIFLE" };
 

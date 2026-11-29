@@ -19,8 +19,9 @@
 
 #include <SDL3/SDL.h>
 #include "core/tuning.h"
-#include "game/depth3d/depth3d.h"
+#include "render3d/depth3d.h"
 #include "game/level_draw.h"
+#include "game/door.h"   /* door_set_open */
 #include "game/pmove.h"
 
 static Level g_level;
@@ -187,7 +188,7 @@ static MoveCmd steer(Player *p, const Leg *leg)
  * the lava is never touched. */
 static void test_tour(void)
 {
-    for (int k = 0; k < g_level.door_count; k++) g_level.doors[k].open = 1.0f;   /* out of the way (see the top) */
+    for (int k = 0; k < g_level.doors.count; k++) door_set_open(&g_level, k, 1.0f);   /* out of the way (see the top) */
     const Level *l = &g_level;
     Player p;
     SDL_memset(&p, 0, sizeof p);

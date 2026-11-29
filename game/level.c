@@ -4,7 +4,7 @@
 #include "game/level.h"
 
 #include <SDL3/SDL.h>
-#include "game/depth3d/depth3d.h"   /* the pattern numbers */
+#include "render3d/depth3d.h"   /* the pattern numbers */
 
 /* The look of each material: design, so it stays in code. Colours are
  * albedo (0..1, the share of light a surface sends back); 'emissive' is its
@@ -58,6 +58,7 @@ const MaterialDetail *material_detail(int m)
 void level_clear(Level *l)
 {
     SDL_memset(l, 0, sizeof *l);
+    doors3_init(&l->doors, NULL);   /* no doors yet (their numbers are set from the tuning each tick: game/door.c) */
 }
 
 static Brush3 *new_brush(Level *l)
@@ -155,92 +156,38 @@ void level_exit(Level *l, Vec3 pos)
     level_thing(l, THING_EXIT, pos, 0.0f);
 }
 
-/* The brushes that may touch the box lo..hi, as a set of bits (the grid's,
- * level_grid.c), or every brush when the level has no grid or the box is
- * large. Walk it with next_brush. */
-typedef struct BrushSet {
-    Uint64 bits[LEVEL_MAX_BRUSHES / 64];
-} BrushSet;
-
-static void brush_set(const Level *l, Vec3 lo, Vec3 hi, BrushSet *s)
+void level_index(Level *l)
 {
-    if (level_gather(l, lo, hi, s->bits)) return;
-    SDL_memset(s->bits, 0, sizeof s->bits);
-    for (int i = 0; i < l->brush_count; i++) s->bits[i / 64] |= (Uint64)1 << (i % 64);
+    brushgrid3_build(&l->grid, l->brushes, l->brush_count);
 }
 
-/* The lowest brush number in the set from 'from' on, -1 when none is left:
- * the brushes come out in their order, as a loop over all of them would
- * meet them (so a trace's result does not depend on the grid). */
-static int next_brush(const BrushSet *s, int from)
+bool level_gather(const Level *l, Vec3 lo, Vec3 hi, Uint64 *set)
 {
-    for (int w = from / 64; w < LEVEL_MAX_BRUSHES / 64; w++) {
-        Uint64 bits = s->bits[w];
-        if (w == from / 64) bits &= ~(Uint64)0 << (from % 64);   /* drop the ones before 'from' */
-        if (bits != 0) return w * 64 + __builtin_ctzll(bits);  /* the lowest bit set: count its trailing zeros */
-    }
-    return -1;
-}
-
-Vec3 level_door_offset(const LevelDoor *d)
-{
-    return vec3_scale(d->slide, SDL_clamp(d->open, 0.0f, 1.0f));
+    return brushgrid3_gather(&l->grid, l->brush_count, lo, hi, set);
 }
 
 int level_hit_material(const Level *l, int hit)
 {
-    if (hit >= LEVEL_DOOR_HIT && hit < LEVEL_DOOR_HIT + l->door_count) return l->doors[hit - LEVEL_DOOR_HIT].slab.material;
+    if (hit >= LEVEL_DOOR_HIT && hit < LEVEL_DOOR_HIT + l->doors.count) return l->doors.doors[hit - LEVEL_DOOR_HIT].material;
     return (hit >= 0 && hit < l->brush_count && hit < LEVEL_MAX_BRUSHES) ? l->brushes[hit].material : -1;
-}
-
-/* A door fully open is out of the way (its slab tucked into the wall or
- * the floor beside the doorway), so the traces skip it. */
-static bool door_in_way(const LevelDoor *d)
-{
-    return d->open < 1.0f;
 }
 
 bool level_point_solid(const Level *l, Vec3 p, float margin)
 {
-    BrushSet s;
-    brush_set(l, p, p, &s);
-    for (int i = next_brush(&s, 0); i >= 0; i = next_brush(&s, i + 1)) {
+    BrushSet3 s;
+    brushset3_near(&l->grid, l->brush_count, p, p, &s);
+    for (int i = brushset3_next(&s, 0); i >= 0; i = brushset3_next(&s, i + 1)) {
         if (brush3_contains(&l->brushes[i], p, margin)) return true;
     }
-    for (int k = 0; k < l->door_count; k++) {
-        const LevelDoor *d = &l->doors[k];
-        if (door_in_way(d) && brush3_contains(&d->slab, vec3_sub(p, level_door_offset(d)), margin)) return true;
-    }
-    return false;
-}
-
-/* The doors, after the brushes: rather than move a slab, the move is
- * shifted back by the slab's offset (the same thing seen from the slab),
- * and the share of the move made is the same either way. */
-static void trace_doors(const Level *l, Vec3 start, Vec3 end, Vec3 half, Trace3 *t)
-{
-    for (int k = 0; k < l->door_count && !t->all_solid; k++) {
-        const LevelDoor *d = &l->doors[k];
-        if (!door_in_way(d)) continue;
-        const Vec3 o = level_door_offset(d);
-        const Vec3 s = vec3_sub(start, o), e = vec3_sub(end, o);
-        if (brush3_trace_may_touch(&d->slab, s, e, half)) brush3_trace_clip(t, &d->slab, LEVEL_DOOR_HIT + k, s, e, half);
-    }
+    /* A door fully open is out of the way (its slab tucked into the wall or the floor): the doors skip it. */
+    return doors3_point_solid(&l->doors, p, margin);
 }
 
 void level_trace(const Level *l, Vec3 start, Vec3 end, Vec3 half, Trace3 *t)
 {
-    /* The brushes near the move (the grid), the cheap box test first. */
-    const Vec3 lo = vec3(SDL_min(start.x, end.x) - half.x, 0.0f, SDL_min(start.z, end.z) - half.z);
-    const Vec3 hi = vec3(SDL_max(start.x, end.x) + half.x, 0.0f, SDL_max(start.z, end.z) + half.z);
-    BrushSet s;
-    brush_set(l, lo, hi, &s);
     brush3_trace_begin(t);
-    for (int i = next_brush(&s, 0); i >= 0 && !t->all_solid; i = next_brush(&s, i + 1)) {
-        const Brush3 *b = &l->brushes[i];
-        if (brush3_trace_may_touch(b, start, end, half)) brush3_trace_clip(t, b, i, start, end, half);
-    }
-    trace_doors(l, start, end, half, t);
+    brushgrid3_trace(&l->grid, l->brushes, l->brush_count, start, end, half, t);   /* the brushes near the move */
+    doors3_trace(&l->doors, t, LEVEL_DOOR_HIT, start, end, half);   /* the doors after the brushes, each where it has slid to */
     brush3_trace_finish(t, start, end);
 }
 
@@ -254,9 +201,9 @@ bool level_box_fits(const Level *l, Vec3 centre, Vec3 half)
 bool level_box_touches_lava(const Level *l, Vec3 centre, Vec3 half, float margin)
 {
     const Vec3 grown = vec3_add(half, vec3(margin, margin, margin));
-    BrushSet s;
-    brush_set(l, vec3_sub(centre, grown), vec3_add(centre, grown), &s);
-    for (int i = next_brush(&s, 0); i >= 0; i = next_brush(&s, i + 1)) {
+    BrushSet3 s;
+    brushset3_near(&l->grid, l->brush_count, vec3_sub(centre, grown), vec3_add(centre, grown), &s);
+    for (int i = brushset3_next(&s, 0); i >= 0; i = brushset3_next(&s, i + 1)) {
         const Brush3 *b = &l->brushes[i];
         if (!material_def(b->material)->lava || !brush3_trace_may_touch(b, centre, centre, grown)) continue;
         Trace3 t;

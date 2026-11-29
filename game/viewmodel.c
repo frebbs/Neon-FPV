@@ -31,7 +31,7 @@
 #include "core/config.h"   /* GAME_TICK_DT */
 #include "core/tuning.h"
 #include "game/actor_parts.h"
-#include "game/shape3d.h"
+#include "render3d/shape3d.h"
 #include "game/arms_draw.h"
 
 static const Color GUNMETAL = { 0.36f, 0.39f, 0.44f, 1 };

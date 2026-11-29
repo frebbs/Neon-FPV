@@ -1,15 +1,14 @@
 /* =============================================================================
  * game/bot_way.c: the demo bot's own flow fields (see bot_way.h)
  *
- * The same search as the monsters' (game/nav.c): a binary min-heap of node
- * numbers, nearest first, run backwards from the goal over the links that
- * lead INTO each node. Kept apart from nav.c because that one writes into
- * the World's Nav, and the bot may only read it.
+ * The same search as the monsters' (the engine's systems/nav3d_flow.c): a
+ * binary min-heap of node numbers, nearest first, run backwards from the goal
+ * over the links that lead INTO each node. Kept apart from it because that one writes into
+ * the World's Nav3d, and the bot may only read it.
  * ============================================================================= */
 #include "game/bot_way.h"
 
 #include <SDL3/SDL.h>
-#include "core/tuning.h"
 
 /* What stepping onto a node by a barrel costs, on top of the step: metres
  * of walk (the method's own number: long enough that any way round is shorter). */
@@ -22,41 +21,22 @@ static const float BARREL_LEVEL = 1.0f;
 enum { WAY_SLOTS = 6 };
 
 static const Uint16 NOT_QUEUED = 0xFFFFu;
-/* The 8 directions in nav.h's order: E, NE, N, NW, W, SW, S, SE. */
-static const int DX[NAV_DIRS] = { 1, 1, 0, -1, -1, -1, 0, 1 };
-static const int DZ[NAV_DIRS] = { 0, 1, 1, 1, 0, -1, -1, -1 };
-
 /* One field: what it was made for (its key), and its search. */
 typedef struct WayField {
     bool   used;
     int    node_count, side_x, side_z, goal;   /* the key: the map ... */
     float  x0, z0, goal_y;                     /* ... and the goal ... */
     BotWayExtras extras;                       /* ... and the extras (a copy) */
-    Uint8  by_barrel[NAV_MAX_NODES];           /* 1: the node is in a barrel's square (the detour) */
+    Uint8  by_barrel[NAV3D_MAX_NODES];           /* 1: the node is in a barrel's square (the detour) */
     Uint32 last_used;
-    float  walk[NAV_MAX_NODES];                /* metres to the goal; NAV_FAR: not reached (yet) */
-    Uint16 heap[NAV_MAX_NODES];
-    Uint16 heap_pos[NAV_MAX_NODES];
+    float  walk[NAV3D_MAX_NODES];                /* metres to the goal; NAV3D_FAR: not reached (yet) */
+    Uint16 heap[NAV3D_MAX_NODES];
+    Uint16 heap_pos[NAV3D_MAX_NODES];
     int    heap_count;
 } WayField;
 
 static WayField g_fields[WAY_SLOTS];   /* static: about 3.5 MB, in the program's memory */
 static Uint32 g_clock;
-
-/* The node 'v' links to in direction d (it has that link). */
-static int link_target(const Nav *n, int v, int d)
-{
-    const NavNode *a = &n->nodes[v];
-    const int col = a->col + DX[d] + DZ[d] * n->side_x;
-    return n->col_first[col] + ((a->link_layer >> (2 * d)) & 3);
-}
-
-/* What the walk from 'from' in direction d costs: its length, more along an edge (as nav.c counts it). */
-static float step_cost(const Nav *n, int from, int d)
-{
-    const float length = (d & 1) ? n->cell * 1.41421356f : n->cell;
-    return (n->nodes[from].flags & NAV_EDGE) ? length * (1.0f + tune.zombie_edge_cost) : length;
-}
 
 static void heap_place(WayField *f, int i, int node)
 {
@@ -120,7 +100,7 @@ static bool same_extras(const BotWayExtras *x, const BotWayExtras *y)
     return true;
 }
 
-static bool same_key(const WayField *f, const Nav *n, const BotWayExtras *x, int goal)
+static bool same_key(const WayField *f, const Nav3d *n, const BotWayExtras *x, int goal)
 {
     return f->used && same_extras(&f->extras, x) && f->goal == goal && f->node_count == n->node_count && f->side_x == n->side_x &&
            f->side_z == n->side_z && f->x0 == n->x0 && f->z0 == n->z0 && f->goal_y == n->nodes[goal].y;
@@ -129,7 +109,7 @@ static bool same_key(const WayField *f, const Nav *n, const BotWayExtras *x, int
 /* The field for 'goal' on 'n': a kept one, or a new one in the slot used
  * longest ago, its search only begun. */
 /* Marks the nodes of 'f' in the squares round its barrels (f->by_barrel). */
-static void mark_barrels(WayField *f, const Nav *n)
+static void mark_barrels(WayField *f, const Nav3d *n)
 {
     SDL_memset(f->by_barrel, 0, sizeof f->by_barrel);
     const BotWayExtras *x = &f->extras;
@@ -158,7 +138,7 @@ static float extra_cost(const WayField *f, int u)
     return f->by_barrel[u] ? BARREL_DETOUR : 0.0f;
 }
 
-static WayField *field_for(const Nav *n, const BotWayExtras *x, int goal)
+static WayField *field_for(const Nav3d *n, const BotWayExtras *x, int goal)
 {
     WayField *oldest = &g_fields[0];
     for (int s = 0; s < WAY_SLOTS; s++) {
@@ -184,7 +164,7 @@ static WayField *field_for(const Nav *n, const BotWayExtras *x, int goal)
     f->last_used = ++g_clock;
     f->heap_count = 0;
     for (int i = 0; i < n->node_count; i++) {
-        f->walk[i] = NAV_FAR;
+        f->walk[i] = NAV3D_FAR;
         f->heap_pos[i] = NOT_QUEUED;
     }
     heap_offer(f, goal, 0.0f);
@@ -192,21 +172,21 @@ static WayField *field_for(const Nav *n, const BotWayExtras *x, int goal)
 }
 
 /* Goes on with the search until node 'until' is final, or nothing is left. */
-static void search(WayField *f, const Nav *n, int until)
+static void search(WayField *f, const Nav3d *n, int until)
 {
     while (f->heap_count > 0) {
-        if (f->walk[until] < NAV_FAR && f->heap_pos[until] == NOT_QUEUED) return;   /* final */
+        if (f->walk[until] < NAV3D_FAR && f->heap_pos[until] == NOT_QUEUED) return;   /* final */
         const int u = heap_pop(f);
         const int cx = n->nodes[u].col % n->side_x, cz = n->nodes[u].col / n->side_x;
         /* Every node v that links TO u: in the column in direction d, linking back the opposite way. */
-        for (int d = 0; d < NAV_DIRS; d++) {
-            const int ox = cx + DX[d], oz = cz + DZ[d];
+        for (int d = 0; d < NAV3D_DIRS; d++) {
+            const int ox = cx + nav3d_dir_x(d), oz = cz + nav3d_dir_z(d);
             if (ox < 0 || oz < 0 || ox >= n->side_x || oz >= n->side_z) continue;
-            const int col = oz * n->side_x + ox, back = (d + NAV_DIRS / 2) % NAV_DIRS;
+            const int col = oz * n->side_x + ox, back = nav3d_opposite(d);
             for (int j = 0; j < n->col_count[col]; j++) {
                 const int v = n->col_first[col] + j;
-                if (!(n->nodes[v].links & (1u << back)) || link_target(n, v, back) != u) continue;
-                const float walk = f->walk[u] + step_cost(n, v, back) + extra_cost(f, u);
+                if (!(n->nodes[v].links & (1u << back)) || nav3d_link_target(n, v, back) != u) continue;
+                const float walk = f->walk[u] + nav3d_step_cost(n, v, back) + extra_cost(f, u);
                 if (walk < f->walk[v]) heap_offer(f, v, walk);
             }
         }
@@ -221,7 +201,7 @@ static void search(WayField *f, const Nav *n, int until)
 }
 
 /* The field for 'goal', searched as far as 'from'; NULL when there can be none. */
-static WayField *ready(const Nav *n, const BotWayExtras *extras, int goal, int from)
+static WayField *ready(const Nav3d *n, const BotWayExtras *extras, int goal, int from)
 {
     static const BotWayExtras NONE = { 0 };
     if (!n->built || goal < 0 || from < 0 || goal >= n->node_count || from >= n->node_count) return NULL;
@@ -230,23 +210,23 @@ static WayField *ready(const Nav *n, const BotWayExtras *extras, int goal, int f
     return f;
 }
 
-float bot_way_walk(const Nav *n, const BotWayExtras *extras, int goal, int from)
+float bot_way_walk(const Nav3d *n, const BotWayExtras *extras, int goal, int from)
 {
     const WayField *f = ready(n, extras, goal, from);
-    return f != NULL ? f->walk[from] : NAV_FAR;
+    return f != NULL ? f->walk[from] : NAV3D_FAR;
 }
 
-int bot_way_next(const Nav *n, const BotWayExtras *extras, int goal, int from)
+int bot_way_next(const Nav3d *n, const BotWayExtras *extras, int goal, int from)
 {
     const WayField *f = ready(n, extras, goal, from);
-    if (f == NULL || f->walk[from] >= NAV_FAR) return -1;
-    const NavNode *v = &n->nodes[from];
+    if (f == NULL || f->walk[from] >= NAV3D_FAR) return -1;
+    const NavNode3d *v = &n->nodes[from];
     int best = -1;
     float least = f->walk[from];
-    for (int d = 0; d < NAV_DIRS; d++) {
+    for (int d = 0; d < NAV3D_DIRS; d++) {
         if (!(v->links & (1u << d))) continue;
-        const int u = link_target(n, from, d);
-        const float walk = f->walk[u] + step_cost(n, from, d) + extra_cost(f, u);
+        const int u = nav3d_link_target(n, from, d);
+        const float walk = f->walk[u] + nav3d_step_cost(n, from, d) + extra_cost(f, u);
         if (f->walk[u] < f->walk[from] && walk <= least + 0.001f) {
             best = u;
             least = walk;

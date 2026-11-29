@@ -1,15 +1,15 @@
 /* =============================================================================
  * game/scene3d.h: the one 3D pass, and the light and air of a scene
  *
- * The depth-buffered pass (game/depth3d/) owns GPU objects: there is ONE for
- * the whole run, made the first time a real frame asks for it and released by
- * the engine's shutdown (GAME_GPU_SHUTDOWN: fpv_gpu_shutdown, game_info.h).
+ * The engine's depth-buffered pass (render3d/depth3d.h) owns GPU objects:
+ * there is ONE for the whole run, made the first time a real frame asks for
+ * it and released by the engine's shutdown (GAME_GPU_SHUTDOWN: fpv_gpu_shutdown, game_info.h).
  * Two places draw through it: the game (world_draw.c) and the title screens'
  * backdrop (backdrop.c), never in the same frame.
  * ============================================================================= */
 #pragma once
 
-#include "game/depth3d/depth3d.h"
+#include "render3d/depth3d.h"
 #include "game/level.h"
 #include "render/renderer.h"
 
@@ -22,6 +22,11 @@ Depth3 *scene3d_depth(Renderer *r);
  * at 'time' seconds (animated patterns), lit by the nearest lights of 'level':
  * the fog, the sun, the sky and the planet are the same everywhere. */
 void scene3d_fill(Depth3Scene *out, const Level *level, Vec3 eye, float yaw, float pitch, float time);
+
+/* This game's LOOK for the pass (render3d/depth3d.h's Depth3Look): the
+ * patterns' sizes and colours, the sky's, the clouds' height, and the soft
+ * veils' edge and near fade from the tuning. scene3d_draw gives it every frame. */
+void scene3d_look(Depth3Look *out);
 
 /* More to draw in the same pass after the level (the game's monsters, the
  * gun in view): called with the pass and the caller's 'ctx' (BORROWED). */

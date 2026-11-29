@@ -117,7 +117,8 @@ static void test_health_cap(void)
     Vitals *v = &w->vitals;
     CHECK(v->health_max < tune.health_max);
     v->health = 1;
-    Pickup k;
+    static Pickups3 k;   /* static: a pool is a few kilobytes */
+    pickups_clear(&k);
     for (int i = 0; i < 20; i++) {   /* far more pickups than it takes */
         pickup_place(&k, PICKUP_HEALTH, vec3(0, 0, 0));
         pickup_touch(&k, vec3(0, 0.5f, 0), vec3(0.3f, 0.5f, 0.3f), v, NULL);

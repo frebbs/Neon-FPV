@@ -3,22 +3,18 @@
  *
  * STAGE 3 (DESIGN.md): the player is an upright box (tune.player_half_width
  * wide, tune.player_height tall, shorter when crouched) that walks, runs,
- * jumps and falls through the level's brushes, the way the 1990s games
- * moved:
- *   - on the GROUND, friction slows it and the keys accelerate it towards
- *     the wanted speed; velocity follows the slope of the floor;
- *   - in the AIR, gravity pulls it down and the keys can only add a little
- *     speed ACROSS the way it goes (tune.air_speed_cap). That cap is
- *     measured along the wanted direction, not along the velocity, so
- *     steering the view while strafing keeps adding speed: STRAFE-JUMPING;
- *     and the tick it lands, a held jump goes off again before friction
- *     acts: BUNNY-HOPPING;
- *   - a SLIDE MOVE clips the velocity against what it touches (up to four
- *     surfaces in a tick), so it slides along walls and into corners;
- *   - a STEP: blocked on the ground, it tries the same move raised by
- *     tune.step_height, and keeps it if it went further (stairs);
- *     walking off a step down, it is pressed back onto the ground.
- * The traces are brush3d.h's (level_trace).
+ * jumps (strafe-jumping and bunny-hopping included), slides along walls,
+ * climbs steps and falls through the level's brushes, the way the 1990s
+ * games moved. The method is the engine's (physics/pmove3d.h: Quake's
+ * pmove); this file is the game's side of it:
+ *   - the numbers: a PmoveTuning filled from the game's tune.* values at
+ *     every call (so a changed tuning file, or a test changing one, acts at
+ *     once);
+ *   - the world: the engine asks it through a trace callback, answered by
+ *     level_trace (the brushes and the doors);
+ *   - the game's own parts of a body: what it stands on (a Material, from
+ *     the hit number of the ground), lava, the noclip cheat.
+ * The monsters walk with the same body (a Player in a Monster).
  *
  * Pure: the same Player, Level and MoveCmd always give the same result. No
  * drawing, no clock, no allocation.
@@ -27,10 +23,13 @@
 
 #include <stdbool.h>
 #include "render3d/math3d.h"
+#include "physics/pmove3d.h"
 #include "game/level.h"
 
 /* The player. 'prev_' values are the last tick's, so drawing can go
- * smoothly between ticks. */
+ * smoothly between ticks. The fields from pos to jump_held and speed_scale
+ * are the engine's PmoveBody's (game/pmove.c copies them across each
+ * call); the rest are the game's own. */
 typedef struct Player {
     Vec3  pos, prev_pos;        /* the FEET (the middle of the bottom of the box), metres */
     Vec3  vel;                  /* metres per second */
@@ -48,13 +47,8 @@ typedef struct Player {
     float speed_scale;          /* x the walking speed (the loadout's, game/loadout.h); pmove_spawn keeps it, 0 there gives 1 */
 } Player;
 
-/* What the player asks for this tick. */
-typedef struct MoveCmd {
-    float forward;   /* -1..1: ahead (+) or back (-) along the view's yaw */
-    float side;      /* -1..1: right (+) or left (-) */
-    bool  jump;      /* held */
-    bool  crouch;    /* held */
-} MoveCmd;
+/* What the player asks for this tick: the engine's (forward, side, jump, crouch). */
+typedef PmoveCmd MoveCmd;
 
 /* Puts the player standing at 'feet', looking along 'yaw', at rest. The
  * noclip cheat and the speed scale outlive it (a fresh Player's 0 scale

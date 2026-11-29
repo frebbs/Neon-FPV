@@ -1,13 +1,15 @@
 /* =============================================================================
  * game/door.c: doors and keycards (see door.h)
  *
- * Each tick, for every door: who is near it (the player, and for a plain
- * door any living monster), measured from its CLOSED slab to the body's
- * box, so a door that has slid away still knows who stands in its doorway.
- * Someone near who may pass: it is held open for tune.door_hold_time more.
- * Then it moves towards open or shut at tune.door_speed metres a second;
- * a closing door that would touch a body stops and opens again. A keycard
- * is taken as a pickup is (tune.pickup_radius sideways from the box).
+ * The doors' rules are the engine's (systems/doors3d.h): who is near each
+ * door, measured from its CLOSED slab to each body's box, holds it open
+ * tune.door_hold_time more; it slides at tune.door_speed; a closing door
+ * that would touch a body stops and opens again. This file hands it the
+ * bodies each tick (the player, told about locked doors, holding its keys;
+ * each living monster, which opens only plain doors; a dead player only
+ * holds a door open) and turns its events into this game's messages and
+ * sounds. A keycard is taken as a pickup is (tune.pickup_radius sideways
+ * from the box).
  * ============================================================================= */
 #include "game/door.h"
 
@@ -18,13 +20,7 @@
 
 void level_door(Level *l, Vec3 mins, Vec3 maxs, Vec3 slide, KeyColor key, Material m)
 {
-    if (l->door_count >= LEVEL_MAX_DOORS) {
-        l->dropped++;
-        return;
-    }
-    LevelDoor *d = &l->doors[l->door_count++];
-    *d = (LevelDoor){ .slide = slide, .key = (int)key };
-    brush3_box(&d->slab, mins, maxs, (int)m);
+    if (doors3_add(&l->doors, mins, maxs, slide, (int)key, (int)m) < 0) l->dropped++;
 }
 
 void level_keycard(Level *l, KeyColor key, Vec3 pos)
@@ -49,20 +45,37 @@ const char *door_key_name(KeyColor key)
     return NAMES[SDL_clamp((int)key, 0, KEY_COUNT - 1)];
 }
 
+void door_set_open(Level *l, int k, float open)
+{
+    if (k < 0 || k >= l->doors.count) return;
+    Door3 *d = &l->doors.doors[k];
+    open = SDL_clamp(open, 0.0f, 1.0f);
+    d->open = d->prev_open = open;
+    d->mover.offset = mover3_slide_offset(d->slide, open);
+    d->mover.passable = open >= 1.0f;   /* fully open: out of the traces' way */
+    d->state = open >= 1.0f ? DOOR3_OPEN : open <= 0.0f ? DOOR3_SHUT : DOOR3_OPENING;
+    d->hold = 0.0f;
+    d->refused = false;
+}
+
 void doors_start(World *w)
 {
     SDL_memset(&w->doors, 0, sizeof w->doors);   /* sizeof a struct: all of it, in bytes */
-    for (int k = 0; k < w->level.door_count; k++) w->level.doors[k].open = w->level.doors[k].prev_open = 0.0f;
+    for (int k = 0; k < w->level.doors.count; k++) door_set_open(&w->level, k, 0.0f);
 }
 
-bool doors_may_pass(const World *w, const LevelDoor *d)
+Keys3 doors_keys(const World *w)
 {
-    return d->key <= KEY_NONE || d->key >= KEY_COUNT || w->doors.keys[d->key];
+    Keys3 set = 0;
+    for (int k = KEY_RED; k < KEY_COUNT; k++) {
+        if (w->doors.keys[k]) set = keys3_with(set, k);
+    }
+    return set;
 }
 
-float door_open_between(const LevelDoor *d, float alpha)
+bool doors_may_pass(const World *w, int k)
 {
-    return d->prev_open + (d->open - d->prev_open) * alpha;
+    return doors3_may_pass(&w->level.doors, k, doors_keys(w));
 }
 
 /* How far apart two boxes are (0 when they touch or overlap). */
@@ -81,26 +94,13 @@ static void player_box(const World *w, Vec3 *lo, Vec3 *hi)
     *hi = vec3_add(c, h);
 }
 
-/* How far the player's box is from door 'd''s slab moved by 'offset'. */
-static float player_gap(const World *w, const LevelDoor *d, Vec3 offset)
+/* How far door k's closed slab is from the player, whole metres: how far away its sound is heard. */
+static int heard_at(const World *w, int k)
 {
     Vec3 lo, hi;
     player_box(w, &lo, &hi);
-    return box_gap(lo, hi, vec3_add(d->slab.mins, offset), vec3_add(d->slab.maxs, offset));
-}
-
-/* True if a living monster's box is within 'range' of the slab moved by 'offset'. */
-static bool monster_near(const World *w, const LevelDoor *d, Vec3 offset, float range)
-{
-    const Vec3 slo = vec3_add(d->slab.mins, offset), shi = vec3_add(d->slab.maxs, offset);
-    for (int i = 0; i < MONSTER_MAX; i++) {
-        const Monster *m = &w->monsters[i];
-        if (!monster_alive(m)) continue;
-        Vec3 lo, hi;
-        monster_box(m, &lo, &hi);
-        if (box_gap(lo, hi, slo, shi) <= range) return true;
-    }
-    return false;
+    const Brush3 *slab = &w->level.doors.doors[k].mover.shape;
+    return (int)box_gap(lo, hi, slab->mins, slab->maxs);
 }
 
 static void say(World *w, DoorMessage m, int key)
@@ -130,62 +130,47 @@ static void take_keycards(World *w)
     }
 }
 
-/* Whether door k should be held open this tick; tells the player about a
- * locked one once per visit. */
-static bool wanted_open(World *w, int k)
+/* The bodies the doors hear about this tick, into 'out' (room for
+ * 1 + MONSTER_MAX): the player first (its id -1), then each living monster
+ * (its id its slot). Returns how many. */
+static int door_bodies(const World *w, Door3Body *out)
 {
-    const LevelDoor *d = &w->level.doors[k];
-    const float gap = w->dead ? 1e9f : player_gap(w, d, vec3(0, 0, 0));
-    const bool may = doors_may_pass(w, d);
-    if (!may && gap <= tune.door_lock_range && !w->doors.refused[k]) {
-        w->doors.refused[k] = true;
-        say(w, DOOR_MSG_NEED_KEY, d->key);
-        world_emit(w, EVT_DOOR_LOCKED, d->key);
+    int n = 0;
+    Vec3 lo, hi;
+    player_box(w, &lo, &hi);
+    /* A dead player opens nothing and is told nothing, but a door still never closes on the body. */
+    out[n++] = (Door3Body){ lo, hi, doors_keys(w), w->dead ? 0 : (DOOR3_BODY_OPENS | DOOR3_BODY_TOLD), -1 };
+    for (int i = 0; i < MONSTER_MAX; i++) {
+        const Monster *m = &w->monsters[i];
+        if (!monster_alive(m)) continue;
+        monster_box(m, &lo, &hi);
+        out[n++] = (Door3Body){ lo, hi, 0, DOOR3_BODY_OPENS, i };   /* no keys: the plain doors only */
     }
-    if (gap > tune.door_lock_range + 1.0f) w->doors.refused[k] = false;   /* walked away: the next visit is told again */
-    if (may && gap <= tune.door_trigger_range) return true;
-    return d->key == KEY_NONE && monster_near(w, d, vec3(0, 0, 0), tune.door_trigger_range);
-}
-
-/* True if the slab moved to 'open' would touch the player or a living monster. */
-static bool blocked_at(const World *w, const LevelDoor *d, float open)
-{
-    const Vec3 offset = vec3_scale(d->slide, open);
-    return player_gap(w, d, offset) <= 0.0f || monster_near(w, d, offset, 0.0f);
-}
-
-/* Moves door k a tick's way towards open (or shut), with its sounds. */
-static void move_door(World *w, int k, bool opening, float dt)
-{
-    LevelDoor *d = &w->level.doors[k];
-    const float length = SDL_max(vec3_length(d->slide), 0.01f);
-    const float step = tune.door_speed * dt / length;
-    const int metres = (int)player_gap(w, d, vec3(0, 0, 0));   /* how far away it is heard */
-    if (opening) {
-        if (d->open <= 0.0f) world_emit(w, EVT_DOOR_OPEN, metres);
-        d->open = SDL_min(1.0f, d->open + step);
-        return;
-    }
-    if (d->open <= 0.0f) return;
-    const float next = SDL_max(0.0f, d->open - step);
-    if (blocked_at(w, d, next)) {   /* someone in the way: back up, and wait */
-        w->doors.hold[k] = tune.door_hold_time * 0.5f;
-        return;
-    }
-    if (d->open >= 1.0f) world_emit(w, EVT_DOOR_CLOSE, metres);
-    d->open = next;
+    return n;
 }
 
 void doors_tick(World *w, float dt)
 {
-    Doors *s = &w->doors;
-    s->message_age += dt;
+    Doors3 *ds = &w->level.doors;
+    w->doors.message_age += dt;
     if (!w->dead) take_keycards(w);
-    for (int k = 0; k < w->level.door_count && k < LEVEL_MAX_DOORS; k++) {
-        LevelDoor *d = &w->level.doors[k];
-        d->prev_open = d->open;
-        if (wanted_open(w, k)) s->hold[k] = tune.door_hold_time;
-        else s->hold[k] = SDL_max(0.0f, s->hold[k] - dt);
-        move_door(w, k, s->hold[k] > 0.0f, dt);
+    /* The tuned numbers, every tick (so a tuning change, F7, takes at once). */
+    ds->cfg = (Doors3Config){ .speed = tune.door_speed, .hold_time = tune.door_hold_time,
+                              .trigger_range = tune.door_trigger_range, .lock_range = tune.door_lock_range };
+    Door3Body bodies[1 + MONSTER_MAX];   /* on the stack, made afresh each tick */
+    doors3_tick(ds, bodies, door_bodies(w, bodies), dt);
+    for (int e = 0; e < ds->event_count; e++) {
+        const Door3Event *ev = &ds->events[e];
+        if (ev->kind == DOOR3_EV_LOCKED_BUMP) {
+            say(w, DOOR_MSG_NEED_KEY, ev->key);
+            world_emit(w, EVT_DOOR_LOCKED, ev->key);
+        } else if (ev->kind == DOOR3_EV_OPENED) {
+            world_emit(w, EVT_DOOR_OPEN, heard_at(w, ev->door));
+        }
+    }
+    /* This game's closing sound starts as the slab leaves the fully open place (its whine runs down as it shuts). */
+    for (int k = 0; k < ds->count; k++) {
+        const Door3 *d = &ds->doors[k];
+        if (d->prev_open >= 1.0f && d->open < 1.0f) world_emit(w, EVT_DOOR_CLOSE, heard_at(w, k));
     }
 }

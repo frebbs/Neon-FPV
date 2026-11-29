@@ -16,13 +16,17 @@
  * walking into one takes it for the rest of the level (a death within the
  * level keeps it, as the terminals stay on); every level starts with none.
  *
- * Where the doors are lives in the Level (level.h's LevelDoor: the traces
- * read how open each one is); the rest of their state, and the keys held,
- * in the World's Doors. Pure rules: no drawing, no sound, no clock (the
- * ticks count the time). Everything heard goes out as an event.
+ * The doors themselves are the engine's (systems/doors3d.h, decided
+ * 2026-11-29: the engine's world kit): they live in the Level (level.h's
+ * Doors3: the traces read where each slab has slid to), and doors_tick
+ * hands them the bodies near them each tick (the player with its keys, the
+ * living monsters) and turns their events into this game's messages and
+ * sounds. The keys held, the keycards taken and the HUD's message are this
+ * game's, in the World's Doors. Pure rules: no drawing, no sound, no clock
+ * (the ticks count the time). Everything heard goes out as an event.
  *
  * Ownership: a Doors is plain data inside the World; doors and keycards are
- * named by their index in the Level's doors[] and things[] arrays.
+ * named by their index in the Level's doors.doors[] and things[] arrays.
  * ============================================================================= */
 #pragma once
 
@@ -41,8 +45,6 @@ typedef enum DoorMessage {
 typedef struct Doors {
     bool        keys[KEY_COUNT];             /* by KeyColor: the player holds that key (KEY_NONE's unused) */
     bool        taken[LEVEL_MAX_THINGS];     /* by thing index: that keycard has been picked up */
-    float       hold[LEVEL_MAX_DOORS];       /* by door: seconds it stays open with nobody near */
-    bool        refused[LEVEL_MAX_DOORS];    /* by door: the player was told about its key on this visit */
     DoorMessage message;                     /* the last message ... */
     int         message_key;                 /* ... the KeyColor it is about ... */
     float       message_age;                 /* ... and seconds since it was said */
@@ -73,12 +75,16 @@ void doors_start(World *w);
 /* One tick, while playing: keycards picked up; each door opens for whoever
  * is near and may pass it, waits, and closes when nobody is in its way;
  * the messages age. Events: EVT_KEY_PICKUP, EVT_DOOR_LOCKED, EVT_DOOR_OPEN,
- * EVT_DOOR_CLOSE. */
+ * EVT_DOOR_CLOSE (as a door starts to close). */
 void doors_tick(World *w, float dt);
 
-/* True if the player holds the key door 'd' needs (always for a plain door). */
-bool doors_may_pass(const World *w, const LevelDoor *d);
+/* The keys the player holds, as the engine's set (bit k: key k). */
+Keys3 doors_keys(const World *w);
 
-/* How open door 'd' is between the last tick and this one ('alpha' 0..1),
- * for the drawing. */
-float door_open_between(const LevelDoor *d, float alpha);
+/* True if the player holds the key door 'k' needs (always for a plain door). */
+bool doors_may_pass(const World *w, int k);
+
+/* Puts door 'k' at 'open' (0 shut .. 1 open, out of the traces' way), as
+ * if it had always stood there, its timers cleared: a level's start, a test
+ * or a picture of the level with its doors open. */
+void door_set_open(Level *l, int k, float open);

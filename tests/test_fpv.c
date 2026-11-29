@@ -14,8 +14,8 @@
 #include <SDL3/SDL.h>
 #include "core/tuning.h"
 #include "game/demo_bot.h"
-#include "game/depth3d/depth3d.h"
-#include "game/brush3d/brush3d.h"
+#include "render3d/depth3d.h"
+#include "physics/brush3d.h"
 #include "game/game_info.h"   /* fpv_gpu_shutdown */
 #include "game/level_draw.h"
 #include "game/actor_draw.h"
@@ -335,7 +335,7 @@ static void empty_fight(World *w)
 {
     start_game(w, 7, DIFFICULTY_NORMAL);
     SDL_memset(w->monsters, 0, sizeof w->monsters);
-    SDL_memset(w->pickups, 0, sizeof w->pickups);
+    pickups_clear(&w->pickups);
     SDL_memset(w->projectiles, 0, sizeof w->projectiles);
     /* No exit pads either (actors_draw draws them): only what a test places. */
     int kept = 0;
@@ -418,11 +418,12 @@ static void test_pickup_draws(void)
     static Depth3Vertex buffer[4096];
     empty_fight(&w);
     for (int t = 0; t < PICKUP_TYPE_COUNT; t++) {
-        pickup_place(&w.pickups[0], (PickupType)t, w.level.spawn);
+        pickups_clear(&w.pickups);
+        pickup_place(&w.pickups, (PickupType)t, w.level.spawn);
         Uint32 dropped = 0;
         const Uint32 n = collect(actors_draw, &w, buffer, 4096, &dropped);
         CHECK(n > 3 * 20 && dropped == 0 && normals_ok(buffer, n));
-        w.pickups[0].respawn = 5.0f;   /* taken */
+        w.pickups.items[0].wait = 5.0f;   /* taken */
         CHECK(collect(actors_draw, &w, buffer, 4096, &dropped) == 0);
     }
 }

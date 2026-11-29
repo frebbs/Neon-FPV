@@ -4,6 +4,76 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: the engine takes over the 3D pass, the shapes and the walking map
+
+### The world kit: flora, doors, pickups and barrels from the engine
+**For a player:** the same play: the bot's kills, exit times, deaths and health lost on the three levels are the same
+to the tick (`tools/tick_profile.c`, 60 and 180 seconds a level, four seeds, mortal and not). The doors, keycards and
+medkits look as before; the barrels are the engine's shape in the same red and gold (12 sides, not 14; a hit flashes
+white then red, not gold); the box of shells is the engine's ammo box (its rounds standing up, its lid thrown back).
+The jungle keeps its mood with the engine's shapes: the frond trees are its palm with this game's glowing bud, the
+fungi its mushroom with this game's glowing pods (a smooth stalk, without the bark's detail picture), the coral its
+bare tree with this game's crystals on every twig; the bulbs are clusters of small glowing caps, the ferns leafy
+clumps with glowing tips, the stones round a rock small rocks of the engine's.
+
+**For a developer:** the engine's world kit (Neon Kit's `feature/world3d`, docs/guide/3d-world-kit.md):
+- `game/flora_draw.c` draws with `render3d/props3d.h` (trees, bush, grass, mushroom, rock) through this game's
+  params; it adds its own gems (bud, pods, crystals) bent by the same wind. `flora_hash01` is `props3_hash01`.
+- The doors are `systems/doors3d.h`: the Level holds a `Doors3` (`LevelDoor`, `LEVEL_MAX_DOORS` and
+  `level_door_offset` are gone); `game/door.c` hands it the player (its keys as a `Keys3`, `doors_keys`) and the
+  living monsters each tick and turns its events into the messages and sounds; `level_trace` uses `doors3_trace`,
+  the walking map `doors3_barrier`. `doors_may_pass(w, k)` takes the door's index; `door_set_open` stands a door at
+  any opening (tests, a level's start). The closing sound still starts as a door leaves the open place.
+- The pickups are `systems/pickups3d.h`: the World holds a `Pickups3` (kinds are `PickupType`);
+  `game/pickup.c` answers its want callback (`pickup_touch`, `pickup_place`, `pickups_clear`, `pickup_config`).
+  The medkit is `props3_health`, the shells `props3_ammo`; armour, weapons, rockets and cells keep their own shapes.
+  `pickup_respawn` 0 now means a pickup never comes back (it was: at once).
+- The barrels are `systems/hazards3d.h`: `Hazards.barrels` is a `Hazards3` (`Barrel`, `BARREL_MAX`,
+  `barrel_trace`, `barrel_hurt`, `barrel_ignite`, `barrel_centre` are gone); a blast's work (damage, effects,
+  shake, sound) is `game/explosion.c`'s through `explosion_world`'s callbacks, and a rocket's blast goes through
+  `hazards3_blast`. The engine sets off every barrel whose fuse ends in a tick together and a barrel lit by a blast
+  waits for the next tick (a chain's later barrels may go off a tick later than before: no level's play changed). The
+  push out of the barrels stays the game's. The barrel is `props3_barrel`.
+- Not moved (decided, to keep the tuned play): the monsters (`systems/walker3d.h` would change the shared dice and the
+  tuned difficulty) and the zombie's drawing (the engine's rig gives no joints: its TD-025).
+- Tests changed only where the engine's API differs: pools for `Pickup` arrays (`test_combat`, `test_loadout`,
+  `test_weapons`, `test_fpv`, `test_campaign`), `Door3` and `door_set_open` for `LevelDoor` (`test_door`,
+  `test_level`), `hazards3_add`, `hazards3_hurt` and the `lit` flag for the barrels (`test_fx`); every check
+  is kept.
+
+### The walking map moved to the engine
+**For a player:** nothing changes: the monsters find the same ways.
+
+**For a developer:** `game/nav.c` and `game/nav.h` moved to the engine as `systems/nav3d.h` (`Nav3d`, `nav3d_*`,
+`NAV3D_*`), made generic: the map asks the world through callbacks and takes its numbers in a `Nav3dConfig`.
+`game/nav_world.c` is this game's side: the played area, the player's box and the walking numbers from the tuning,
+traces and floors through the brushes near each block, lava as the forbidden spots, locked doors as barriers
+(`nav_build`, `nav_build_begin`, `nav_build_step` keep their names). `game/bot_way.c` uses the engine's
+`nav3d_link_target` and `nav3d_step_cost`. The same map node for node, the same play (`tools/tick_profile.c`: the
+same node counts, kills and exit times; the build's time the same). Needs the engine's `systems/nav3d.h` (0.28).
+
+### The 3D pass moves into the engine
+**For a player:** nothing changes: the same picture, the same play.
+
+**For a developer:** the depth-buffered, lit 3D pass (`game/depth3d/`, its shaders `game/shaders/`) and the posed
+shapes (`game/shape3d.c`) are now Neon Kit's (`render3d/depth3d.h`, `render3d/shape3d.h`, the shaders `kit_depth3d.*`
+and `kit_shadow3d.*`; the engine's next version, 0.28, whose number `NEON_GAME_NEEDS_KIT` takes when the engine's branch
+merges). The game keeps its look: `scene3d_look` (`game/scene3d.c`) gives the pass this game's patterns, sky and
+clouds and the tuned veils (`Depth3Look`), every frame. `NEON_GAME_SHADERS` is empty; the moved files left
+`NEON_FPV_FAST_DEBUG` (the engine's `NEON_KIT_FAST_DEBUG` optimises them in a Debug build). `color_mix` is the
+engine's (`render/color.h`). Tests: the pass's maths, marks and shapes moved to the engine's `depth3d` test;
+`render` keeps the scene's tuned values, the game's look, the materials' details and the tuned veils. TD-002 is paid.
+
+### Brushes, movers and movement in the engine
+**For a player:** nothing changes: the same movement, to the bit (every tick of the bot's play on the three levels, the
+player's and every monster's, compared before and after).
+
+**For a developer:** the brush solids and their traces (`game/brush3d/`), the level's grid (`game/level_grid.c`), the
+doors' moved solids and Quake's movement (`game/pmove.c`'s method) moved into Neon Kit 0.28: `physics/brush3d.h`,
+`physics/brushgrid3d.h`, `physics/mover3d.h`, `physics/pmove3d.h`. The game keeps its `Player` and the same `pmove_*`
+calls; `game/pmove.c` fills the engine's `PmoveTuning` from `tune.*` at every call, answers its trace callback with
+`level_trace`, and adds the Material underfoot and the lava. `LevelGrid` is the engine's `BrushGrid3`. `NEON_GAME_NEEDS_KIT` 0.28.
+
 ## Unreleased: the art's licence
 **For a developer:** the generated pictures (`assets/textures/`) are CC BY-NC 4.0 (`assets/LICENSE`, shipped in the
 release beside `assets/SOURCES.md`), as Neon Skimmer's art is; the code stays MIT. Decided 2026-11-29.

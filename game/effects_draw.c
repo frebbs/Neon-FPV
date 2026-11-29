@@ -22,7 +22,8 @@
 #include <SDL3/SDL.h>
 #include "core/config.h"   /* GAME_TICK_DT */
 #include "core/tuning.h"
-#include "game/shape3d.h"
+#include "render3d/props3d.h"   /* the barrels */
+#include "render3d/shape3d.h"
 
 static const Color FIRE_WHITE = { 1.00f, 0.95f, 0.80f, 1 };
 static const Color FIRE_GOLD  = { 1.00f, 0.72f, 0.25f, 1 };
@@ -160,18 +161,23 @@ static void drum(Depth3 *d, Vec3 base, float r0, float r1, float y0, float y1, b
     if (top) depth3_polygon(d, cap, SIDES, vec3(0, 1, 0), p.color, p.glow, pattern);
 }
 
-static void draw_barrel(Depth3 *d, const Barrel *b, float time)
+/* An explosive barrel: the engine's (render3d/props3d.h's props3_barrel, its
+ * hazard stripes and glowing cap) in this game's red and gold; a lit fuse
+ * makes the body glow and throb, a hit flashes it. */
+static void draw_barrel(Depth3 *d, const Barrel3 *b, float time)
 {
-    const float r = tune.barrel_half_width * 0.95f, h = tune.barrel_height;
-    /* A lit fuse: the body glows and throbs; a hit: a quick flash. */
-    const float lit = b->fuse > 0.0f ? 1.2f + SDL_sinf(time * 40.0f) : 0.0f;
-    const Paint body = { color_mix(BARREL_RED, FIRE_GOLD, b->hurt_flash * 0.5f), 0.08f + lit + b->hurt_flash };
-    const Paint rim = { BARREL_RIM, 0.02f + lit * 0.5f };
-    drum(d, b->pos, r, r, 0.0f, h, false, body, DEPTH3_PATTERN_PLAIN);
-    drum(d, b->pos, r * 1.04f, r * 1.04f, h * 0.36f, h * 0.64f, false, (Paint){ HAZARD, 0.25f + lit }, DEPTH3_PATTERN_STRIPES);
-    drum(d, b->pos, r * 1.06f, r * 1.06f, 0.0f, 0.05f, false, rim, DEPTH3_PATTERN_PLAIN);
-    drum(d, b->pos, r * 1.06f, r * 1.06f, h - 0.05f, h, true, rim, DEPTH3_PATTERN_PLAIN);
-    drum(d, b->pos, r * 0.16f, r * 0.16f, h, h + 0.04f, true, (Paint){ HAZARD, 0.4f }, DEPTH3_PATTERN_PLAIN);   /* the cap */
+    const float lit = b->lit ? 1.2f + SDL_sinf(time * 40.0f) : 0.0f;
+    Props3Barrel look = props3_barrel_default(true);
+    look.radius = tune.barrel_half_width * 0.95f;
+    look.height = tune.barrel_height;
+    look.sides = 12;
+    look.hurt = b->hurt_flash;
+    look.body = (Paint){ BARREL_RED, 0.08f + lit };
+    look.rim = (Paint){ BARREL_RIM, 0.02f + lit * 0.5f };
+    look.band = (Paint){ HAZARD, 0.25f + lit };
+    look.cap = (Paint){ HAZARD, 0.4f };
+    const Frame3 f = frame3_yaw(b->pos, 0.0f);
+    props3_barrel(d, &f, &look);
 }
 
 static void draw_brazier(Depth3 *d, const FireSpot *f)
@@ -194,8 +200,9 @@ void effects_draw(Depth3 *d, const World *w, float alpha)
     depth3_camera_axes(world_yaw(w, alpha), world_pitch(w, alpha), NULL, &v.right, &v.up);
     const float time = w->time + alpha * GAME_TICK_DT;
     for (int i = 0; i < EFFECT_MAX; i++) draw_effect(&v, &w->effects.items[i], alpha, time);
-    for (int i = 0; i < BARREL_MAX; i++) {
-        if (w->hazards.barrels[i].active) draw_barrel(d, &w->hazards.barrels[i], time);
+    const Hazards3 *barrels = &w->hazards.barrels;
+    for (int i = 0; i < barrels->count; i++) {
+        if (barrels->barrels[i].active) draw_barrel(d, &barrels->barrels[i], time);
     }
     for (int i = 0; i < FIRE_MAX; i++) {
         const FireSpot *f = &w->hazards.fires[i];

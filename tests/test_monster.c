@@ -1,7 +1,7 @@
 /* =============================================================================
  * tests/test_monster.c: the zombie: its walking, steering and attacks (stage 4), run headless
  *
- * The nav (game/nav.h) of small levels built here and of the hangar, then
+ * The nav (systems/nav3d.h) of small levels built here and of the hangar, then
  * the zombie hunting a player who stands still: across open floor, round a
  * wall, out of a dead end, over the only bridge of a lava pit, up the stairs
  * to the hangar's gallery and up the ramp to its deck, from every place a
@@ -10,7 +10,7 @@
  * and the same seed giving the same walk. The nav built a share at a time
  * and searched to a budget (the level-start hitch, TD-007) gives the same
  * map and the same walks.
- * A Level and a Nav are big: 'static', in the program's memory, not on the
+ * A Level and a Nav3d are big: 'static', in the program's memory, not on the
  * stack.
  * ============================================================================= */
 
@@ -20,10 +20,10 @@
 #include "core/config.h"
 #include "core/tuning.h"
 #include "game/monster.h"
-#include "game/nav.h"
+#include "game/nav_world.h"
 
 static Level g_level;
-static Nav g_nav;
+static Nav3d g_nav;
 
 /* ---- Levels built here ----------------------------------------------------------- */
 
@@ -68,7 +68,7 @@ typedef struct Hunt {
 
 /* A zombie at 'from' hunts a player standing at 'player' for at most
  * 'seconds', until it is in reach (or, with 'to_blow', until its first blow). */
-static Hunt hunt(const Level *l, Nav *nav, Vec3 from, Vec3 player, float seconds, bool to_blow, Uint64 seed)
+static Hunt hunt(const Level *l, Nav3d *nav, Vec3 from, Vec3 player, float seconds, bool to_blow, Uint64 seed)
 {
     static Monster m;
     Rng rng;
@@ -120,32 +120,32 @@ static void test_nav_hangar(void)
     CHECK(g_nav.built && g_nav.node_count > 1000 && g_nav.dropped == 0);
     int lava = 0;
     for (int i = 0; i < g_nav.node_count; i++) {
-        const Vec3 p = nav_pos(&g_nav, i);
+        const Vec3 p = nav3d_pos(&g_nav, i);
         lava += level_box_touches_lava(&g_level, pmove_centre(p, false), pmove_half(false), 0.02f);
     }
     CHECK(lava == 0);
-    const int bridge = nav_find(&g_nav, vec3(0.25f, 0, -12), 0.5f);
-    CHECK(bridge >= 0 && SDL_fabsf(nav_pos(&g_nav, bridge).y) < 0.05f);
-    CHECK(!(g_nav.nodes[bridge].flags & NAV_EDGE));         /* the middle of the bridge */
-    const int rim = nav_find(&g_nav, vec3(0.75f, 0, -12), 0.5f);
-    CHECK(rim >= 0 && (g_nav.nodes[rim].flags & NAV_EDGE));   /* its side */
-    CHECK(nav_find(&g_nav, vec3(3, 0, -12), 0.5f) < 0);       /* over the lava: nothing */
-    const int gallery = nav_find(&g_nav, vec3(17, 4, 10), 0.5f);
-    CHECK(gallery >= 0 && nav_pos(&g_nav, gallery).y > 3.9f);
-    const int deck = nav_find(&g_nav, vec3(-16, 2.5f, 16), 0.5f);
-    CHECK(deck >= 0 && nav_pos(&g_nav, deck).y > 2.4f);
+    const int bridge = nav3d_find(&g_nav, vec3(0.25f, 0, -12), 0.5f);
+    CHECK(bridge >= 0 && SDL_fabsf(nav3d_pos(&g_nav, bridge).y) < 0.05f);
+    CHECK(!(g_nav.nodes[bridge].flags & NAV3D_EDGE));         /* the middle of the bridge */
+    const int rim = nav3d_find(&g_nav, vec3(0.75f, 0, -12), 0.5f);
+    CHECK(rim >= 0 && (g_nav.nodes[rim].flags & NAV3D_EDGE));   /* its side */
+    CHECK(nav3d_find(&g_nav, vec3(3, 0, -12), 0.5f) < 0);       /* over the lava: nothing */
+    const int gallery = nav3d_find(&g_nav, vec3(17, 4, 10), 0.5f);
+    CHECK(gallery >= 0 && nav3d_pos(&g_nav, gallery).y > 3.9f);
+    const int deck = nav3d_find(&g_nav, vec3(-16, 2.5f, 16), 0.5f);
+    CHECK(deck >= 0 && nav3d_pos(&g_nav, deck).y > 2.4f);
     /* From the gallery the flow leads down the stairs; from the floor below the
      * gallery's edge there is no way straight up. */
-    const int floor = nav_find(&g_nav, vec3(10, 0, 10), 0.5f);
-    nav_flow(&g_nav, gallery);
-    CHECK(floor >= 0 && nav_walk(&g_nav, floor) < NAV_FAR);
-    CHECK(nav_walk(&g_nav, floor) > 30.0f);   /* round by the stairs, not 7 m over the railing */
-    CHECK(!nav_line(&g_nav, floor, vec3(10, 0, 10), vec3(17, 4, 10), gallery));
+    const int floor = nav3d_find(&g_nav, vec3(10, 0, 10), 0.5f);
+    nav3d_flow(&g_nav, gallery);
+    CHECK(floor >= 0 && nav3d_walk(&g_nav, floor) < NAV3D_FAR);
+    CHECK(nav3d_walk(&g_nav, floor) > 30.0f);   /* round by the stairs, not 7 m over the railing */
+    CHECK(!nav3d_line(&g_nav, floor, vec3(10, 0, 10), vec3(17, 4, 10), gallery));
     /* A level with no brushes builds an empty nav and finds nothing. */
     static Level empty;
     level_clear(&empty);
     nav_build(&g_nav, &empty);
-    CHECK(g_nav.built && g_nav.node_count == 0 && nav_find(&g_nav, vec3(0, 0, 0), 1.0f) < 0);
+    CHECK(g_nav.built && g_nav.node_count == 0 && nav3d_find(&g_nav, vec3(0, 0, 0), 1.0f) < 0);
 }
 
 /* TD-007: the nav built a few blocks at a time is the nav built in one go,
@@ -153,32 +153,32 @@ static void test_nav_hangar(void)
  * it stopped and ends with the same walk as a whole search. */
 static void test_nav_spread(void)
 {
-    static Nav whole;
+    static Nav3d whole;
     level_build_hangar(&g_level);
     nav_build(&whole, &g_level);
     nav_build_begin(&g_nav, &g_level);
     int calls = 0;
     while (!nav_build_step(&g_nav, &g_level, 3)) {
-        CHECK(nav_find(&g_nav, vec3(10, 0, 10), 0.5f) < 0);   /* half built: it finds nothing yet */
+        CHECK(nav3d_find(&g_nav, vec3(10, 0, 10), 0.5f) < 0);   /* half built: it finds nothing yet */
         calls++;
     }
     printf("  hangar nav spread over %d steps of 3 blocks\n", calls + 1);
     CHECK(calls > 1 && g_nav.built && g_nav.node_count == whole.node_count);
-    CHECK(SDL_memcmp(g_nav.nodes, whole.nodes, sizeof(NavNode) * (size_t)whole.node_count) == 0);
+    CHECK(SDL_memcmp(g_nav.nodes, whole.nodes, sizeof(NavNode3d) * (size_t)whole.node_count) == 0);
     CHECK(SDL_memcmp(g_nav.col_count, whole.col_count, sizeof whole.col_count) == 0);
 
-    const int from = nav_find(&g_nav, vec3(10, 0, 10), 0.5f), to = nav_find(&g_nav, vec3(17, 4, 10), 0.5f);
-    nav_flow(&whole, to);
-    nav_select(&g_nav, to);
+    const int from = nav3d_find(&g_nav, vec3(10, 0, 10), 0.5f), to = nav3d_find(&g_nav, vec3(17, 4, 10), 0.5f);
+    nav3d_flow(&whole, to);
+    nav3d_select(&g_nav, to);
     int ticks = 0;
     do {
-        nav_budget(&g_nav, 200);   /* as the World gives it each tick */
-        nav_reach(&g_nav, from);
+        nav3d_budget(&g_nav, 200);   /* as the World gives it each tick */
+        nav3d_reach(&g_nav, from);
         ticks++;
-    } while (!nav_known(&g_nav, from) && ticks < 1000);
-    CHECK(ticks > 1 && nav_known(&g_nav, from));
-    CHECK(SDL_fabsf(nav_walk(&g_nav, from) - nav_walk(&whole, from)) < 0.001f);
-    nav_budget(&g_nav, -1);
+    } while (!nav3d_known(&g_nav, from) && ticks < 1000);
+    CHECK(ticks > 1 && nav3d_known(&g_nav, from));
+    CHECK(SDL_fabsf(nav3d_walk(&g_nav, from) - nav3d_walk(&whole, from)) < 0.001f);
+    nav3d_budget(&g_nav, -1);
 }
 
 /* The pit level: only the bridge links one side to the other. */
@@ -186,18 +186,18 @@ static void test_nav_pit(void)
 {
     build_pit(&g_level);
     nav_build(&g_nav, &g_level);
-    const int south = nav_find(&g_nav, vec3(4, 0, -10), 0.5f), north = nav_find(&g_nav, vec3(-4, 0, 10), 0.5f);
+    const int south = nav3d_find(&g_nav, vec3(4, 0, -10), 0.5f), north = nav3d_find(&g_nav, vec3(-4, 0, 10), 0.5f);
     CHECK(south >= 0 && north >= 0);
-    nav_flow(&g_nav, north);
-    CHECK(nav_walk(&g_nav, south) < NAV_FAR);
-    CHECK(!nav_line(&g_nav, south, vec3(4, 0, -10), vec3(-4, 0, 10), north));   /* straight: over the lava */
+    nav3d_flow(&g_nav, north);
+    CHECK(nav3d_walk(&g_nav, south) < NAV3D_FAR);
+    CHECK(!nav3d_line(&g_nav, south, vec3(4, 0, -10), vec3(-4, 0, 10), north));   /* straight: over the lava */
     /* Follow the flow: it keeps to the bridge. */
     int u = south, steps = 0;
     bool off_bridge = false;
     while (u >= 0 && u != north && steps++ < 500) {
-        const Vec3 p = nav_pos(&g_nav, u);
+        const Vec3 p = nav3d_pos(&g_nav, u);
         off_bridge = off_bridge || (p.z > -3.0f && p.z < 3.0f && SDL_fabsf(p.x) > 0.8f);
-        u = nav_downhill(&g_nav, u);
+        u = nav3d_downhill(&g_nav, u);
     }
     CHECK(u == north && !off_bridge);
 }
@@ -356,7 +356,7 @@ static void test_no_way(void)
     CHECK(SDL_sqrtf((end.x - 5.5f) * (end.x - 5.5f) + (end.z - 5.5f) * (end.z - 5.5f)) < 2.5f);   /* at its foot */
     build_pit(&g_level);
     nav_build(&g_nav, &g_level);
-    CHECK(nav_find(&g_nav, vec3(3, 1.0f, 0), 3.0f) < 0);   /* nothing under a player over the lava */
+    CHECK(nav3d_find(&g_nav, vec3(3, 1.0f, 0), 3.0f) < 0);   /* nothing under a player over the lava */
     h = hunt(&g_level, &g_nav, vec3(4, 0, -12), vec3(3, 1.0f, 0), 20.0f, false, 51);
     end = g_trail[g_trail_count - 1];
     CHECK(!h.lava && SDL_fabsf(end.y) < 0.05f);   /* out on the bridge, as near as it can get */

@@ -57,7 +57,7 @@ up close. More enemies are open.
 Decided 2026-11-29: the zombie is a humanoid that looks dead (rotting skin, torn clothes, a lolling head, arms
 reaching). Stage 4 is a test of ONE monster's mind: one zombie at a time; when its body is cleared away another rises
 at a spawn point away from the player. No waves yet.
-Decided 2026-11-29: the zombie finds its way with a walking map built from the level's brushes (game/nav.c): round
+Decided 2026-11-29: the zombie finds its way with a walking map built from the level's brushes (the engine's systems/nav3d.h, answered from the level by game/nav_world.c): round
 walls, up stairs and ramps, over bridges, never into lava; it walks straight at the player when the map says that line
 is safe; it always knows where the player is, but a blow needs the player in reach and in sight.
 
@@ -106,6 +106,9 @@ never impossible. Gating the way itself is open.
 Decided 2026-11-29: a door reads in a dark room: its slab is lighter than its material and has a faint light of its
 own, with dark panel seams and a thin trim round its edge glowing softly in its key's colour (teal for a plain door),
 below the brightness of its light strips, so the doorway's shape shows where no lamp reaches it.
+Decided 2026-11-29: the doors' rules and shapes, the keycard's shape, the pickups' pool, the medkit and the box of
+shells are the engine's world kit (`systems/doors3d.h`, `systems/pickups3d.h`, `render3d/props3d.h`) in this game's
+colours and tuning; the keycards, the keys held, the messages and the sounds stay the game's.
 
 ## Structure: waves, levels, modes
 Open. For stage 4 (decided 2026-11-29, a test): a death costs one of the engine's lives and the player comes back at
@@ -156,7 +159,8 @@ stripes stay clean, so the neon look is untouched. The aim is the clean lit look
 not the brown of the 1990s games. Strength, relief and the size of each repeat are tuned (`texture_detail_strength`,
 `texture_detail_bump`, `texture_tile`). A missing picture leaves its surfaces flat.
 
-Decided 2026-11-29: blasts, fire and hit feedback (game/explosion.c, game/barrel.c, game/effects_draw.c). A blast's
+Decided 2026-11-29: blasts, fire and hit feedback (game/explosion.c, game/barrel.c, game/effects_draw.c; the barrels'
+fuses and the blasts' falloff are the engine's `systems/hazards3d.h`, its barrel shape `render3d/props3d.h`). A blast's
 damage falls off in a straight line to nothing at its radius, measured to the nearest point of a box; a wall between
 the heart and a thing shelters it. The player takes half of their own blast and is thrown by any (a rocket jump).
 Explosive barrels (red, a hazard band) stand by the monsters; shot until their health runs out they go off a moment
@@ -180,9 +184,11 @@ rooms seen from inside correctly. The game adds a DEPTH-BUFFERED 3D PASS of its 
 engine candidate (`game/depth3d/`, ENGINE_CANDIDATES.md): it records its own GPU render pass on the frame's command
 buffer (a depth texture, 4x multisampling, a lighting shader) into an HDR texture, which is then drawn as one picture
 through the engine's batch, so the engine's bloom and tone mapping still apply and the HUD is drawn on top as usual.
-The brush geometry (`game/brush3d/`) is an engine candidate too.
+Decided 2026-11-29: the pass moved into the engine (Neon Kit's `render3d/depth3d.h`, with the posed shapes,
+`render3d/shape3d.h`); the game gives it its look (`scene3d_look`, `game/scene3d.c`).
+The brush geometry is the engine's (`physics/brush3d.h`, moved there from the game in Neon Kit 0.28).
 Decided 2026-11-29: collision is Quake's: an axis-aligned box swept through the brushes, each brush's planes pushed out
-by the box's size and the box's own planes tested as bevels (`game/brush3d/`). Solids the player meets but never
+by the box's size and the box's own planes tested as bevels (the engine's `physics/brush3d.h`; the movement is its `physics/pmove3d.h`). Solids the player meets but never
 sees, such as the pane of a window, are brushes of an invisible material (`MAT_CLIP`).
 
 ## Decided 2026-11-29: structure, monsters, sound
@@ -215,9 +221,11 @@ sees, such as the pane of a window, are brushes of an invisible material (`MAT_C
 
 ## Decided 2026-11-29: alien flora and the forest
 - **Props:** trees, plants and rocks are PROPS in the level (`game/flora.h`), each shaped wholly by a seed, drawn as
-  solid lit low-polygon shapes in the depth pass (`game/flora_draw.c`) and swaying with a wind in the World's time
-  (drawing only). Three trees: a twisted trunk under drooping fronds, a fungus with a wide cap, glowing gills and
-  hanging pods, a crystal coral branching into glowing tips. Three plants: glowing bulbs, ferns, grass. A tree has an
+  solid lit low-polygon shapes in the depth pass (`game/flora_draw.c`, with the engine's props, `render3d/props3d.h`,
+  decided 2026-11-29) and swaying with a wind in the World's time (drawing only). Three trees: a leaning trunk under
+  drooping fronds and a glowing bud (the engine's palm), a fungus with a wide cap, glowing gills and hanging pods (its
+  mushroom), a crystal coral branching into glowing tips (its bare tree). Three plants: glowing bulbs, ferns (leafy
+  clumps with glowing tips), grass. A tree has an
   invisible trunk brush (it blocks the player, monsters and shots); a rock is a solid rock brush, with stones round it.
 - **Scatter:** levels fill open ground with `flora_scatter`, which keeps props off the demo route, the things and
   chosen circles; the route is the path, so it always stays walkable.

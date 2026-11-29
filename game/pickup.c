@@ -1,37 +1,35 @@
 /* =============================================================================
  * game/pickup.c: pickups (see pickup.h)
  *
- * A pickup is touched when the player's box comes within tune.pickup_radius
- * of its middle, sideways (measured from the nearest side of the box, so a
- * wide box reaches as far as its edge), and overlaps it in height (the
- * pickup stands tune.pickup_height tall on its spot). It is taken only if it
- * does something; a taken one waits tune.pickup_respawn seconds to return.
+ * The pool and its touch are the engine's (systems/pickups3d.h): a pickup
+ * is touched when the player's box comes within tune.pickup_radius of its
+ * middle, sideways (measured from the nearest side of the box, so a wide
+ * box reaches as far as its edge), and overlaps it in height (it stands
+ * tune.pickup_height tall on its spot). This file says what each type does:
+ * it is taken only if it does something; a taken one waits
+ * tune.pickup_respawn seconds to return.
  * ============================================================================= */
 #include "game/pickup.h"
 
 #include <SDL3/SDL.h>
 #include "core/tuning.h"
 
-void pickup_place(Pickup *p, PickupType type, Vec3 pos)
+Pickups3Config pickup_config(void)
 {
-    *p = (Pickup){ .active = true, .type = type, .pos = pos, .respawn = 0.0f };
+    /* The bob's floor height (0.12 m) is the drawing's, art direction: as before. */
+    return (Pickups3Config){ .radius = tune.pickup_radius, .height = tune.pickup_height, .bob = tune.pickup_bob,
+                             .bob_rate = tune.pickup_bob_rate, .lift = 0.12f, .spin_rate = tune.pickup_spin };
 }
 
-bool pickup_present(const Pickup *p)
+void pickups_clear(Pickups3 *ps)
 {
-    return p->active && p->respawn <= 0.0f;
+    const Pickups3Config cfg = pickup_config();
+    pickups3_init(ps, &cfg);
 }
 
-/* The box (centre, half size) reaches the pickup. */
-static bool touches(const Pickup *p, Vec3 centre, Vec3 half)
+int pickup_place(Pickups3 *ps, PickupType type, Vec3 pos)
 {
-    /* Sideways: how far the pickup's middle is outside the box, per axis. */
-    const float dx = SDL_max(0.0f, SDL_fabsf(p->pos.x - centre.x) - half.x);
-    const float dz = SDL_max(0.0f, SDL_fabsf(p->pos.z - centre.z) - half.z);
-    if (dx * dx + dz * dz > tune.pickup_radius * tune.pickup_radius) return false;
-    /* Upright: the box's bottom..top against the pickup's foot..top. */
-    const float bottom = centre.y - half.y, top = centre.y + half.y;
-    return bottom <= p->pos.y + tune.pickup_height && top >= p->pos.y;
+    return pickups3_add(ps, (int)type, 0, pos, tune.pickup_respawn);   /* the amounts are the tuning's, read when taken */
 }
 
 bool pickup_type_of_thing(ThingType type, PickupType *out)
@@ -71,15 +69,26 @@ static bool apply(PickupType type, Vitals *v, Arsenal *arms)
     return false;
 }
 
-bool pickup_touch(Pickup *p, Vec3 centre, Vec3 half, Vitals *v, Arsenal *arms)
+/* Who takes a pickup: the player's vitals and weapons (pickup_touch's 'user'). */
+typedef struct Taker {
+    Vitals  *vitals;
+    Arsenal *arms;   /* NULL: weapons and ammo are never taken */
+} Taker;
+
+/* The engine pool's question (Pickups3WantFn): does the player take a
+ * pickup of 'kind' now? Yes if it does something, and then it is done. */
+static bool takes(void *user, int body, int kind, int amount)
 {
-    if (!pickup_present(p) || !touches(p, centre, half) || !apply(p->type, v, arms)) return false;
-    v->pickup_flash = 1.0f;
-    p->respawn = tune.pickup_respawn;
+    (void)body;     /* one body takes pickups: the player */
+    (void)amount;   /* the amounts are the tuning's (apply) */
+    Taker *t = user;
+    if (kind < 0 || kind >= PICKUP_TYPE_COUNT || !apply((PickupType)kind, t->vitals, t->arms)) return false;
+    t->vitals->pickup_flash = 1.0f;
     return true;
 }
 
-void pickup_tick(Pickup *p, float dt)
+int pickup_touch(Pickups3 *ps, Vec3 centre, Vec3 half, Vitals *v, Arsenal *arms)
 {
-    if (p->respawn > 0.0f) p->respawn = SDL_max(0.0f, p->respawn - dt);
+    Taker taker = { v, arms };   /* on the stack: the callback borrows it for this call only */
+    return pickups3_collect(ps, 0, centre, half, takes, &taker);
 }

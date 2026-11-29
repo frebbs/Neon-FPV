@@ -13,7 +13,7 @@
  * passed through), the boxes of the kinds, a mixed fight run twice from
  * the same seed giving the same fight, and the kinds in a whole World
  * (game/combat.c launching the shots and sending out their events).
- * A Level and a Nav are big: 'static', in the program's memory, not on the
+ * A Level and a Nav3d are big: 'static', in the program's memory, not on the
  * stack.
  * ============================================================================= */
 
@@ -23,11 +23,11 @@
 #include "core/config.h"
 #include "core/tuning.h"
 #include "game/monster.h"
-#include "game/nav.h"
+#include "game/nav_world.h"
 #include "game/projectile.h"
 
 static Level g_level;
-static Nav g_nav;
+static Nav3d g_nav;
 static Projectile g_shots[PROJECTILE_MAX];
 
 /* A closed room 2 * half metres square, the floor's top at y = 0, walls 6 m tall. */
@@ -61,7 +61,7 @@ static float flat(Vec3 a, Vec3 b)
 }
 
 /* Runs 'count' monsters against a player standing at 'player' for 'seconds'. */
-static Fight fight(Monster *ms, int count, Nav *nav, Vec3 player, float seconds, Uint64 seed)
+static Fight fight(Monster *ms, int count, Nav3d *nav, Vec3 player, float seconds, Uint64 seed)
 {
     Rng rng;
     rng_seed(&rng, seed, 1u);

@@ -1,7 +1,7 @@
 /* =============================================================================
  * tests/test_move.c: collision and Quake movement (stage 3), run headless
  *
- * Traces of a box through brushes (game/brush3d/brush3d.h, level_trace),
+ * Traces of a box through brushes (physics/brush3d.h, level_trace),
  * then the player's movement (game/pmove.h) in small levels built here and
  * in the hangar: standing, running, friction, walls, jumps, stairs, the
  * ramp, crouching under a low roof, strafe-jumping, lava, falling out, the

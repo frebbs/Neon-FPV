@@ -147,7 +147,7 @@ TSECTION("Pickups")
 TI(pickup_health, 1, 1000,
    "health one health pickup gives")
 TF(pickup_respawn, 0.0f, 600.0f,
-   "seconds before a taken pickup comes back")
+   "seconds before a taken pickup comes back (0: never)")
 TF(pickup_radius, 0.05f, 5.0f,
    "the player takes a pickup this near its middle (sideways), metres")
 TF(pickup_height, 0.05f, 5.0f,
@@ -434,7 +434,7 @@ TF(beacon_sweep_rate, 0.0f, 10.0f,
    "how fast the lit beacon's beams sweep round, radians per second")
 TF(beacon_beam_length, 0.0f, 60.0f,
    "how long the lit beacon's beams are, metres")
-/* ---- Rendering: sun shadows and the air (game/depth3d/, game/scene3d.c) ---- */
+/* ---- Rendering: sun shadows and the air (render3d/depth3d.h, game/scene3d.c) ---- */
 TI(shadow_map_size, 0, 8192,
    "the sun's shadow map, texels a side (0 = no shadows; 4096 is sharp, 2048 cheaper)")
 TF(shadow_range, 5.0f, 500.0f,
@@ -642,7 +642,7 @@ TF(door_light_strength, 0.0f, 10.0f,
    "how bright a locked door's light is")
 
 
-/* ---- Surface detail pictures (game/depth3d/depth3d_detail.c, scene3d.c) ---- */
+/* ---- Surface detail pictures (render3d/depth3d_detail.c, scene3d.c) ---- */
 TSECTION("Surface detail pictures")
 TF(texture_detail_strength, 0.0f, 2.0f,
    "how strongly the detail pictures (grime, grain) shade surfaces: 0 flat, 1 as designed")
@@ -651,7 +651,7 @@ TF(texture_detail_bump, 0.0f, 8.0f,
 TFA(texture_tile, 5, 0.25f, 64.0f, "metres one repeat of each detail picture covers", "grime plating concrete rock organic")
 
 
-/* ---- The look: soft veils, doors in the dark (game/shape3d.c, game/door_draw.c) ---- */
+/* ---- The look: soft veils, doors in the dark (render3d/shape3d.c, game/door_draw.c) ---- */
 TSECTION("The look: soft veils, doors in the dark")
 TF(veil_near_fade, 0.0f, 20.0f,
    "metres from the eye within which a see-through effect (smoke, dust, a fireball) thins away, gone at the near plane (0: no fade)")

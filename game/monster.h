@@ -2,7 +2,7 @@
  * game/monster.h: the monsters (stage 4: the shambling zombie)
  *
  * STAGE 4 (DESIGN.md): slow, it walks to the player round the walls and
- * attacks up close. It finds its way with the level's NAV (game/nav.h): when
+ * attacks up close. It finds its way with the level's walking map (systems/nav3d.h): when
  * a straight walk to the player is safe it takes it; otherwise it follows
  * the nav's flow field (round walls and crates, up stairs and ramps, over a
  * bridge, never into lava), cutting the corners off the grid's zigzag. It
@@ -39,7 +39,7 @@
 #include "render3d/math3d.h"
 #include "game/level.h"
 #include "game/pmove.h"
-#include "game/nav.h"
+#include "game/nav_world.h"
 
 /* What a monster is (decided 2026-11-29: four kinds beside the zombie).
  * Each kind's numbers are its own rows in the tuning; drawing poses each
@@ -142,7 +142,7 @@ void monster_spawn(Monster *m, MonsterKind kind, Vec3 feet, float yaw);
  * may be NULL (then it walks straight at the player). It is not const: the
  * tick may run the nav's flow search again. 'target' is the player's feet;
  * 'target_alive' false: it stops hunting. Fills 'out'. */
-void monster_tick(Monster *m, const Level *l, Nav *nav, Vec3 target, bool target_alive, Rng *rng, float dt,
+void monster_tick(Monster *m, const Level *l, Nav3d *nav, Vec3 target, bool target_alive, Rng *rng, float dt,
                   MonsterTick *out);
 
 /* A hit from the player: 'amount' damage pushing it along 'dir' (length 1).

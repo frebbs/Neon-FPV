@@ -84,13 +84,13 @@ static void test_nav_reaches_exit(void)
     for (int i = 0; i < campaign_level_count(); i++) {
         World *w = build(i);
         const LevelThing *e = find_exit(&w->level);
-        const int from = nav_find(&w->nav, vec3(w->level.spawn.x, w->level.spawn.y - 0.05f, w->level.spawn.z), 1.0f);
-        const int to = e != NULL ? nav_find(&w->nav, e->pos, 1.0f) : -1;
+        const int from = nav3d_find(&w->nav, vec3(w->level.spawn.x, w->level.spawn.y - 0.05f, w->level.spawn.z), 1.0f);
+        const int to = e != NULL ? nav3d_find(&w->nav, e->pos, 1.0f) : -1;
         CHECK(from >= 0 && to >= 0);
         if (from < 0 || to < 0) continue;
-        nav_flow(&w->nav, to);
-        if (nav_walk(&w->nav, from) >= NAV_FAR) fprintf(stderr, "level %d: no way from the start to the exit\n", i);
-        CHECK(nav_walk(&w->nav, from) < NAV_FAR);
+        nav3d_flow(&w->nav, to);
+        if (nav3d_walk(&w->nav, from) >= NAV3D_FAR) fprintf(stderr, "level %d: no way from the start to the exit\n", i);
+        CHECK(nav3d_walk(&w->nav, from) < NAV3D_FAR);
     }
 }
 
@@ -169,7 +169,7 @@ static void test_progression(void)
     CHECK(SDL_fabsf(w->player.pos.z - station.spawn.z) < 0.5f);
     CHECK(w->campaign.level_monsters >= 10 && world_monsters_alive(w) == w->campaign.level_monsters);
     bool pickups = false;
-    for (int i = 0; i < PICKUP_MAX; i++) pickups = pickups || w->pickups[i].active;
+    for (int i = 0; i < w->pickups.count; i++) pickups = pickups || pickups3_present(&w->pickups, i);
     CHECK(pickups);
 
     /* Down on level 2: back at its start. */

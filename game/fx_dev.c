@@ -19,7 +19,7 @@
 #include <SDL3/SDL.h>
 #include "core/config.h"   /* GAME_TICK_DT */
 #include "core/tuning.h"
-#include "game/depth3d/depth3d.h"   /* depth3_camera_axes */
+#include "render3d/depth3d.h"   /* depth3_camera_axes */
 #include "game/world.h"
 
 #ifndef NDEBUG
@@ -48,12 +48,14 @@ void fx_dev_tick(World *w)
     Vec3 fwd, right;
     depth3_camera_axes(w->player.yaw, 0.0f, &fwd, &right, NULL);
     const Vec3 start = w->player.pos;
+    Hazards3 *h = &w->hazards.barrels;
     for (int i = 0; i < FX_ROW; i++) {
         const Vec3 at = vec3_add(start, vec3_add(vec3_scale(fwd, 8.0f + 1.3f * (float)i), vec3_scale(right, 1.5f + 0.4f * (float)i)));
-        Barrel *b = &w->hazards.barrels[BARREL_MAX - 1 - i];   /* the pool's last places: the level's own stay */
-        *b = (Barrel){ .active = true, .pos = on_floor(&w->level, at), .health = tune.barrel_health };
+        /* The pool's last places (the level's own barrels stay); the places between are empty, never active. */
+        h->barrels[HAZARDS3_MAX - 1 - i] = (Barrel3){ .active = true, .pos = on_floor(&w->level, at), .health = tune.barrel_health };
     }
-    barrel_ignite(w, BARREL_MAX - 1, FX_FUSE);
+    h->count = HAZARDS3_MAX;
+    hazards3_ignite(h, HAZARDS3_MAX - 1, FX_FUSE);
     FireSpot *f = &w->hazards.fires[FIRE_MAX - 1];
     const Vec3 fire = on_floor(&w->level, vec3_add(start, vec3_add(vec3_scale(fwd, 6.0f), vec3_scale(right, -2.5f))));
     *f = (FireSpot){ .active = true, .kind = FIRE_BRAZIER, .pos = vec3_add(fire, vec3(0, tune.brazier_height, 0)) };

@@ -257,35 +257,39 @@ static void test_pickups(void)
     const Vec3 half = pmove_half(false);
     Vitals v;
     vitals_reset(&v);
-    Pickup p;
-    pickup_place(&p, PICKUP_HEALTH, vec3(0, 0, 0));
-    CHECK(pickup_present(&p));
+    static Pickups3 p;   /* the engine's pool (systems/pickups3d.h), static: a few kilobytes */
+    pickups_clear(&p);
+    CHECK(pickup_place(&p, PICKUP_HEALTH, vec3(0, 0, 0)) == 0);
+    CHECK(pickups3_present(&p, 0));
     /* Full health: touched but not taken. */
-    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 0, 0), false), half, &v, NULL) && pickup_present(&p));
+    CHECK(pickup_touch(&p, pmove_centre(vec3(0, 0, 0), false), half, &v, NULL) == 0 && pickups3_present(&p, 0));
     v.health = 50;
     /* Too far sideways, or far above: not touched. */
     const float away = half.x + tune.pickup_radius + 0.1f;
-    CHECK(!pickup_touch(&p, pmove_centre(vec3(away, 0, 0), false), half, &v, NULL));
-    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 5, 0), false), half, &v, NULL));
+    CHECK(pickup_touch(&p, pmove_centre(vec3(away, 0, 0), false), half, &v, NULL) == 0);
+    CHECK(pickup_touch(&p, pmove_centre(vec3(0, 5, 0), false), half, &v, NULL) == 0);
     /* Just within reach: taken. */
     const float near = half.x + tune.pickup_radius - 0.05f;
-    CHECK(pickup_touch(&p, pmove_centre(vec3(near, 0, 0), false), half, &v, NULL));
+    CHECK(pickup_touch(&p, pmove_centre(vec3(near, 0, 0), false), half, &v, NULL) == 1);
     CHECK(v.health == SDL_min(tune.health_max, 50 + tune.pickup_health) && v.pickup_flash == 1.0f);
-    CHECK(!pickup_present(&p));
+    CHECK(!pickups3_present(&p, 0));
     /* Gone until it comes back. */
     v.health = 50;
-    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 0, 0), false), half, &v, NULL));
-    for (int i = 0; (float)i * GAME_TICK_DT < tune.pickup_respawn + 0.1f; i++) pickup_tick(&p, GAME_TICK_DT);
-    CHECK(pickup_present(&p));
+    CHECK(pickup_touch(&p, pmove_centre(vec3(0, 0, 0), false), half, &v, NULL) == 0);
+    for (int i = 0; (float)i * GAME_TICK_DT < tune.pickup_respawn + 0.1f; i++) pickups3_tick(&p, GAME_TICK_DT);
+    CHECK(pickups3_present(&p, 0));
     /* Armour: green taken, then a second green refused, a yellow taken. */
-    Pickup g, y;
+    static Pickups3 g, y;
+    pickups_clear(&g);
+    pickups_clear(&y);
     pickup_place(&g, PICKUP_ARMOUR_GREEN, vec3(0, 0, 0));
     pickup_place(&y, PICKUP_ARMOUR_YELLOW, vec3(0, 0, 0));
     const Vec3 c = pmove_centre(vec3(0, 0, 0), false);
-    CHECK(pickup_touch(&g, c, half, &v, NULL) && v.armour_type == ARMOUR_GREEN);
+    CHECK(pickup_touch(&g, c, half, &v, NULL) == 1 && v.armour_type == ARMOUR_GREEN);
+    pickups_clear(&g);
     pickup_place(&g, PICKUP_ARMOUR_GREEN, vec3(0, 0, 0));
-    CHECK(!pickup_touch(&g, c, half, &v, NULL));
-    CHECK(pickup_touch(&y, c, half, &v, NULL) && v.armour_type == ARMOUR_YELLOW);
+    CHECK(pickup_touch(&g, c, half, &v, NULL) == 0);
+    CHECK(pickup_touch(&y, c, half, &v, NULL) == 1 && v.armour_type == ARMOUR_YELLOW);
 }
 
 /* ---- Whole games ------------------------------------------------------------- */

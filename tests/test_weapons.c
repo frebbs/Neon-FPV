@@ -236,14 +236,15 @@ static void test_weapon_pickup(void)
 {
     World *w = start_in_room(7);
     Input in = { 0 };
-    pickup_place(&w->pickups[0], PICKUP_WEAPON_ROCKETS, w->player.pos);
+    pickups_clear(&w->pickups);
+    CHECK(pickup_place(&w->pickups, PICKUP_WEAPON_ROCKETS, w->player.pos) == 0);
     run_ticks(w, &in, 1);
     CHECK(saw_event(w, EVT_PICKUP, PICKUP_WEAPON_ROCKETS) && w->arms.owned[WEAPON_ROCKETS]);
     CHECK(w->arms.ammo[WEAPON_ROCKETS] == tune.weapon_ammo[WEAPON_ROCKETS] && w->arms.wanted == WEAPON_ROCKETS);
     w->arms.ammo[WEAPON_ROCKETS] = tune.ammo_max[WEAPON_ROCKETS];
-    pickup_place(&w->pickups[1], PICKUP_ROCKETS, w->player.pos);
+    CHECK(pickup_place(&w->pickups, PICKUP_ROCKETS, w->player.pos) == 1);
     run_ticks(w, &in, 1);
-    CHECK(!saw_event(w, EVT_PICKUP, -1) && pickup_present(&w->pickups[1]));
+    CHECK(!saw_event(w, EVT_PICKUP, -1) && pickups3_present(&w->pickups, 1));
     /* Dying takes it all away: back with the shotgun (as in Quake). */
     weapons_reset(&w->arms);
     CHECK(!w->arms.owned[WEAPON_ROCKETS]);

@@ -2,7 +2,7 @@
  * game/level.h: a level: its brushes, its lights, where the player starts
  *
  * A level is built IN CODE (decided 2026-11-29, DESIGN.md): C functions place
- * brushes (game/brush3d/brush3d.h) with the helpers below: boxes, ramps,
+ * brushes (the engine's physics/brush3d.h) with the helpers below: boxes, ramps,
  * stairs, prisms, and lights. The World holds one Level as plain data, so
  * the rules (collision, later) and the drawing read the same thing.
  *
@@ -16,7 +16,9 @@
 #pragma once
 
 #include <stdbool.h>
-#include "game/brush3d/brush3d.h"
+#include "physics/brush3d.h"
+#include "physics/brushgrid3d.h"
+#include "systems/doors3d.h"   /* the doors */
 #include "render/renderer.h"   /* Color */
 
 typedef enum Material {
@@ -44,7 +46,7 @@ typedef struct MaterialDef {
     const char *name;
     Color       albedo;
     float       emissive;
-    int         pattern;   /* a Depth3Pattern (game/depth3d/depth3d.h): how the shader details it */
+    int         pattern;   /* a Depth3Pattern (render3d/depth3d.h): how the shader details it */
     bool        lava;      /* hurts while touched (stage 4) */
     bool        invisible; /* never drawn; still solid */
 } MaterialDef;
@@ -53,7 +55,7 @@ typedef struct MaterialDef {
 const MaterialDef *material_def(int m);
 
 /* SURFACE DETAIL: the greyscale pictures of fine wear laid over materials
- * (game/depth3d/depth3d.h's details; the files: scene3d.c). A missing file
+ * (render3d/depth3d.h's details; the files: scene3d.c). A missing file
  * leaves its surfaces flat, as they were before details. */
 typedef enum SurfaceDetail {
     SURFACE_NONE,       /* no picture */
@@ -137,7 +139,7 @@ typedef struct LevelLook {
     Color zenith;           /* LEVEL_SKY_ATMOSPHERE: the sky straight up (at the horizon it is 'fog') */
 } LevelLook;
 
-/* The same numbers as Depth3Sky (game/depth3d/depth3d.h), which scene3d.c hands on. */
+/* The same numbers as Depth3Sky (render3d/depth3d.h), which scene3d.c hands on. */
 typedef enum LevelSky {
     LEVEL_SKY_SPACE,        /* stars, a nebula, the planet (the station's window) */
     LEVEL_SKY_ATMOSPHERE,   /* a planet's day or dusk sky over a horizon */
@@ -168,24 +170,13 @@ typedef struct LevelLight {
 
 /* A GRID over the level, seen from above, for the traces: each square
  * lists the brushes over it, so a trace tests only the brushes near its
- * move instead of every brush (game/level_grid.c). Built by level_index once
- * a level is whole; brushes added after it are tested one by one, so a
- * level is always traced right, indexed or not. A brush over very many
- * squares (the ground, a mountain) is WIDE: listed once, tested always.
- * The lists are packed one after another ("first" says where each square's
- * starts: square s's brushes are refs[first[s]] .. refs[first[s + 1] - 1]). */
-enum { LEVEL_GRID_SIDE = 64, LEVEL_GRID_REFS = 32768 };
+ * move instead of every brush (the engine's physics/brushgrid3d.h). Built
+ * by level_index once a level is whole; brushes added after it are tested
+ * one by one, so a level is always traced right, indexed or not. */
+typedef BrushGrid3 LevelGrid;
 
-typedef struct LevelGrid {
-    bool   built;
-    int    brush_count;                 /* the brushes indexed: 0 .. brush_count - 1 */
-    float  x0, z0;                      /* the corner of square (0, 0) */
-    float  cell;                        /* metres a square's side */
-    int    side_x, side_z;              /* squares along x and z */
-    Uint16 first[LEVEL_GRID_SIDE * LEVEL_GRID_SIDE + 1];
-    Uint16 refs[LEVEL_GRID_REFS];       /* brush numbers */
-    Uint64 wide[LEVEL_MAX_BRUSHES / 64];   /* a bit per brush: tested by every trace */
-} LevelGrid;
+/* A set of brushes the grid holds a bit for: every brush of a level. */
+_Static_assert((int)LEVEL_MAX_BRUSHES <= (int)BRUSHGRID3_MAX_BRUSHES, "the brush grid's sets must hold every brush of a level");
 
 /* DOORS (game/door.h has their rules): a slab that slides out of a
  * doorway when someone comes near. A door is not one of the level's
@@ -193,7 +184,8 @@ typedef struct LevelGrid {
  * whole level); it is a box of its own that the traces test where it is
  * NOW: level_trace, level_point_solid and level_box_fits see a closed
  * door as a wall and an open one as gone. A door with a KEY opens only for
- * the player holding the keycard of that colour. */
+ * the player holding the keycard of that colour. The key colours are the
+ * engine's key numbers (systems/doors3d.h: 0 a plain door, then 1, 2, 3). */
 typedef enum KeyColor {
     KEY_NONE,      /* a plain door: it opens for anyone near (the monsters too) */
     KEY_RED,
@@ -202,17 +194,13 @@ typedef enum KeyColor {
     KEY_COUNT
 } KeyColor;
 
-/* A trace that touched door k says LEVEL_DOOR_HIT + k in Trace3.hit (the
- * brushes' numbers are all below it): level_hit_material tells either. */
-enum { LEVEL_MAX_DOORS = 16, LEVEL_DOOR_HIT = LEVEL_MAX_BRUSHES };
-
-typedef struct LevelDoor {
-    Brush3 slab;        /* its solid box where it stands closed */
-    Vec3   slide;       /* the way it moves to open, its length the distance (metres) */
-    int    key;         /* a KeyColor: KEY_NONE for a plain door */
-    float  open;        /* 0 closed .. 1 open: moved by the rules (game/door.c), read by the traces */
-    float  prev_open;   /* last tick's, so the drawing can blend between ticks */
-} LevelDoor;
+/* The doors are the engine's (systems/doors3d.h): each a MOVER
+ * (physics/mover3d.h) whose slab stays where it stands closed while the
+ * traces shift their move back by how far it has slid. A trace that touched
+ * door k says LEVEL_DOOR_HIT + k in Trace3.hit (the brushes' numbers are all
+ * below it): level_hit_material tells either. */
+enum { LEVEL_DOOR_HIT = LEVEL_MAX_BRUSHES };
+_Static_assert((int)KEY_COUNT <= (int)DOORS3_KEYS, "every key colour must be one of the engine's key numbers");
 
 typedef struct Level {
     Brush3     brushes[LEVEL_MAX_BRUSHES];
@@ -230,8 +218,7 @@ typedef struct Level {
     int        route_count;
     LevelLook  look;
     LevelGrid  grid;           /* level_index: which brushes are where */
-    LevelDoor  doors[LEVEL_MAX_DOORS];   /* game/door.h: level_door places them */
-    int        door_count;
+    Doors3     doors;          /* the doors (systems/doors3d.h): level_door places them, game/door.c runs them */
 } Level;
 
 /* ---- Building --------------------------------------------------------------- */
@@ -293,9 +280,6 @@ void level_trace(const Level *l, Vec3 start, Vec3 end, Vec3 half, Trace3 *t);
 
 /* True if the box (centre, half size) is clear of every brush. */
 bool level_box_fits(const Level *l, Vec3 centre, Vec3 half);
-
-/* Where door 'd''s slab is moved to now: its slide times how open it is. */
-Vec3 level_door_offset(const LevelDoor *d);
 
 /* The material of what a trace touched (t.hit: a brush's number or
  * LEVEL_DOOR_HIT + a door's); -1 for nothing. */

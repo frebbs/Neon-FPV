@@ -9,7 +9,7 @@
  * ============================================================================= */
 #pragma once
 
-#include "game/depth3d/depth3d.h"
+#include "render3d/depth3d.h"
 #include "game/world.h"
 
 /* Into the frame's 3D pass, after the level: the effects, barrels, braziers. */

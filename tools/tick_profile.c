@@ -112,10 +112,10 @@ static void play_level(World *w, int ticks, double build_ms)
 }
 
 /* The walking map built in one go, as before it was spread over ticks: what
- * a level start would freeze for. Timed on a copy (static: a Nav is big). */
+ * a level start would freeze for. Timed on a copy (static: a Nav3d is big). */
 static double nav_whole_ms(const World *w)
 {
-    static Nav copy;
+    static Nav3d copy;
     const double start = now_ms();
     nav_build(&copy, &w->level);
     return now_ms() - start;

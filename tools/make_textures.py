@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/make_textures.py: generated pictures -> the game's surface detail textures
 
-The surface detail pictures in assets/textures/ (see game/depth3d/depth3d_detail.c
+The surface detail pictures in assets/textures/ (see render3d/depth3d_detail.c
 and assets/SOURCES.md) start as images generated with the local ComfyUI
 (Z-Image-Turbo, through the artkit CLI). A generated image is a photo-like
 swatch: it does not repeat without a seam, and it often has a slow change in
@@ -43,7 +43,7 @@ from scipy import ndimage
 
 # The art project's output folder (artkit: ~/projects/<project>/out/).
 ART = os.path.expanduser("~/projects/neon_fpv_textures/out")
-SIZE = 1024          # the textures' size (DEPTH3_DETAIL_SIZE in depth3d.h)
+SIZE = 1024          # the textures' size (DEPTH3_DETAIL_SIZE in the engine's render3d/depth3d.h)
 MARGIN = 40          # pixels cropped off each edge first
 SLOW_SIGMA = 90.0    # pixels: changes slower than this blur are evened out
 SPREAD = 0.14        # the result's standard deviation round 0.5

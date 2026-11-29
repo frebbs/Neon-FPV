@@ -58,7 +58,7 @@ bool pickup_is_weapon(PickupType type)
 static bool apply(PickupType type, Vitals *v, Arsenal *arms)
 {
     switch (type) {
-    case PICKUP_HEALTH:         return vitals_heal(v, tune.pickup_health, tune.health_max);
+    case PICKUP_HEALTH:         return vitals_heal(v, tune.pickup_health, v->health_max);
     case PICKUP_ARMOUR_GREEN:   return vitals_give_armour(v, ARMOUR_GREEN);
     case PICKUP_ARMOUR_YELLOW:  return vitals_give_armour(v, ARMOUR_YELLOW);
     case PICKUP_WEAPON_ROCKETS: return arms != NULL && weapons_give(arms, WEAPON_ROCKETS);

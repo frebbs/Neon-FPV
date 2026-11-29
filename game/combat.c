@@ -14,6 +14,7 @@
 #include "core/tuning.h"
 #include "game/campaign.h"
 #include "game/objective.h"
+#include "game/loadout.h"
 #include "game/depth3d/depth3d.h"   /* depth3_camera_axes: the same axes the drawing uses */
 
 void combat_start(World *w)
@@ -21,6 +22,7 @@ void combat_start(World *w)
     vitals_reset(&w->vitals);
     shotgun_reset(&w->gun);
     weapons_reset(&w->arms);
+    loadout_apply(w);   /* the loadout chosen on the launch screen (game/loadout.h) */
     effects_clear(&w->effects);
     gore_clear(w);
     SDL_memset(w->projectiles, 0, sizeof w->projectiles);   /* no shot left in flight */
@@ -82,7 +84,8 @@ static void tick_death(World *w, float dt)
     pmove_spawn(&w->player, w->level.spawn, w->level.spawn_yaw);
     vitals_reset(&w->vitals);
     shotgun_reset(&w->gun);
-    weapons_reset(&w->arms);   /* as in Quake: back with the shotgun only */
+    weapons_reset(&w->arms);   /* what was picked up is lost, as in Quake ... */
+    loadout_apply(w);          /* ... and the loadout's kit comes back */
     w->protect_time = tune.respawn_protection;
 }
 

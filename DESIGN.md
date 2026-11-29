@@ -141,7 +141,7 @@ floor; a white glint where a pellet strikes.
 Open.
 
 ## How it maps to the engine's fixed shape
-Open (the phases, waves, lives and "craft" of the engine's screens, once the structure is decided).
+The engine's WAVE is the campaign's level (see below). Its three "craft" are the LOADOUTS (decided 2026-11-29, below).
 
 ## The technical approach
 Decided 2026-11-29: the engine's renderer draws 2D triangles in order and has no depth buffer, which cannot draw
@@ -165,7 +165,22 @@ sees, such as the pane of a window, are brushes of an invisible material (`MAT_C
   the BRUTE (slow and very tough, charges in a straight line), the DRONE (flies at eye height, strafes, shoots bolts).
   Monster shots are projectiles the player can see and dodge, never instant.
 - **Sound:** the engine's synth, with the game's own sounds (`game/sfx.def`) for each monster and weapon.
-- **The craft of the launch screen and the name:** unchanged for now.
+- **The name:** unchanged for now.
+
+## Decided 2026-11-29: loadouts
+- **The launch screen's three craft are LOADOUTS**, the kit a run starts with (`game/ship.h`, `game/loadout.c`).
+  A death gives the loadout back (what was picked up is lost, as in Quake). Every number is tuning (`loadout_*`,
+  one column per loadout); the names and the lines about them are in code.
+  - **TROOPER**, always open: the shotgun (25 shells), full health, no armour, the plain speed. The game as it was
+    before the loadouts.
+  - **DEMOLITION**: the rocket launcher in hand (6 rockets) and the shotgun (10 shells), yellow armour (100),
+    85% of the speed. Opened by finishing level 1.
+  - **SCOUT**: the plasma rifle in hand (80 cells) and the shotgun (15 shells), 75% of the health and of the most a
+    health pickup heals to, no armour, 115% of the speed. Opened by finishing level 2.
+- **Earned, not given:** a loadout opens when the exit of its level is reached in a run that counts (not cheated, not
+  the demo); the engine keeps it in the save file. `loadout_unlock_level` 0 opens one with the first game started.
+- **The launch screen** shows the loadout's weapon from the side as a neon outline (a picture in `game/art.def`
+  would replace it), its line, and its health, armour, speed and ammo; the high-score table names the loadout.
 
 ## Decided 2026-11-29: alien flora and the forest
 - **Props:** trees, plants and rocks are PROPS in the level (`game/flora.h`), each shaped wholly by a seed, drawn as

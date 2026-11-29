@@ -45,6 +45,7 @@ typedef struct Player {
     bool  in_lava;              /* touching lava (it will hurt: stage 4) */
     bool  noclip;               /* the Debug cheat: flies through everything */
     bool  noclip_ending;        /* switched off inside a wall: it ends once the box is clear */
+    float speed_scale;          /* x the walking speed (the loadout's, game/loadout.h); pmove_spawn keeps it, 0 there gives 1 */
 } Player;
 
 /* What the player asks for this tick. */
@@ -55,7 +56,9 @@ typedef struct MoveCmd {
     bool  crouch;    /* held */
 } MoveCmd;
 
-/* Puts the player standing at 'feet', looking along 'yaw', at rest. */
+/* Puts the player standing at 'feet', looking along 'yaw', at rest. The
+ * noclip cheat and the speed scale outlive it (a fresh Player's 0 scale
+ * becomes 1). */
 void pmove_spawn(Player *p, Vec3 feet, float yaw);
 
 /* One tick of walking, jumping and falling through the level. */

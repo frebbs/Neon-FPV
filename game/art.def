@@ -10,6 +10,6 @@
  * game/events.def.
  * ============================================================================= */
 
-GAME_ART(SHIP_A, "assets/sprites/ship_a.png")   /* the three craft (game/ship.h) */
+GAME_ART(SHIP_A, "assets/sprites/ship_a.png")   /* the three loadouts' pictures on the launch screen (game/ship.h; without them, the weapon's outline) */
 GAME_ART(SHIP_B, "assets/sprites/ship_b.png")
 GAME_ART(SHIP_C, "assets/sprites/ship_c.png")

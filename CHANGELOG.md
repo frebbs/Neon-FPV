@@ -10,6 +10,32 @@ Releases so far are alphas.
 **For a developer:** `NEON_GAME_NEEDS_KIT` is 0.27, the engine version with `GAME_FRAME_INPUT` (until now on an
 engine branch; the game used it when present).
 
+## Unreleased: loadouts
+**For a player:** the launch screen's three "craft" are now three LOADOUTS, the kit a run starts with and starts
+again with after every death. TROOPER (always open) is the plain start: the shotgun, full health, no armour.
+DEMOLITION has the rocket launcher in hand with six rockets, yellow armour and fewer shells, and walks slower.
+SCOUT has the plasma rifle with 80 cells and runs faster, but has three quarters of the health (health pickups heal
+it only that far). Finishing the outpost opens DEMOLITION; finishing the orbital station opens SCOUT. The launch
+screen shows the loadout's weapon as a neon outline with its health, armour, speed and ammo; the high-score table's
+LOADOUT column names the loadout each run was played with.
+
+**For a developer:**
+- `game/ship.h`, `game/ship.c`: the loadout table (`SHIP_TROOPER`, `SHIP_DEMOLITION`, `SHIP_SCOUT`; the kit's
+  `SHIP_BALANCED`, `SHIP_FAST`, `SHIP_HEAVY` are aliases, so the save file's keys and the score files' numbers
+  stay valid), the weapon icons, the unlock texts made from the tuned level, `fpv_loadout_stats` for the engine's
+  `GAME_SHIP_STATS` hook. `GAME_WORD_CRAFT` is "LOADOUT".
+- `game/loadout.c`: `loadout_apply`, called after the resets at a game's start (`combat_start`) and at a respawn:
+  the health and `Vitals.health_max` (the cap a health pickup heals to, new), the armour, the shells, the loadout's
+  weapon in hand with its ammo, `Player.speed_scale` (new; `pmove_spawn` keeps it, the walking and crouching
+  speeds are multiplied by it).
+- Tuning: the template's `ship_speed`, `ship_shot_speed`, `ship_extra_shots`, `ship_hit_radius`,
+  `ship_draw_scale` and `ship_unlock_wave` are gone; new, one column per loadout: `loadout_weapon`,
+  `loadout_weapon_ammo`, `loadout_shells`, `loadout_health`, `loadout_armour`, `loadout_armour_type`,
+  `loadout_speed`, `loadout_unlock_level`.
+- Debug: `NEON_FPV_LOADOUT=1..3` plays the run with that loadout (`game/dev_scene.c`).
+- Tests: `loadout` (the table, each loadout's start, the health cap, the speed in a flat room, the kit given back
+  after a death, the unlocks).
+
 ## 0.2.0 (2026-11-29, alpha): the campaign
 The second Linux release (`neon-fpv-0.2.0-linux-x86_64.tar.gz`): the campaign of three levels with its story and
 objectives, five kinds of monster, three weapons, Quake's movement, explosions, fire and shadows. Built on Neon Kit

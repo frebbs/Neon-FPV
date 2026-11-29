@@ -24,6 +24,7 @@ typedef enum ArmourType {
 
 typedef struct Vitals {
     int        health;        /* 0 or less: dead */
+    int        health_max;    /* a health pickup heals up to this (tune.health_max, or the loadout's: game/loadout.h) */
     int        armour;        /* points of armour left */
     ArmourType armour_type;   /* ARMOUR_NONE when armour is 0 */
     float      lava_clock;    /* seconds until the lava may hurt again (0: at once) */
@@ -38,7 +39,8 @@ typedef struct Damage {
     bool killed;      /* health went from above 0 to 0 or less with this blow */
 } Damage;
 
-/* Full health (tune.player_health), no armour, no flashes. */
+/* Full health (tune.player_health), a pickup cap of tune.health_max, no
+ * armour, no flashes. */
 void vitals_reset(Vitals *v);
 
 /* Takes 'amount' (> 0) of damage, the armour first (Quake's rule). Sets the

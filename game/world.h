@@ -70,8 +70,8 @@ typedef struct GameSetup {
     bool       infinite_lives;  /* dev cheat: the run is marked cheated */
     bool       demo;            /* attract mode: nothing counts */
     int        speed_percent;   /* the game speed setting (100 / 85 / 70); 0 = 100 */
-    ShipType   ship;            /* the "craft" of the launch screen (game/ship.h); 0 = the first */
-    bool       cheat_ship;      /* that craft is only open thanks to the dev cheat: the run is marked cheated */
+    ShipType   ship;            /* the loadout chosen on the launch screen (the kit's "craft": game/ship.h); 0 = the trooper */
+    bool       cheat_ship;      /* that loadout is only open thanks to the dev cheat: the run is marked cheated */
 } GameSetup;
 
 typedef struct World {

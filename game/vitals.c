@@ -24,6 +24,7 @@ void vitals_reset(Vitals *v)
      * so every field is zeroed, whatever fields are added later. */
     SDL_memset(v, 0, sizeof *v);
     v->health = tune.player_health;
+    v->health_max = tune.health_max;
     v->armour_type = ARMOUR_NONE;
 }
 

@@ -4,6 +4,42 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: fixes and tuning
+
+**For a player:** no freeze at a level's start: the monsters' walking map is drawn up over the level's first second,
+behind its banner, while the monsters stand a moment longer. The attract mode's player now plays a level through: it
+switches on the terminals, walks to the exit and on into the next level. Tuning from play:
+- Smoke is lighter (`smoke_opacity` 0.6 -> 0.45) and fires puff less often (`fire_smoke_interval` 0.15 -> 0.2 s):
+  a blast's cloud no longer hides a fight.
+- Less gore: a hit throws at most 3 drops of blood (was 5), one per 12 damage (was 8); a burst body throws 4 drops
+  and 2 chunks (was 6 and 3); splats are smaller (`decal_size` 0.45 -> 0.38) and fade after 30 s (was 45).
+- Rockets no longer make light work of the brute: a blast does 85 at its heart (was 100; a direct strike adds 20), so
+  a brute (240 health) takes three rockets, not two; a zombie still falls to one. The launcher comes with 6 rockets
+  (was 8), a crate holds 4 (was 5): struck directly, the outpost's rockets add up to about 1.4 times its monsters' health instead of twice.
+- The forest is fairer. It placed no ammunition at all (a player arriving with few shells had nothing to fight its 18
+  monsters with): it now has two boxes of shells, a crate of rockets and a pack of cells along the path. The drone
+  west of the first spore vent is gone (four monsters met the player there at once). Measured with the bot playing
+  mortal (`tick_profile --mortal`, Release): it finishes the forest in 73 s with 3 deaths and 352 health lost, where
+  it took 100 s, 5 deaths and 558 before.
+
+**For a developer:**
+- TD-007 paid: `nav_build_begin` and `nav_build_step` build the walking map a few blocks of 16 x 16 columns at a
+  time (`NAV_BLOCKS_PER_TICK` in `game/combat.c`: the outpost's 420 blocks in 70 ticks), node for node the map
+  `nav_build` makes; the monsters do not think until it is whole. `nav_budget` holds the monsters' flow searches to
+  `NAV_SEARCH_PER_TICK` nodes a tick (a search that runs out goes on the next tick; `nav_known` tells "not reached
+  yet" from "no way"). Outpost, Release: the level start 22.5 ms -> 1.4 ms, the worst tick 2.96 -> 0.85 ms; Debug:
+  89 ms -> 3.8 ms and 11.3 -> 4.4 ms. The level's face cache (`level_draw.c`) was timed too: 1.3 ms once, in Debug.
+- TD-010 paid: `game/bot_way.c`, the bot's own flow fields over the walking map (read only: the bot never changes
+  the World; a field is a pure function of the map and the goal, kept in two slots). `demo_bot.c` heads for each
+  terminal still off, in the level's order, then the exit; with no ammo, for the nearest ammo; with the exit open it
+  fights only within 6 m. The route is its fallback (no map, off the map).
+- `tools/tick_profile.c`: stops a level when the bot leaves by its exit, prints when the walking map is whole and the
+  one-go build time for comparison; `--mortal` (the bot can die: deaths and health lost per level) and
+  `--tuning FILE` (compare a tuning file with the baked numbers).
+- Tests: `campaign` (the bot finishes the outpost by its own play and every level with the objective done),
+  `monster` (the spread build equals the one-go build; a budgeted search ends with the same walk), `weapons` (a
+  brute takes at least three rockets; the forest places ammo).
+
 ## 0.2.0 (2026-11-29, alpha): the campaign
 The second Linux release (`neon-fpv-0.2.0-linux-x86_64.tar.gz`): the campaign of three levels with its story and
 objectives, five kinds of monster, three weapons, Quake's movement, explosions, fire and shadows. Built on Neon Kit

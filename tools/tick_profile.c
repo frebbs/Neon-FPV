@@ -11,7 +11,13 @@
  * a budget: a tick at 60 Hz has 16.7 ms for the rules AND the drawing, so a
  * rules tick over 2 ms is a stutter waiting to happen in a slow build.
  *
- *     neon_neon_fpv_tick_profile [seconds per level]     (default 60)
+ *     neon_neon_fpv_tick_profile [seconds per level] [--mortal] [--tuning FILE]
+ *
+ * (60 seconds by default.) --mortal: the bot can be hurt and die (with
+ * lives without end), and each level's line says how often it died and the
+ * health it lost: a rough measure of a level's difficulty, for tuning.
+ * --tuning: the numbers of FILE on top of the baked ones (as F7 in a Debug
+ * game), to compare a change with the numbers before it.
  *
  * No window, no GPU: only the World (game/world.h), as the tests run it.
  * Run it on a Release build for real numbers, on a Debug build to see what
@@ -21,6 +27,7 @@
 #include <stdlib.h>
 #include <SDL3/SDL.h>
 #include "core/config.h"
+#include "core/tuning.h"
 #include "game/world.h"
 #include "game/combat.h"
 #include "game/campaign.h"
@@ -29,6 +36,7 @@
 enum { MAX_TICKS = 60 * 600 };
 
 static World g_world;
+static bool g_mortal;   /* --mortal */
 static double g_ticks_ms[MAX_TICKS];   /* this level's tick times, milliseconds */
 
 static double now_ms(void)
@@ -43,30 +51,42 @@ static int by_value(const void *a, const void *b)
     return (x > y) - (x < y);
 }
 
-/* Plays the current level for 'ticks' ticks with the bot and prints the times. */
+/* Plays the current level for 'ticks' ticks with the bot (or until it
+ * leaves by the exit) and prints the times. */
 static void play_level(World *w, int ticks, double build_ms)
 {
+    const int level = w->campaign.level, kills_before = w->kills;
     static Input in;   /* static: the bot remembers what was held between ticks */
     SDL_memset(&in, 0, sizeof in);
     double total = 0.0;
-    int over = 0, worst_tick = 0, nav_ticks = -1;
-    for (int t = 0; t < ticks; t++) {
+    int over = 0, worst_tick = 0, nav_ticks = -1, nav_steps = 0, nav_nodes = 0, deaths = 0, lost = 0, played = 0;
+    for (int t = 0; t < ticks && w->campaign.level == level && w->phase == PHASE_PLAYING; t++, played++) {
         demo_bot_input(w, &in, (Uint64)t);
+        const bool was_dead = w->dead;
+        const int health = w->vitals.health;
         const double start = now_ms();
         world_update(w, &in, GAME_TICK_DT);
         g_ticks_ms[t] = now_ms() - start;
-        if (nav_ticks < 0 && w->nav.built) nav_ticks = t + 1;
+        deaths += w->dead && !was_dead;
+        if (!was_dead && w->campaign.level == level) lost += SDL_max(0, health - w->vitals.health);
+        if (nav_ticks < 0 && w->nav.built) {
+            nav_ticks = t + 1;
+            nav_steps = w->nav.build_steps;
+            nav_nodes = w->nav.node_count;
+        }
         total += g_ticks_ms[t];
         if (g_ticks_ms[t] > 2.0) over++;
         if (g_ticks_ms[t] > g_ticks_ms[worst_tick]) worst_tick = t;
     }
+    if (played == 0) return;
     const double worst = g_ticks_ms[worst_tick];
-    qsort(g_ticks_ms, (size_t)ticks, sizeof g_ticks_ms[0], by_value);
+    qsort(g_ticks_ms, (size_t)played, sizeof g_ticks_ms[0], by_value);
     printf("level %d %-16s start %6.1f ms | tick avg %.3f p99 %.3f max %.2f ms (tick %d) | over 2 ms: %d of %d | kills %d\n",
-           w->campaign.level + 1, campaign_level_name(w->campaign.level), build_ms, total / ticks,
-           g_ticks_ms[ticks * 99 / 100], worst, worst_tick, over, ticks, w->campaign.level_kills);
-    printf("        walking map whole after %d ticks (%d blocks, %d nodes)\n", nav_ticks, w->nav.build_steps,
-           w->nav.node_count);
+           level + 1, campaign_level_name(level), build_ms, total / played, g_ticks_ms[played * 99 / 100], worst,
+           worst_tick, over, played, w->kills - kills_before);
+    printf("        walking map whole after %d ticks (%d blocks, %d nodes)\n", nav_ticks, nav_steps, nav_nodes);
+    if (played < ticks) printf("        the bot left by the exit after %.1f s\n", (double)played / (double)GAME_TICK_RATE);
+    if (g_mortal) printf("        mortal: died %d times, lost %d health\n", deaths, lost);
 }
 
 /* The walking map built in one go, as before it was spread over ticks: what
@@ -81,7 +101,16 @@ static double nav_whole_ms(const World *w)
 
 int main(int argc, char **argv)
 {
-    const int seconds = argc > 1 ? SDL_clamp((int)strtol(argv[1], NULL, 10), 1, 600) : 60;
+    int seconds = 60;
+    for (int i = 1; i < argc; i++) {
+        if (SDL_strcmp(argv[i], "--mortal") == 0) {
+            g_mortal = true;
+        } else if (SDL_strcmp(argv[i], "--tuning") == 0 && i + 1 < argc) {
+            if (!tuning_load_file(&tune, argv[++i])) fprintf(stderr, "could not read %s\n", argv[i]);
+        } else {
+            seconds = SDL_clamp((int)strtol(argv[i], NULL, 10), 1, 600);
+        }
+    }
     const int ticks = seconds * 60;
     World *w = &g_world;
     for (int level = 0; level < campaign_level_count(); level++) {
@@ -97,7 +126,8 @@ int main(int argc, char **argv)
             combat_level_start(w);
             build_ms = now_ms() - start;
         }
-        w->cheat_immortal = true;   /* the bot plays on, whatever hits it */
+        w->cheat_immortal = !g_mortal;   /* the bot plays on, whatever hits it */
+        w->cheat_infinite_lives = g_mortal;   /* or dies and comes back, as often as it must */
         const LevelGrid *g = &w->level.grid;
         printf("level %d: %d brushes, grid %s %dx%d squares of %.1f m, %d listed\n", level + 1,
                w->level.brush_count, g->built ? "built" : "NOT built", g->side_x, g->side_z, (double)g->cell,

@@ -9,7 +9,8 @@
  * a weapon with ammo; a number key lowers one weapon and raises another,
  * and nothing fires meanwhile; a rocket flies to a wall and goes off there
  * (explosion_blast is called: the Arsenal counts the blasts and keeps where
- * the last went off); plasma bolts hurt a zombie until it dies; walking
+ * the last went off); plasma bolts hurt a zombie until it dies; a brute takes at least three
+ * rockets; walking
  * into a weapon's pickup gives it. A World is big: it is 'static' (made
  * once, in the program's memory), never a local variable on the stack.
  * ============================================================================= */
@@ -208,6 +209,27 @@ static void test_plasma_zombie(void)
     CHECK(a->ammo[WEAPON_PLASMA] < 200 && a->fired[WEAPON_PLASMA] == 200 - a->ammo[WEAPON_PLASMA]);
 }
 
+/* Rockets do not make light work of a brute (tuned 2026-11-29): one standing
+ * in their way takes at least three to bring down, where any smaller kind
+ * falls to one or two. */
+static void test_rockets_brute(void)
+{
+    World *w = start_in_room(8);
+    world_cheat_set_immortal(w, true);   /* its blows and charge do not end the test */
+    Input in = { 0 };
+    Arsenal *a = &w->arms;
+    a->owned[WEAPON_ROCKETS] = true;
+    a->ammo[WEAPON_ROCKETS] = 20;
+    a->current = a->wanted = WEAPON_ROCKETS;
+    Monster *m = &w->monsters[0];
+    monster_spawn(m, MONSTER_BRUTE, vec3_add(w->player.pos, vec3(0, 0, 7.0f)), SDL_PI_F);
+    run_ticks(w, &in, 5);
+    CHECK(tick_until(w, &in, true, EVT_KILL, 1200) && !monster_alive(m));
+    printf("  a brute fell to %d rocket(s)\n", a->fired[WEAPON_ROCKETS]);
+    CHECK(a->fired[WEAPON_ROCKETS] >= 3);
+    CHECK(tune.rocket_damage + tune.rocket_hit_damage >= tune.zombie_health);   /* a zombie: one, struck directly */
+}
+
 /* Walking into the rocket launcher's pickup gives it, with some rockets;
  * its ammo pickup refuses once the rockets are full. */
 static void test_weapon_pickup(void)
@@ -242,6 +264,7 @@ static void test_levels_place_weapons(void)
 {
     CHECK(level_has(level_build_outpost, THING_WEAPON_ROCKETS) && level_has(level_build_outpost, THING_SHELLS));
     CHECK(level_has(level_build_station, THING_WEAPON_PLASMA) && level_has(level_build_station, THING_CELLS));
+    CHECK(level_has(level_build_forest, THING_SHELLS) && level_has(level_build_forest, THING_ROCKETS));   /* not only what is carried in */
 }
 
 int main(void)
@@ -252,6 +275,7 @@ int main(void)
     test_switching();
     test_rocket_wall();
     test_plasma_zombie();
+    test_rockets_brute();
     test_weapon_pickup();
     test_levels_place_weapons();
     return test_finish();

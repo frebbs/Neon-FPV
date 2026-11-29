@@ -157,7 +157,6 @@ static void build_things(Level *l)
     level_monster(l, MONSTER_ZOMBIE, vec3(-12, 0, -20), PI);
     level_monster(l, MONSTER_STALKER, vec3(6, 0, -16), -PI * 0.5f);
     level_monster(l, MONSTER_ZOMBIE, vec3(-15, 0, -8), PI);
-    level_monster(l, MONSTER_DRONE, vec3(-26, 0, -20), PI * 0.5f);
     level_monster(l, MONSTER_DRONE, vec3(14, 0, -4), PI);
     level_monster(l, MONSTER_SPITTER, vec3(-1.5f, TIER * 3, 5.5f), PI);
     level_monster(l, MONSTER_SPITTER, vec3(-4.0f, TIER * 2, 10.0f), PI);
@@ -178,6 +177,13 @@ static void build_things(Level *l)
     level_thing(l, THING_HEALTH, vec3(30, 0, 24), 0);
     level_thing(l, THING_HEALTH, vec3(-34, 0, 16), 0);
     level_thing(l, THING_HEALTH, vec3(4, 0, 44), 0);
+    /* Ammo along the path (the level gave none, so a player who came with
+     * little had nothing to fight with): shells near the start and on the
+     * north path, rockets in the clearing, cells on the way north-east. */
+    level_thing(l, THING_SHELLS, vec3(-9, 0, -26.5f), 0);
+    level_thing(l, THING_ROCKETS, vec3(11.5f, 0, 10.25f), 0);
+    level_thing(l, THING_CELLS, vec3(26, 0, 28), 0);
+    level_thing(l, THING_SHELLS, vec3(0.5f, 0, 40.8f), 0);
     level_exit(l, vec3(-22, DAIS_TOP + 0.04f, 44));   /* on its pad */
     /* The objective: three spore vents, each facing the open path (yaw: a
      * quarter turn faces east, +x; a half turn south, -z), and the beacon on

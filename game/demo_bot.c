@@ -16,6 +16,8 @@
 static const float APPROACH = 1.4f;    /* where it stands to use a terminal: this far in front of its foot, metres */
 static const int   LOOK_AHEAD = 16;    /* nodes down the way it looks for one to walk straight at */
 static const float FIND_BELOW = 1.5f;  /* how far under its feet it looks for its node (more in the air) */
+static const float BOT_SIGHT = 16.0f;  /* how far off it fights a monster it sees, metres */
+static const float BOT_SIGHT_LEAVING = 6.0f;   /* the same once the exit is open */
 static const float STEER_NEAR = 1.0f;  /* a node nearer than this, metres, is too near to walk at (walk_to stops) */
 
 
@@ -36,12 +38,11 @@ static const LevelLeg *leg_at(const Level *l, Uint64 tick)
     return &l->route[l->route_count - 1];
 }
 
-/* The nearest living monster the bot can see within BOT_SIGHT metres, or -1. */
-static int visible_monster(const World *w, Vec3 eye)
+/* The nearest living monster the bot can see within 'sight' metres, or -1. */
+static int visible_monster(const World *w, Vec3 eye, float sight)
 {
-    const float BOT_SIGHT = 16.0f;
     int best = -1;
-    float best_d = BOT_SIGHT;
+    float best_d = sight;
     for (int i = 0; i < MONSTER_MAX; i++) {
         const Monster *m = &w->monsters[i];
         if (!monster_alive(m)) continue;
@@ -217,8 +218,11 @@ void demo_bot_input(const World *w, Input *in, Uint64 tick)
     for (int a = 0; a < ACTION_COUNT; a++) in->was_down[a] = in->down[a];
     for (int a = 0; a < ACTION_COUNT; a++) in->down[a] = false;
     in->axis[AXIS_LOOK_X] = in->axis[AXIS_LOOK_Y] = 0.0f;
-    /* Out of ammo, it walks on past the monsters (to the nearest ammo). */
-    const int target = armed(w) ? visible_monster(w, world_eye(w, 1.0f)) : -1;
+    /* Out of ammo, it walks on past the monsters (to the nearest ammo).
+     * With the exit open it makes for it, fighting only what comes close
+     * (a drone hovering out of reach would hold it for ever). */
+    const float sight = objective_exit_open(w) ? BOT_SIGHT_LEAVING : BOT_SIGHT;
+    const int target = armed(w) ? visible_monster(w, world_eye(w, 1.0f), sight) : -1;
     if (target >= 0) {
         fight(w, in, &w->monsters[target]);
     } else if (!use_terminal(w, in, tick) && !follow_way(w, in)) {

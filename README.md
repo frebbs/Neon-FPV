@@ -106,6 +106,15 @@ health and armour follow Quake's rules, and health packs and armour lie about.
 Shells, rockets and cells lie about the levels. Red barrels go off in chains, and braziers and lava burn with flames
 and smoke.
 
+### Loadouts
+The launch screen chooses the kit a run starts with, and starts again with after every death:
+
+| Loadout | In hand | Health, armour, speed | Opened by |
+|---|---|---|---|
+| **Trooper** | shotgun | full health, no armour, plain speed | always open |
+| **Demolition** | rocket launcher, a few rockets | full health, yellow armour, slower | finishing level 1 |
+| **Scout** | plasma rifle, a pack of cells | three quarters of the health, no armour, faster | finishing level 2 |
+
 <table>
   <tr>
     <td width="50%"><img src="docs/media/fpv-rockets.jpg" alt="A rocket blast throws rocks and dust off a boulder in the outpost"><br><sub><b>Rockets:</b> debris, dust and a fireball fading out.</sub></td>
@@ -196,6 +205,7 @@ CLion opens the folder directly.
 | `NEON_SCENE=bot\|play\|launch\|achievements\|howto\|scores` | start straight into a scene (the engine's) |
 | `NEON_SNAP=<path>`, `NEON_SNAP_AT=<seconds,...>` | save frames (the engine's) |
 | `NEON_FPV_LEVEL=1..3` | start on that level: the outpost, the station, the forest |
+| `NEON_FPV_LOADOUT=1..3` | play with that loadout: the trooper, demolition, the scout |
 | `NEON_FPV_WEAPON=1..3` | every weapon full, that one in hand |
 | `NEON_OBJECTIVE=done` | the level's objective done, the exit open |
 | `NEON_SPOT=x,y,z,yaw,pitch` | the player put there, looking that way |

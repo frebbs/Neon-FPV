@@ -9,6 +9,8 @@
  *   NEON_FPV_LEVEL=2        start on the campaign's level 2 (counted from 1,
  *                           as the HUD shows it): 1 the outpost, 2 the
  *                           station, 3 the forest (game/campaign.c's table)
+ *   NEON_FPV_LOADOUT=2      the run played with loadout 2 (1 the trooper, 2
+ *                           demolition, 3 the scout: game/ship.h), open or not
  *   NEON_FPV_WEAPON=3       every weapon held with full ammo, weapon 3 (1 the
  *                           shotgun, 2 the rocket launcher, 3 the plasma
  *                           rifle) in hand
@@ -37,6 +39,7 @@
 #include "game/combat.h"
 #include "game/objective.h"
 #include "game/gore.h"
+#include "game/loadout.h"
 
 /* NEON_FPV_LEVEL: the campaign's level chosen, built, and its things placed. */
 static void dev_level(World *w)
@@ -48,6 +51,19 @@ static void dev_level(World *w)
     campaign_build_level(w);   /* the level, the player at its spawn */
     combat_level_start(w);     /* its pickups and monsters */
     w->campaign.level_time = tune.level_banner_time;   /* no "LEVEL COMPLETE" banner over the picture */
+    w->cheated = true;
+}
+
+/* NEON_FPV_LOADOUT: the loadout asked for put on the player at the start. */
+static void dev_loadout(World *w)
+{
+    const char *loadout = SDL_getenv("NEON_FPV_LOADOUT");
+    if (loadout == NULL) return;
+    static const ShipType BY_NUMBER[SHIP_COUNT] = { SHIP_TROOPER, SHIP_DEMOLITION, SHIP_SCOUT };
+    w->ship = w->setup.ship = BY_NUMBER[SDL_clamp(SDL_atoi(loadout) - 1, 0, SHIP_COUNT - 1)];   /* "play again" keeps it */
+    vitals_reset(&w->vitals);
+    weapons_reset(&w->arms);
+    loadout_apply(w);
     w->cheated = true;
 }
 
@@ -95,6 +111,7 @@ void fpv_dev_scene(struct World *w, int stage)
 {
     if (stage == 0) {
         dev_level(w);
+        dev_loadout(w);
         dev_weapon(w);
     } else {
         dev_objective_and_spot(w);

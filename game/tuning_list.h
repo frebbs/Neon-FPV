@@ -355,17 +355,11 @@ TF(crosshair_length, 1.0f, 200.0f,
 TF(crosshair_width, 0.5f, 20.0f,
    "width of the crosshair's strokes, units")
 
-TSECTION("The launch screen's three craft, the menus' backdrop, feel")
+TSECTION("The template's leftovers, the menus' backdrop, feel (the loadouts: at the end)")
 TI(combo_max, 1, 99,
    "highest combo multiplier (pod and head points are multiplied by it)")
 TF(player_tilt_angle, 0.0f, 1.5f,
    "how far it leans at full sideways speed, radians")
-TFA(ship_speed, 3, 0.1f, 4.0f, "x the ship's speed, per craft", "arrow dart wedge")
-TFA(ship_shot_speed, 3, 0.1f, 4.0f, "x the shot's speed, per craft (below 1: each shot is in flight longer, so it fires less often)", "arrow dart wedge")
-TIA(ship_extra_shots, 3, 0, 8, "extra shots that may be in flight at once, per craft", "arrow dart wedge")
-TFA(ship_hit_radius, 3, 0.1f, 4.0f, "x how near an enemy must come to destroy the ship, per craft (its size)", "arrow dart wedge")
-TFA(ship_draw_scale, 3, 0.1f, 4.0f, "x the drawn size, per craft", "arrow dart wedge")
-TI(ship_unlock_wave, 1, 999, "the wave whose start unlocks the Dart (its unlock text in game/ship.c names it too)")
 TF(trauma_decay, 0.0f, 10.0f,
    "how fast screen shake (trauma) fades, per second")
 TF(shake_max, 0.0f, 100.0f,
@@ -560,7 +554,7 @@ TF(drone_trail_chance, 0.0f, 1.0f, "the chance each tick a falling drone sheds a
 /* ---- The weapons and their ammo (game/weapons.c, game/pickup.c) ------------- */
 TSECTION("Weapons and ammo")
 TI(shells_start, 0, 1000,
-   "shells the shotgun holds at the start of a game and of a life")
+   "shells the shotgun holds after a reset, before the loadout's own (loadout_shells) is put on")
 TIA(ammo_max, 3, 0, 10000, "the most ammo the player can carry", "shells rockets cells")
 TIA(ammo_pickup, 3, 0, 10000, "ammo one ammo pickup gives", "shells rockets cells")
 TIA(weapon_ammo, 3, 0, 10000, "ammo that comes with a weapon picked up", "shotgun rockets plasma")
@@ -612,3 +606,13 @@ TF(plasma_light_strength, 0.0f, 20.0f,
    "how bright a plasma bolt's light is (1: as a lamp)")
 TF(plasma_bolt_size, 0.01f, 1.0f,
    "a plasma bolt's size as drawn, metres")
+/* ---- The loadouts of the launch screen (game/ship.c, game/loadout.c) ------------- */
+TSECTION("Loadouts")
+TIA(loadout_weapon, 3, 0, 2, "the weapon in hand at the start of a run and of a life, per loadout (0 the shotgun, 1 the rocket launcher, 2 the plasma rifle; the shotgun is always held too)", "trooper demolition scout")
+TIA(loadout_weapon_ammo, 3, 0, 10000, "that weapon's ammo at the start (up to its ammo_max; unused for the shotgun, which has loadout_shells)", "trooper demolition scout")
+TIA(loadout_shells, 3, 0, 10000, "the shotgun's shells at the start (up to its ammo_max)", "trooper demolition scout")
+TFA(loadout_health, 3, 0.1f, 4.0f, "x player_health at the start, and x health_max, the most a health pickup heals to", "trooper demolition scout")
+TIA(loadout_armour, 3, 0, 1000, "armour points worn at the start (0: none)", "trooper demolition scout")
+TIA(loadout_armour_type, 3, 0, 2, "the kind of that armour (0 green, 1 yellow, 2 red: armour_absorb)", "trooper demolition scout")
+TFA(loadout_speed, 3, 0.3f, 3.0f, "x the walking and running speed (move_speed, crouch_speed)", "trooper demolition scout")
+TIA(loadout_unlock_level, 3, 0, 99, "the campaign level (from 1) whose exit opens the loadout (0: the first game started; the trooper is always open)", "trooper demolition scout")

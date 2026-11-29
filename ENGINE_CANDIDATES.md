@@ -53,6 +53,15 @@ The hook `GAME_FRAME_INPUT(world, input)`: the game sees the mouse's motion sinc
 first-person view turns with the mouse instead of a tick behind it. Neon FPV uses it (`fpv_frame_input`); on an engine
 without it the game builds and plays as before.
 
+## Gap: the template's craft names in the engine's contract (found 2026-11-29)
+The engine's save file (`systems/save.c`) names the second and third craft by the sample's `SHIP_FAST` and
+`SHIP_HEAVY` (keys `ship_fast_unlocked`, `ship_heavy_unlocked`), so a game must define those two names although
+the contract table in ARCHITECTURE.md lists only `ShipType`, `ship_def`, `ship_unlocked_by` and `ship_draw`; and
+the kit reads a craft's `speed`, `shot_speed` and `extra_shots` for the launch screen's line unless the game has
+`GAME_SHIP_STATS`. Neon FPV's loadouts define `SHIP_FAST` and `SHIP_HEAVY` as aliases of the second and third
+(`game/ship.h`) and use `GAME_SHIP_STATS`. The engine could name the keys by position (`ship_2_unlocked`, reading
+the old keys too) and list what `ShipDef` must hold.
+
 ## Gap: a snapshot run of NEON_SCENE=play pauses at once (found 2026-11-29)
 A snapshot run's window never takes the focus (core/snap.h), and the engine pauses a game in play when its window
 loses the focus (`app.c`, `SDL_EVENT_WINDOW_FOCUS_LOST`): `NEON_SCENE=play` with `NEON_SNAP` shows only the pause

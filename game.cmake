@@ -77,6 +77,7 @@ set(NEON_GAME_SOURCES
         game/demo_bot.c
         game/backdrop.c
         game/ship.c
+        game/loadout.c
         game/howto_pages.c
         game/level.c
         game/level_grid.c
@@ -124,4 +125,4 @@ set(NEON_GAME_SHADERS
 set(NEON_GAME_TOOLS tick_profile)
 
 # The game's own tests (tests/test_<name>.c in this folder).
-set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw objective render fx flora gore weapons)
+set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw objective render fx flora gore weapons loadout)

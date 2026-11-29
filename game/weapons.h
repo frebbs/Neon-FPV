@@ -7,8 +7,9 @@
  *   2 ROCKET LAUNCHER  rockets: a slow rocket that flies, trails smoke and
  *                      sets off a blast (game/explosion.h) where it strikes
  *   3 PLASMA RIFLE     cells:   rapid fire, fast glowing bolts, small damage
- * A game starts with the shotgun and tune.shells_start shells. The others
- * are picked up in the levels (game/pickup.h), as is more ammo.
+ * A game starts with the shotgun and the loadout's kit (game/loadout.h:
+ * its shells, and the rocket launcher or the plasma rifle with some ammo).
+ * The others are picked up in the levels (game/pickup.h), as is more ammo.
  *
  * SWITCHING: the number keys (WEAPON_1..3) or the mouse wheel (NEXT_WEAPON,
  * PREV_WEAPON) ask for a weapon; the one in hand goes DOWN out of view
@@ -68,7 +69,8 @@ typedef struct Arsenal {
 const char *weapon_name(WeaponId id);
 
 /* The start of a game (and of a life): the shotgun in hand, tune.shells_start
- * shells, nothing else, no shots in flight. */
+ * shells, nothing else, no shots in flight. The loadout is put on after it
+ * (loadout_apply, game/loadout.h). */
 void weapons_reset(Arsenal *a);
 
 /* A new level: the weapons and ammo carry over; the shots in flight are gone. */

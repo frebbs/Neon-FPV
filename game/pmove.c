@@ -43,6 +43,7 @@ static float target_eye(const Player *p)
 void pmove_spawn(Player *p, Vec3 feet, float yaw)
 {
     const bool noclip = p->noclip;   /* a cheat outlives a respawn */
+    const float speed_scale = p->speed_scale > 0.0f ? p->speed_scale : 1.0f;   /* so does the loadout's speed */
     SDL_memset(p, 0, sizeof *p);
     p->pos = p->prev_pos = feet;
     p->yaw = p->prev_yaw = yaw;
@@ -50,6 +51,7 @@ void pmove_spawn(Player *p, Vec3 feet, float yaw)
     p->ground_normal = vec3(0, 1, 0);
     p->ground_material = -1;
     p->noclip = noclip;
+    p->speed_scale = speed_scale;
 }
 
 float pmove_ground_speed(const Player *p)
@@ -262,7 +264,8 @@ static float wish(const Player *p, const MoveCmd *cmd, Vec3 *dir)
     const Vec3 v = vec3_add(vec3_scale(forward, cmd->forward), vec3_scale(right, cmd->side));
     const float len = SDL_min(vec3_length(v), 1.0f);   /* diagonals are not faster */
     *dir = vec3_normalise(v, vec3(0, 0, 0));
-    return len * (p->crouched ? tune.crouch_speed : tune.move_speed);
+    const float scale = p->speed_scale > 0.0f ? p->speed_scale : 1.0f;   /* the loadout's (a Player never spawned: 0) */
+    return len * scale * (p->crouched ? tune.crouch_speed : tune.move_speed);
 }
 
 /* The eye eases towards its height: a step leaves it behind (at most a

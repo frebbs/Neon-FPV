@@ -4,7 +4,12 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
-## Unreleased: weapons, objectives, blasts, shadows, the forest
+## 0.2.0 (2026-11-29, alpha): the campaign
+The second Linux release (`neon-fpv-0.2.0-linux-x86_64.tar.gz`): the campaign of three levels with its story and
+objectives, five kinds of monster, three weapons, Quake's movement, explosions, fire and shadows. Built on Neon Kit
+0.26 (the view a tick behind the mouse; engine 0.27's `GAME_FRAME_INPUT` removes that lag). Its parts, newest first:
+
+### Weapons, objectives, blasts, shadows, the forest
 **For a player:** the campaign has a story and a goal: you are the last technician of Relay Seven, and each level
 opens with a briefing and has an OBJECTIVE. Switch on its terminals with E (three power relays on the outpost, two
 coolant valves on the station) and its exit unlocks; until then a red force field holds it shut. A third level, THE
@@ -40,7 +45,7 @@ wind. Smoke is a grey-brown veil that grows and thins away; fireballs and dust f
   a 4 x 4 Bayer dither. Faces more than half see-through cast no shadow. Tuning: `smoke_opacity`, `dust_opacity`.
 - Tests: `objective`, `render`, `fx`, `flora`, `gore`, `weapons` (31 in all).
 
-## Unreleased: performance
+### performance
 **For a player:** smooth play. The outpost's fights stuttered: every monster that could not reach the player searched
 the whole walking map again every tick. The view now turns with the mouse between game ticks: no tick of lag, no uneven
 turning.
@@ -57,7 +62,7 @@ turning.
 - Measured (outpost, the bot playing): Release, rules tick 0.81 -> 0.033 ms on average, worst 10 -> 2.9 ms; Debug,
   10.5 -> 0.17 ms on average, worst 71 -> 11 ms; Debug frames 125 -> 1541 fps (draw 7.4 -> 0.6 ms).
 
-## Unreleased: a campaign and four new monsters
+### a campaign and four new monsters
 **For a player:** the game is a campaign now: THE OUTPOST, then the ORBITAL STATION (corridors, a reactor room with a
 lava pit and catwalks, a cargo bay, a window on space). Each level has its monsters placed and an exit pad, a
 glowing teleporter: stepping on it scores a bonus and starts the next level; after the last the campaign is won. Four
@@ -80,7 +85,7 @@ each monster and shot has its own synth sound, and the shotgun its own boom.
   (`GAME_SOUND_FOR_EVENT`: the shotgun's boom, a bolt's zap).
 - Tests: `test_kinds.c`, `test_campaign.c`, `test_draw.c` (25 in all).
 
-## Unreleased: stage 4, the shotgun and the zombie, on a planet
+### stage 4, the shotgun and the zombie, on a planet
 **For a player:** the game is played on the surface of an alien planet now: an outpost of a hall, a tower, a
 walkway, a landing pad with a shuttle, a mesa with antenna masts and a lava fissure with a bridge, under a dusk sky with
 a ringed gas giant, mountains on the horizon. The left mouse button fires a shotgun (a spread of pellets, no
@@ -115,7 +120,7 @@ flash when hurt and YOU DIED. The space-station hangar stays behind the title sc
 - New tests: `tests/test_combat.c`, `tests/test_monster.c`, `tests/test_level.c`; drawing tests in
   `tests/test_fpv.c`.
 
-## Unreleased: stage 3, Quake movement
+### stage 3, Quake movement
 **For a player:** the view walks now. W A S D run with Quake's ground acceleration and friction, Space jumps and Ctrl
 crouches (a shorter body, standing up only where there is room). The player steps up stairs, slides along walls and
 slopes, and keeps control in the air: hopping while strafing and turning with the mouse gains speed (strafe-jumping).

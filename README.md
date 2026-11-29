@@ -27,8 +27,7 @@ Ready-made Linux builds are on the [Releases page](../../releases) as `neon-fpv-
 unpack it and start `./neon-fpv` in its folder; nothing is built or installed. It needs a 64-bit (x86_64) PC, a Vulkan
 driver and a distribution from 2022 or newer (glibc 2.35: Ubuntu 22.04, Debian 12, Fedora 36 and later).
 `./neon-fpv --check` tests the computer without playing (exit code 0: it runs here), and the README in the folder says
-what each distribution needs. **The releases so far are alphas,** and the latest one (0.1.0) is the stage 1 hangar:
-the campaign shown here is built from source until the next release.
+what each distribution needs. **The releases so far are alphas:** 0.2.0 is the campaign shown here.
 
 ## ▸ Controls
 
@@ -156,9 +155,8 @@ struck: the brute topples, the drone spins down and breaks up.
 
 ## ▸ What's new
 
-**Unreleased:** weapons, objectives and story, blasts, fire and smoke, death falls and gore, sun shadows, clouds and
-fog, alien flora, and a third level, the forest; before it, the campaign with four new monsters, smooth play (the
-monsters' path-finding made far cheaper, the view turning between ticks) and Quake's movement.
+**0.2.0** (2026-11-29, alpha): the campaign: three levels with a story and objectives, five kinds of monster, a
+shotgun, a rocket launcher and a plasma rifle, Quake's movement, explosions, fire, gore, sun shadows and alien flora.
 
 **0.1.0** (2026-11-29, alpha): the first Linux release: the depth-buffered, lit 3D renderer and a test hangar to fly
 through. See [CHANGELOG.md](CHANGELOG.md).

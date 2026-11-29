@@ -55,6 +55,8 @@ enum { LEVEL_MAX_BRUSHES = 1024, LEVEL_MAX_LIGHTS = 96, LEVEL_MAX_THINGS = 64 };
  * a pickup thing's type minus THING_HEALTH is its PickupType. */
 typedef enum ThingType {
     THING_MONSTER_SPAWN,   /* a monster may appear here (pos: its feet; yaw: where it faces) */
+    THING_MONSTER,         /* a monster placed by the level, standing here at the start ('kind': its MonsterKind) */
+    THING_EXIT,            /* the level's way out: reaching it ends the level */
     THING_HEALTH,
     THING_ARMOUR_GREEN,
     THING_ARMOUR_YELLOW,
@@ -76,6 +78,7 @@ typedef struct LevelThing {
     ThingType type;
     Vec3      pos;     /* on the floor */
     float     yaw;
+    int       kind;    /* THING_MONSTER: its MonsterKind (game/monster.h) */
 } LevelThing;
 
 /* The light and air of a level: its sky, sun, fog and ambient light (read by

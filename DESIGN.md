@@ -98,6 +98,19 @@ Decided 2026-11-29: collision is Quake's: an axis-aligned box swept through the 
 by the box's size and the box's own planes tested as bevels (`game/brush3d/`). Solids the player meets but never
 sees, such as the pane of a window, are brushes of an invisible material (`MAT_CLIP`).
 
+## Decided 2026-11-29: structure, monsters, sound
+- **Structure: a campaign** of hand-built levels played in order. Each level places its monsters (`THING_MONSTER`,
+  each of a kind) and has an exit (`THING_EXIT`); reaching it builds the next level; after the last the campaign is
+  won. The level's number is the kit's `wave`. Lives stay (the difficulty's count): dying respawns at the level's start.
+- **Scoring:** points per kill by kind (x the difficulty's multiplier), a bonus for each level finished; the score
+  table is the kit's.
+- **Monsters:** four kinds beside the zombie, each a test of a different behaviour:
+  the STALKER (quick and thin, runs in and leaps), the SPITTER (keeps its distance, throws acid globs in an arc),
+  the BRUTE (slow and very tough, charges in a straight line), the DRONE (flies at eye height, strafes, shoots bolts).
+  Monster shots are projectiles the player can see and dodge, never instant.
+- **Sound:** the engine's synth, with the game's own sounds (`game/sfx.def`) for each monster and weapon.
+- **The craft of the launch screen and the name:** unchanged for now.
+
 ## Build order (milestones)
 1. **The depth renderer** (decided 2026-11-29): the game's GPU pass and lighting shader; brushes and their faces; a
    test level built in code (a hangar on a space station, with stairs, a ramp, a lava pit and a window on space);

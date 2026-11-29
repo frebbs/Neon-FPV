@@ -27,9 +27,24 @@
 #include "game/pmove.h"
 #include "game/nav.h"
 
+/* What a monster is (decided 2026-11-29: four kinds beside the zombie).
+ * Each kind's numbers are its own rows in the tuning; drawing poses each
+ * from the same fields (state, state_time, walk). */
+typedef enum MonsterKind {
+    MONSTER_ZOMBIE,    /* slow, shambles to the player, one heavy blow */
+    MONSTER_STALKER,   /* a quick, thin alien: runs in and LEAPS at the player */
+    MONSTER_SPITTER,   /* keeps its distance and SHOOTS acid globs (an arc) */
+    MONSTER_BRUTE,     /* slow and very tough: CHARGES in a straight line, hits hard */
+    MONSTER_DRONE,     /* flies: hovers at eye height, strafes and SHOOTS bolts */
+    MONSTER_KIND_COUNT
+} MonsterKind;
+
 typedef enum MonsterState {
     MONSTER_CHASE,
     MONSTER_ATTACK,
+    MONSTER_LEAP,      /* the stalker in the air, claws out */
+    MONSTER_CHARGE,    /* the brute's run: straight on until it hits something */
+    MONSTER_SHOOT,     /* the spitter's and the drone's wind-up and shot (struck: the shot left) */
     MONSTER_PAIN,
     MONSTER_DYING,
     MONSTER_DEAD,
@@ -37,6 +52,7 @@ typedef enum MonsterState {
 
 typedef struct Monster {
     bool         active;        /* in use (the pool's flag); a body stays active until cleared away */
+    MonsterKind  kind;
     Player       body;          /* where it is and how it moves (pmove.h); body.yaw is where it faces */
     MonsterState state;
     float        state_time;    /* seconds in this state */
@@ -65,10 +81,17 @@ enum { MONSTER_MAX = 32 };
 typedef struct MonsterTick {
     int  damage;      /* to deal to the player now (0: none) */
     bool swung;       /* an attack started this tick (a sound) */
+    bool leapt;       /* a stalker left the ground at the player (a sound) */
+    bool charged;     /* a brute began a charge (a sound) */
+    bool fired;       /* a projectile leaves now: the World launches it (game/projectile.h) */
+    int  shot_kind;   /* its ProjectileKind */
+    Vec3 shot_from;   /* where it starts */
+    Vec3 shot_vel;    /* its velocity, m/s */
 } MonsterTick;
 
-/* Puts a fresh zombie standing at 'feet', facing 'yaw'. */
-void monster_spawn(Monster *m, Vec3 feet, float yaw);
+/* Puts a fresh monster of 'kind' standing at 'feet', facing 'yaw' (a drone
+ * rises from there to its hover height). */
+void monster_spawn(Monster *m, MonsterKind kind, Vec3 feet, float yaw);
 
 /* One tick: its mind, then its body. 'nav' is the level's (nav_build); it
  * may be NULL (then it walks straight at the player). It is not const: the

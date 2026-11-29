@@ -314,7 +314,7 @@ static void test_shoot_zombie(void)
     w->player.yaw = w->player.prev_yaw = 0.0f;   /* face north (+z), where the zombie stands */
     w->player.pitch = w->player.prev_pitch = 0.0f;
     Monster *m = &w->monsters[0];
-    monster_spawn(m, vec3_add(w->player.pos, vec3(0, 0, 3.5f)), SDL_PI_F);
+    monster_spawn(m, MONSTER_ZOMBIE, vec3_add(w->player.pos, vec3(0, 0, 3.5f)), SDL_PI_F);
     run_ticks(w, &in, 5);    /* the zombie settles too */
 
     fake_input(&in, true, 0.0f);

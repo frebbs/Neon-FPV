@@ -47,6 +47,8 @@
 #include "game/pickup.h"
 #include "game/monster.h"
 #include "game/effects.h"
+#include "game/projectile.h"
+#include "game/campaign.h"
 
 /* kit: the screens ask for PHASE_PLAYING (play time counts) and
  * PHASE_GAME_OVER (the score tables, "play again"). */
@@ -109,6 +111,8 @@ typedef struct World {
     Volley     last_volley;         /* the last shot's pellets (drawing shows their tracers briefly) */
     float      volley_age;          /* seconds since that shot */
     Effects    effects;
+    Projectile projectiles[PROJECTILE_MAX];   /* the monsters' shots in flight */
+    Campaign   campaign;            /* which level, and how it goes (game/campaign.h) */
     Rng        fx_rng;              /* the effects' own randomness: never changes how the game plays */
 
     EventQueue events;          /* kit: this tick's events; the App dispatches them */

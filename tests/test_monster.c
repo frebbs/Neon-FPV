@@ -71,7 +71,7 @@ static Hunt hunt(const Level *l, Nav *nav, Vec3 from, Vec3 player, float seconds
     static Monster m;
     Rng rng;
     rng_seed(&rng, seed, 1u);
-    monster_spawn(&m, from, 0.0f);
+    monster_spawn(&m, MONSTER_ZOMBIE, from, 0.0f);
     Hunt h = { .ticks = -1 };
     g_trail_count = 0;
     const int most = SDL_min((int)(seconds * (float)GAME_TICK_RATE), TRAIL_MAX);
@@ -264,7 +264,7 @@ static void test_moving_target(void)
     static Monster m;
     Rng rng;
     rng_seed(&rng, 31, 1u);
-    monster_spawn(&m, vec3(-10, 0, 15), 0.0f);
+    monster_spawn(&m, MONSTER_ZOMBIE, vec3(-10, 0, 15), 0.0f);
     bool lava = false;
     float nearest = 100.0f;
     const int leg_ticks = 6 * GAME_TICK_RATE;
@@ -339,7 +339,7 @@ static void test_attack(void)
     static Monster m;
     Rng rng;
     rng_seed(&rng, 11, 1u);
-    monster_spawn(&m, vec3(0, 0, 0), 0.0f);
+    monster_spawn(&m, MONSTER_ZOMBIE, vec3(0, 0, 0), 0.0f);
     const Vec3 player = vec3(0, 0, 1.0f);
     MonsterTick out;
     monster_tick(&m, &g_level, &g_nav, player, true, &rng, GAME_TICK_DT, &out);
@@ -366,7 +366,7 @@ static void test_attack_misses(void)
     static Monster m;
     Rng rng;
     rng_seed(&rng, 13, 1u);
-    monster_spawn(&m, vec3(0, 0, 0), 0.0f);
+    monster_spawn(&m, MONSTER_ZOMBIE, vec3(0, 0, 0), 0.0f);
     MonsterTick out;
     monster_tick(&m, &g_level, &g_nav, vec3(0, 0, 1.0f), true, &rng, GAME_TICK_DT, &out);
     CHECK(out.swung);
@@ -379,7 +379,7 @@ static void test_attack_misses(void)
     /* A wall between them, 1.3 m apart: in reach but not in sight. */
     level_box(&g_level, vec3(-6, 0, -0.25f), vec3(6, 3, 0.25f), MAT_WALL);
     nav_build(&g_nav, &g_level);
-    monster_spawn(&m, vec3(0, 0, -0.66f), 0.0f);
+    monster_spawn(&m, MONSTER_ZOMBIE, vec3(0, 0, -0.66f), 0.0f);
     bool swung = false;
     for (int t = 0; t < GAME_TICK_RATE / 2; t++) {
         monster_tick(&m, &g_level, &g_nav, vec3(0, 0, 0.66f), true, &rng, GAME_TICK_DT, &out);
@@ -387,7 +387,7 @@ static void test_attack_misses(void)
     }
     CHECK(!swung && !m.sees);
     /* The player down: it stops hunting. */
-    monster_spawn(&m, vec3(0, 0, -5), 0.0f);
+    monster_spawn(&m, MONSTER_ZOMBIE, vec3(0, 0, -5), 0.0f);
     for (int t = 0; t < GAME_TICK_RATE; t++) {
         monster_tick(&m, &g_level, &g_nav, vec3(0, 0, -4), false, &rng, GAME_TICK_DT, &out);
         swung = swung || out.swung;
@@ -414,7 +414,7 @@ static void test_pain_and_death(void)
     rng_seed(&rng, 17, 1u);
     const float chance = tune.zombie_pain_chance;
     tune.zombie_pain_chance = 1.0f;
-    monster_spawn(&m, vec3(0, 0, 0), 0.0f);
+    monster_spawn(&m, MONSTER_ZOMBIE, vec3(0, 0, 0), 0.0f);
     CHECK(monster_alive(&m) && m.health == tune.zombie_health);
     CHECK(!monster_hurt(&m, 5, vec3(1, 0, 0), &rng));
     CHECK(m.state == MONSTER_PAIN && m.health == tune.zombie_health - 5 && m.body.vel.x > 0.0f && m.hurt_flash > 0.9f);
@@ -445,22 +445,22 @@ static void test_separate(void)
     build_room(&g_level, 15.0f);
     static Monster ms[3];
     static Player player;
-    monster_spawn(&ms[0], vec3(0, 0, 0), 0.0f);
-    monster_spawn(&ms[1], vec3(0, 0, 0), 0.0f);    /* on top of each other */
-    monster_spawn(&ms[2], vec3(0.3f, 0, 5), 0.0f);
+    monster_spawn(&ms[0], MONSTER_ZOMBIE, vec3(0, 0, 0), 0.0f);
+    monster_spawn(&ms[1], MONSTER_ZOMBIE, vec3(0, 0, 0), 0.0f);    /* on top of each other */
+    monster_spawn(&ms[2], MONSTER_ZOMBIE, vec3(0.3f, 0, 5), 0.0f);
     pmove_spawn(&player, vec3(0, 0, 5.2f), 0.0f);
     monsters_separate(ms, 3, &player, &g_level);
     CHECK(!boxes_overlap(&ms[0].body, &ms[1].body) && !boxes_overlap(&ms[2].body, &player));
     CHECK(SDL_fabsf(ms[0].body.pos.z) < 0.01f && SDL_fabsf(ms[1].body.pos.z) < 0.01f);   /* sideways only */
     /* Against the east wall (x = 15): the one by the wall stays out of it. */
-    monster_spawn(&ms[0], vec3(14.55f, 0, -3), 0.0f);
-    monster_spawn(&ms[1], vec3(14.2f, 0, -3), 0.0f);
+    monster_spawn(&ms[0], MONSTER_ZOMBIE, vec3(14.55f, 0, -3), 0.0f);
+    monster_spawn(&ms[1], MONSTER_ZOMBIE, vec3(14.2f, 0, -3), 0.0f);
     monsters_separate(ms, 2, NULL, &g_level);
     CHECK(level_box_fits(&g_level, pmove_centre(vec3_add(ms[0].body.pos, vec3(0, 0.01f, 0)), false), pmove_half(false)));
     CHECK(ms[0].body.pos.x < 14.61f && ms[1].body.pos.x < 14.2f);
     /* The dead are walked through. */
-    monster_spawn(&ms[0], vec3(0, 0, 0), 0.0f);
-    monster_spawn(&ms[1], vec3(0.2f, 0, 0), 0.0f);
+    monster_spawn(&ms[0], MONSTER_ZOMBIE, vec3(0, 0, 0), 0.0f);
+    monster_spawn(&ms[1], MONSTER_ZOMBIE, vec3(0.2f, 0, 0), 0.0f);
     ms[1].state = MONSTER_DEAD;
     monsters_separate(ms, 2, NULL, &g_level);
     CHECK(ms[0].body.pos.x == 0.0f && ms[1].body.pos.x == 0.2f);

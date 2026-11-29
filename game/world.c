@@ -14,6 +14,7 @@
 #include "core/tuning.h"
 #include "systems/run.h"
 #include "game/combat.h"
+#include "game/campaign.h"
 
 /* Adds an event to this tick's queue, with the snapshot every event carries. */
 void world_emit(World *w, EventType type, int value)
@@ -50,8 +51,7 @@ void world_start(World *w, const GameSetup *setup)
 
     w->cheat_immortal = s.demo;   /* the attract mode's bot plays on for ever (a demo counts nothing) */
 
-    level_build_play(&w->level);
-    pmove_spawn(&w->player, w->level.spawn, w->level.spawn_yaw);
+    campaign_build_level(w);
     combat_start(w);
     w->phase = PHASE_PLAYING;
     world_emit(w, EVT_GAME_STARTED, 0);

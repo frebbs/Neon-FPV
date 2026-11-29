@@ -41,6 +41,9 @@ set(NEON_GAME_SOURCES
         game/nav.c
         game/effects.c
         game/combat.c
+        game/campaign.c
+        game/projectile.c
+        game/monster_draw.c
         game/actor_draw.c
         game/zombie_draw.c
         game/viewmodel.c

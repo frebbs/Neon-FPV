@@ -314,7 +314,7 @@ static void test_zombie_draws(void)
     empty_fight(&w);
     Monster *m = &w.monsters[0];
     const Vec3 feet = vec3_add(w.level.spawn, vec3(0, 0, 4));
-    monster_spawn(m, feet, 1.0f);
+    monster_spawn(m, MONSTER_ZOMBIE, feet, 1.0f);
     static const MonsterState STATES[] = { MONSTER_CHASE, MONSTER_ATTACK, MONSTER_PAIN, MONSTER_DYING, MONSTER_DEAD };
     for (int s = 0; s < 5; s++) {
         for (int k = 0; k < 4; k++) {

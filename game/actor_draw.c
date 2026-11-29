@@ -128,7 +128,9 @@ static void draw_tracers(Depth3 *d, const World *w, float alpha, Vec3 eye)
 
 void actors_draw(Depth3 *d, const World *w, float alpha)
 {
-    for (int i = 0; i < MONSTER_MAX; i++) zombie_draw(d, &w->monsters[i], alpha);
+    for (int i = 0; i < MONSTER_MAX; i++) monster_draw(d, &w->monsters[i], alpha);
+    projectiles_draw(d, w, alpha);
+    exits_draw(d, w, alpha);
     const float time = w->time + alpha * GAME_TICK_DT;
     for (int i = 0; i < PICKUP_MAX; i++) {
         if (w->pickups[i].active) draw_pickup(d, &w->pickups[i], i, time);

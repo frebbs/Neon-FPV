@@ -41,10 +41,11 @@ static const float STUCK_SHARE = 0.25f;      /* moving less than this share of i
 static const float VEER_PROBE = 1.0f;        /* a veer must leave this much walkable ground ahead, metres */
 static const float WALK_WRAP = 128.0f * SDL_PI_F;   /* the walk cycle is wrapped back past this */
 
-void monster_spawn(Monster *m, Vec3 feet, float yaw)
+void monster_spawn(Monster *m, MonsterKind kind, Vec3 feet, float yaw)
 {
     SDL_memset(m, 0, sizeof *m);
     m->active = true;
+    m->kind = (kind >= 0 && kind < MONSTER_KIND_COUNT) ? kind : MONSTER_ZOMBIE;
     m->health = tune.zombie_health;
     m->node = -1;
     m->player_node = -1;
@@ -265,6 +266,11 @@ void monster_tick(Monster *m, const Level *l, Nav *nav, Vec3 target, bool target
         break;
     case MONSTER_DYING:
         if (m->state_time >= tune.zombie_dying_time) set_state(m, MONSTER_DEAD);
+        break;
+    case MONSTER_LEAP:     /* the kinds' own states: filled in by the kinds' minds */
+    case MONSTER_CHARGE:
+    case MONSTER_SHOOT:
+        set_state(m, MONSTER_CHASE);
         break;
     case MONSTER_DEAD:
         break;

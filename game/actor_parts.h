@@ -14,6 +14,13 @@
 /* One zombie, posed by its state, between its last tick and this ('alpha'). */
 void zombie_draw(Depth3 *d, const Monster *m, float alpha);
 
+/* Any monster: the drawing of its kind (game/monster_draw.c). */
+void monster_draw(Depth3 *d, const Monster *m, float alpha);
+
+/* The monsters' shots in flight, and the level's exits (game/monster_draw.c). */
+void projectiles_draw(Depth3 *d, const World *w, float alpha);
+void exits_draw(Depth3 *d, const World *w, float alpha);
+
 /* Where the shotgun's muzzle is in the world this frame (the tracers start
  * there and the muzzle flash lights from there). */
 Vec3 viewmodel_muzzle(const World *w, float alpha);

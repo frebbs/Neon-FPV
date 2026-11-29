@@ -11,6 +11,7 @@
 
 #include <SDL3/SDL.h>
 #include "core/tuning.h"
+#include "game/campaign.h"
 #include "game/depth3d/depth3d.h"   /* depth3_camera_axes: the same axes the drawing uses */
 
 void combat_start(World *w)
@@ -29,6 +30,7 @@ void combat_start(World *w)
         }
     }
     w->zombie_clock = 1.0f;   /* the first one a moment after the start */
+    campaign_populate(w);
 }
 
 int world_monsters_alive(const World *w)
@@ -161,37 +163,6 @@ static void tick_monsters(World *w, float dt)
     monsters_separate(w->monsters, MONSTER_MAX, w->dead ? NULL : &w->player, &w->level);
 }
 
-/* A zombie rises at one of the level's spawn points, chosen at random among
- * those far enough from the player. */
-static bool spawn_monster(World *w)
-{
-    const Level *l = &w->level;
-    int choices[LEVEL_MAX_THINGS];
-    int n = 0;
-    for (int i = 0; i < l->thing_count; i++) {
-        const LevelThing *t = &l->things[i];
-        if (t->type != THING_MONSTER_SPAWN) continue;
-        if (vec3_length(vec3_sub(t->pos, w->player.pos)) >= tune.zombie_spawn_distance) choices[n++] = i;
-    }
-    if (n == 0) return false;
-    const LevelThing *t = &l->things[choices[rng_range(&w->rng, 0, n)]];
-    monster_spawn(&w->monsters[0], t->pos, t->yaw);
-    return true;
-}
-
-/* One zombie at a time (decided 2026-11-29: a test of one monster's mind):
- * when its body has been cleared away, another rises after
- * tune.zombie_return_time. */
-static void tick_zombie(World *w, float dt)
-{
-    for (int i = 0; i < MONSTER_MAX; i++) {
-        if (w->monsters[i].active) return;
-    }
-    w->zombie_clock -= dt;
-    if (w->zombie_clock > 0.0f) return;
-    w->zombie_clock = spawn_monster(w) ? tune.zombie_return_time : 0.25f;   /* none far enough: soon again */
-}
-
 void combat_tick(World *w, const Input *in, float dt)
 {
     vitals_tick(&w->vitals, dt);
@@ -211,5 +182,5 @@ void combat_tick(World *w, const Input *in, float dt)
         pickup_tick(k, dt);
         if (!w->dead && pickup_touch(k, centre, half, &w->vitals)) world_emit(w, EVT_PICKUP, (int)k->type);
     }
-    tick_zombie(w, dt);
+    campaign_tick(w, dt);
 }

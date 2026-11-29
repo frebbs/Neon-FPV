@@ -10,8 +10,9 @@
  * a charge into a wall stuns it; the drone rises into the air, keeps its
  * range and hits with bolts, and falls when it dies. Then the shots on
  * their own (a bolt stops on a wall, acid on the floor, a dead player is
- * passed through), the boxes of the kinds, and a mixed fight run twice
- * from the same seed giving the same fight.
+ * passed through), the boxes of the kinds, a mixed fight run twice from
+ * the same seed giving the same fight, and the kinds in a whole World
+ * (game/combat.c launching the shots and sending out their events).
  * A Level and a Nav are big: 'static', in the program's memory, not on the
  * stack.
  * ============================================================================= */
@@ -308,6 +309,42 @@ static void test_determinism(void)
     CHECK(fa.damage > 0 && fa.shots > 0);
 }
 
+/* ---- In a whole game ------------------------------------------------------------- */
+
+/* The World runs the kinds through game/combat.c: the shots are launched and
+ * flown, the kinds' events go out, and the player is hurt. The level is
+ * swapped for the room (and its nav built again), the campaign's own
+ * monsters cleared away. */
+static void test_world_fight(void)
+{
+    static World w;
+    start_game(&w, 11, DIFFICULTY_NORMAL);
+    world_cheat_set_infinite_lives(&w, true);
+    build_room(&w.level, 15.0f);
+    w.level.spawn = vec3(0, 0, 0);
+    nav_build(&w.nav, &w.level);
+    pmove_spawn(&w.player, vec3(0, 0, 0), 0.0f);
+    SDL_memset(w.monsters, 0, sizeof w.monsters);
+    w.zombie_clock = 1e9f;   /* no zombie rises in the meantime */
+    monster_spawn(&w.monsters[0], MONSTER_SPITTER, vec3(-4, 0, 10), 0.0f);
+    monster_spawn(&w.monsters[1], MONSTER_STALKER, vec3(4, 0, 12), 0.0f);
+    monster_spawn(&w.monsters[2], MONSTER_BRUTE, vec3(0, 0, -12), 0.0f);
+    monster_spawn(&w.monsters[3], MONSTER_DRONE, vec3(10, 0, 0), 0.0f);
+    Input in;
+    SDL_memset(&in, 0, sizeof in);
+    bool fire = false, hit = false, leap = false, charge = false, hurt = false;
+    for (int t = 0; t < 8 * GAME_TICK_RATE; t++) {
+        world_update(&w, &in, GAME_TICK_DT);
+        fire = fire || saw_event(&w, EVT_MONSTER_FIRE, -1);
+        hit = hit || saw_event(&w, EVT_PROJECTILE_HIT, 1);
+        leap = leap || saw_event(&w, EVT_MONSTER_LEAP, -1);
+        charge = charge || saw_event(&w, EVT_MONSTER_CHARGE, -1);
+        hurt = hurt || saw_event(&w, EVT_HURT, -1);
+    }
+    printf("  world: fire %d, struck %d, leap %d, charge %d, hurt %d\n", fire, hit, leap, charge, hurt);
+    CHECK(fire && hit && leap && charge && hurt);
+}
+
 int main(void)
 {
     printf("test_kinds\n");
@@ -319,5 +356,6 @@ int main(void)
     test_projectiles();
     test_boxes();
     test_determinism();
+    test_world_fight();
     return test_finish();
 }

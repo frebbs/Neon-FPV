@@ -22,7 +22,7 @@ set(NEON_GAME_EXE neon_fpv)
 # The oldest engine version this game builds with. The build stops with a
 # clear message on an older engine; the engine's CHANGELOG.md says what each
 # version changed for a game.
-set(NEON_GAME_NEEDS_KIT 0.27)   # NEON_GAME_SHADERS, GAME_GPU_SHUTDOWN (0.26); GAME_FRAME_INPUT (0.27)
+set(NEON_GAME_NEEDS_KIT 0.28)   # NEON_GAME_SHADERS, GAME_GPU_SHUTDOWN (0.26); GAME_FRAME_INPUT (0.27); physics brushes, movers, pmove3d (0.28)
 
 # The game's own files in its release folder (the engine's
 # tools/release/package.sh), each at its path in this repository.

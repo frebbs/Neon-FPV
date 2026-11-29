@@ -21,6 +21,7 @@ void combat_start(World *w)
     vitals_reset(&w->vitals);
     shotgun_reset(&w->gun);
     effects_clear(&w->effects);
+    gore_clear(w);
     SDL_memset(w->projectiles, 0, sizeof w->projectiles);   /* no shot left in flight */
     nav_build(&w->nav, &w->level);
     rng_seed(&w->fx_rng, w->seed, 2u);
@@ -217,6 +218,7 @@ void combat_tick(World *w, const Input *in, float dt)
     if (w->phase != PHASE_PLAYING) return;
     tick_shot(w, in);
     tick_monsters(w, dt);
+    gore_tick(w, dt);   /* blood, splats and parts from this tick's hits and deaths (game/gore.h) */
     tick_projectiles(w, dt);
     hazards_tick(w, dt);
     Player *p = &w->player;
@@ -234,6 +236,7 @@ void combat_tick(World *w, const Input *in, float dt)
 void combat_level_start(World *w)
 {
     effects_clear(&w->effects);
+    gore_clear(w);
     nav_build(&w->nav, &w->level);
     SDL_memset(w->pickups, 0, sizeof w->pickups);
     const Level *l = &w->level;

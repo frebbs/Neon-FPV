@@ -12,6 +12,8 @@
  *                           open, the beacon lit (game/objective.h)
  *   NEON_SPOT=x,y,z,yaw,pitch   the player's feet put there, looking that way
  *                           (radians): a fixed camera for NEON_SCENE=play
+ *   NEON_FPV_KILLCAM=at,damage[,kind]   a monster struck down before the
+ *                           player (game/gore.h: fpv_gore_dev_scene)
  *
  * The engine calls fpv_dev_scene twice (stage 0 before its NEON_WAVE jump,
  * 1 after); the level is changed at stage 0, the rest at stage 1. A Release
@@ -26,6 +28,7 @@
 #include "game/campaign.h"
 #include "game/combat.h"
 #include "game/objective.h"
+#include "game/gore.h"
 
 /* NEON_FPV_LEVEL: the campaign's level chosen, built, and its things placed. */
 static void dev_level(World *w)
@@ -63,4 +66,5 @@ void fpv_dev_scene(struct World *w, int stage)
 {
     if (stage == 0) dev_level(w);
     else dev_objective_and_spot(w);
+    fpv_gore_dev_scene(w, stage);
 }

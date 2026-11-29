@@ -175,3 +175,13 @@ sees, such as the pane of a window, are brushes of an invisible material (`MAT_C
 
 ## Open questions
 The structure (levels, modes), scoring, sound and music, the name; listed in HANDOVER.md.
+
+Decided 2026-11-29: deaths and gore. Every hit rocks a monster away from the shot and flashes it white-hot, then red,
+and throws drops of its own blood (red for the zombie and the brute, glowing acid for the stalker and the spitter, oil
+for the drone) with a splat on the wall behind. The killing blow decides the fall: on its back, or on its face when
+struck from behind, twisting with a push from the side; the knees buckle first, the body lands, bounces once and
+settles in a splat; the brute topples slowly, then all at once, and its landing shakes the view; a stalker killed
+mid-leap curls up and tumbles; a drone spins down trailing sparks and smoke and breaks apart on the floor. A killing
+blow at or above the kind's `gib_damage` (the zombie: a point-blank shotgun blast, all eight pellets) bursts the body
+into its head, limbs, torso and chunks, which fly, tumble, bounce and lie a few seconds. All of it is look only: it
+never changes how the game plays.

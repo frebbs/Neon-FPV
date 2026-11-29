@@ -47,7 +47,7 @@ bool fpv_sound_for_event(const GameEvent *e, SfxId *id, float *volume);
 #define GAME_SOUND_FOR_EVENT fpv_sound_for_event
 
 #define GAME_DEV_KEYS(w, in) fpv_dev_keys((w), (in))
-/* Debug builds: the game's own scene variables (NEON_FPV_LEVEL, NEON_OBJECTIVE, NEON_SPOT: game/dev_scene.c). */
+/* Debug builds: the game's own scene variables (NEON_FPV_LEVEL, NEON_OBJECTIVE, NEON_SPOT, NEON_FPV_KILLCAM: game/dev_scene.c). */
 void fpv_dev_scene(struct World *w, int stage);
 #define GAME_DEV_SCENE(w, stage) fpv_dev_scene((w), (stage))
 

@@ -50,6 +50,9 @@
 #include "game/projectile.h"
 #include "game/campaign.h"
 #include "game/barrel.h"
+#include "game/gibs.h"
+#include "game/decals.h"
+#include "game/gore.h"
 
 /* kit: the screens ask for PHASE_PLAYING (play time counts) and
  * PHASE_GAME_OVER (the score tables, "play again"). */
@@ -116,6 +119,9 @@ typedef struct World {
     Campaign   campaign;            /* which level, and how it goes (game/campaign.h) */
     Rng        fx_rng;              /* the effects' own randomness: never changes how the game plays */
     Hazards    hazards;             /* explosive barrels, fires, blast flashes (game/barrel.h) */
+    Gibs       gibs;                /* flying body parts and drops (game/gibs.h, moved by game/gore.c) */
+    Decals     decals;              /* splats on floors and walls (game/decals.h) */
+    GoreDev    gore_dev;            /* Debug: NEON_FPV_KILLCAM's blow (game/gore.h); 0 in a game */
 
     /* For the DRAWING only (the rules never read them): the mouse's motion
      * since the last tick (fpv_frame_input), and whether the last tick

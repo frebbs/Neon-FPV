@@ -29,3 +29,6 @@ GAME_EVENT(OBJECTIVE_STEP, "objective_step") /* a terminal was switched on; valu
 GAME_EVENT(OBJECTIVE_DONE, "objective_done") /* the level's last terminal: its exit opens; value = the level's number */
 GAME_EVENT(EXIT_LOCKED, "exit_locked")       /* the player stepped onto a locked exit; value = terminals still off */
 GAME_EVENT(EXPLOSION, "explosion")         /* a blast (a barrel, a rocket); value = its distance from the player, metres */
+/* Deaths and gore (game/gore.c): */
+GAME_EVENT(GIB_BURST, "gib_burst")         /* a body burst apart (a drone broke up); value = its MonsterKind */
+GAME_EVENT(BODY_THUD, "body_thud")         /* a dead body struck the floor; value = its MonsterKind */

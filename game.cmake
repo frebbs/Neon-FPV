@@ -42,6 +42,10 @@ set(NEON_GAME_SOURCES
         game/monster_drone.c
         game/nav.c
         game/effects.c
+        game/gibs.c
+        game/decals.c
+        game/gore.c
+        game/gore_draw.c
         game/explosion.c
         game/barrel.c
         game/effects_draw.c
@@ -115,4 +119,4 @@ set(NEON_GAME_SHADERS
 set(NEON_GAME_TOOLS tick_profile)
 
 # The game's own tests (tests/test_<name>.c in this folder).
-set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw objective render fx flora)
+set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw objective render fx flora gore)

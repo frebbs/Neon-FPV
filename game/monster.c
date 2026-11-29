@@ -376,11 +376,20 @@ bool monster_hurt(Monster *m, int amount, Vec3 dir, Rng *rng)
     if (!monster_alive(m)) return false;
     m->health -= amount;
     m->hurt_flash = 1.0f;
+    /* A push with no flat part (the lava's, straight up) counts as from ahead: it falls back. */
+    const Vec3 back = vec3(-SDL_sinf(m->body.yaw), 0.0f, -SDL_cosf(m->body.yaw));
+    m->hit_dir = vec3_normalise(vec3(dir.x, 0.0f, dir.z), back);
+    m->hit_damage = amount;
+    m->hit_new = true;
     m->knock = vec3_scale(vec3(dir.x, 0.0f, dir.z), (float)amount * tune.zombie_knockback);
     if (m->state != MONSTER_CHARGE) m->body.vel = vec3_add(m->body.vel, m->knock);   /* a charge is not stopped */
     m->path_clock = 0.0f;   /* pushed off its way: look again */
     m->goal_for = -1;
     if (m->health <= 0) {
+        m->death_damage = amount;
+        m->death_dir = m->hit_dir;
+        m->death_from = m->state;
+        m->gibbed = amount >= tune.gib_damage[m->kind];
         mind_set_state(m, MONSTER_DYING);
         return true;
     }

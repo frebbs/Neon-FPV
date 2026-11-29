@@ -93,6 +93,15 @@ typedef struct Monster {
     bool         landed;        /* LEAP: back on the ground (state_time counts the crouch from then) */
     bool         stunned;       /* PAIN: a brute's charge ended on a wall (lasts tune.brute_stun_time) */
     float        strafe;        /* the drone: +1 slides round the player to its right, -1 to its left */
+    /* How it was hurt and how it died (set by monster_hurt; read by game/gore.c and the drawing): */
+    Vec3         hit_dir;       /* the push of the last hit, flat, length 1 */
+    int          hit_damage;    /* that hit's damage */
+    bool         hit_new;       /* hit since game/gore.c last looked (it throws the blood) */
+    int          death_damage;  /* the killing blow's damage (0: alive) */
+    Vec3         death_dir;     /* its push, flat, length 1: the way the body falls or the parts fly */
+    MonsterState death_from;    /* the state the blow found it in (a stalker killed mid-leap crumples) */
+    bool         gibbed;        /* the blow was over tune.gib_damage: it bursts apart, no body is drawn */
+    bool         gore_done;     /* game/gore.c has made this death's splat or burst */
 } Monster;
 
 /* One kind's numbers, gathered from the tuning (the zombie's own names, or
@@ -138,7 +147,9 @@ void monster_tick(Monster *m, const Level *l, Nav *nav, Vec3 target, bool target
 
 /* A hit from the player: 'amount' damage pushing it along 'dir' (length 1).
  * True if this hit killed it (only once). Hits on a dying or dead one do
- * nothing. */
+ * nothing. Records the hit (hit_dir, hit_damage, hit_new) and the killing
+ * blow (death_damage, death_dir, death_from; gibbed when 'amount' reaches
+ * the kind's tune.gib_damage). */
 bool monster_hurt(Monster *m, int amount, Vec3 dir, Rng *rng);
 
 /* Alive (not dying or dead). */

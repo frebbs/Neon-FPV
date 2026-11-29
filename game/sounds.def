@@ -28,3 +28,5 @@ GAME_EVENT_SOUND(OBJECTIVE_STEP, TERMINAL_ON, 0.8f)
 GAME_EVENT_SOUND(OBJECTIVE_DONE, POWER_UP, 1.0f)
 GAME_EVENT_SOUND(EXIT_LOCKED, ACCESS_DENIED, 0.8f)
 GAME_EVENT_SOUND(EXPLOSION, EXPLOSION, 1.0f)            /* quieter far away (game/sound_pick.c) */
+GAME_EVENT_SOUND(GIB_BURST, GIB_BURST, 0.95f)         /* a drone's: METAL_BREAK (game/sound_pick.c) */
+GAME_EVENT_SOUND(BODY_THUD, BODY_THUD, 0.6f)          /* a brute's louder (game/sound_pick.c) */

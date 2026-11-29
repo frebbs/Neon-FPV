@@ -96,15 +96,11 @@ static int local_floors(void *user, float x, float z, float min_normal_y, float 
     return count;
 }
 
-/* Nav3dWorld.barrier: door i's slab, if it is a locked door. */
+/* Nav3dWorld.barrier: door i's slab, if it is a locked door (systems/doors3d.h answers). */
 static bool locked_door(void *user, int i, Vec3 *lo, Vec3 *hi)
 {
     const Local *s = user;
-    const LevelDoor *door = &s->level->doors[i];
-    if (door->key == KEY_NONE) return false;
-    *lo = door->slab.mins;
-    *hi = door->slab.maxs;
-    return true;
+    return doors3_barrier(&s->level->doors, i, lo, hi);
 }
 
 /* Grows the box lo..hi (seen from above) to take in (x, z). */
@@ -159,7 +155,7 @@ bool nav_build_step(Nav3d *n, const Level *l, int blocks)
     Local s = { .level = l, .count = 0 };   /* filled for each block (local_gather) */
     const Nav3dWorld w = {
         .user = &s, .trace = local_trace, .floors = local_floors, .forbidden = local_lava,
-        .region = local_gather, .barrier = locked_door, .barrier_count = l->door_count,
+        .region = local_gather, .barrier = locked_door, .barrier_count = l->doors.count,
     };
     return nav3d_build_step(n, &w, blocks);
 }

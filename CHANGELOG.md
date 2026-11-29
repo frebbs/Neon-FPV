@@ -6,6 +6,41 @@ Releases so far are alphas.
 
 ## Unreleased: the engine takes over the 3D pass, the shapes and the walking map
 
+### The world kit: flora, doors, pickups and barrels from the engine
+**For a player:** the same play: the bot's kills, exit times, deaths and health lost on the three levels are the same
+to the tick (`tools/tick_profile.c`, 60 and 180 seconds a level, four seeds, mortal and not). The doors, keycards and
+medkits look as before; the barrels are the engine's shape in the same red and gold (12 sides, not 14; a hit flashes
+white then red, not gold); the box of shells is the engine's ammo box (its rounds standing up, its lid thrown back).
+The jungle keeps its mood with the engine's shapes: the frond trees are its palm with this game's glowing bud, the
+fungi its mushroom with this game's glowing pods (a smooth stalk, without the bark's detail picture), the coral its
+bare tree with this game's crystals on every twig; the bulbs are clusters of small glowing caps, the ferns leafy
+clumps with glowing tips, the stones round a rock small rocks of the engine's.
+
+**For a developer:** the engine's world kit (Neon Kit's `feature/world3d`, docs/guide/3d-world-kit.md):
+- `game/flora_draw.c` draws with `render3d/props3d.h` (trees, bush, grass, mushroom, rock) through this game's
+  params; it adds its own gems (bud, pods, crystals) bent by the same wind. `flora_hash01` is `props3_hash01`.
+- The doors are `systems/doors3d.h`: the Level holds a `Doors3` (`LevelDoor`, `LEVEL_MAX_DOORS` and
+  `level_door_offset` are gone); `game/door.c` hands it the player (its keys as a `Keys3`, `doors_keys`) and the
+  living monsters each tick and turns its events into the messages and sounds; `level_trace` uses `doors3_trace`,
+  the walking map `doors3_barrier`. `doors_may_pass(w, k)` takes the door's index; `door_set_open` stands a door at
+  any opening (tests, a level's start). The closing sound still starts as a door leaves the open place.
+- The pickups are `systems/pickups3d.h`: the World holds a `Pickups3` (kinds are `PickupType`);
+  `game/pickup.c` answers its want callback (`pickup_touch`, `pickup_place`, `pickups_clear`, `pickup_config`).
+  The medkit is `props3_health`, the shells `props3_ammo`; armour, weapons, rockets and cells keep their own shapes.
+  `pickup_respawn` 0 now means a pickup never comes back (it was: at once).
+- The barrels are `systems/hazards3d.h`: `Hazards.barrels` is a `Hazards3` (`Barrel`, `BARREL_MAX`,
+  `barrel_trace`, `barrel_hurt`, `barrel_ignite`, `barrel_centre` are gone); a blast's work (damage, effects,
+  shake, sound) is `game/explosion.c`'s through `explosion_world`'s callbacks, and a rocket's blast goes through
+  `hazards3_blast`. The engine sets off every barrel whose fuse ends in a tick together and a barrel lit by a blast
+  waits for the next tick (a chain's later barrels may go off a tick later than before: no level's play changed). The
+  push out of the barrels stays the game's. The barrel is `props3_barrel`.
+- Not moved (decided, to keep the tuned play): the monsters (`systems/walker3d.h` would change the shared dice and the
+  tuned difficulty) and the zombie's drawing (the engine's rig gives no joints: its TD-025).
+- Tests changed only where the engine's API differs: pools for `Pickup` arrays (`test_combat`, `test_loadout`,
+  `test_weapons`, `test_fpv`, `test_campaign`), `Door3` and `door_set_open` for `LevelDoor` (`test_door`,
+  `test_level`), `hazards3_add`, `hazards3_hurt` and the `lit` flag for the barrels (`test_fx`); every check
+  is kept.
+
 ### The walking map moved to the engine
 **For a player:** nothing changes: the monsters find the same ways.
 

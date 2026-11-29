@@ -26,7 +26,7 @@ set(NEON_GAME_EXE neon_fpv)
 # the engine's next version's (0.28): raised to 0.28 when the engine's branch
 # that adds them merges and takes that number (its PLAN.md: only a merge to
 # main gives out a version).
-set(NEON_GAME_NEEDS_KIT 0.27)   # GAME_GPU_SHUTDOWN (0.26); GAME_FRAME_INPUT (0.27); render3d/depth3d.h, systems/nav3d.h, physics/brush3d.h, mover3d.h, pmove3d.h (0.28)
+set(NEON_GAME_NEEDS_KIT 0.27)   # GAME_GPU_SHUTDOWN (0.26); GAME_FRAME_INPUT (0.27); render3d/depth3d.h, systems/nav3d.h, physics/brush3d.h, mover3d.h, pmove3d.h, the world kit: render3d/props3d.h, systems/doors3d.h, pickups3d.h, hazards3d.h (0.28)
 
 # The game's own files in its release folder (the engine's
 # tools/release/package.sh), each at its path in this repository.

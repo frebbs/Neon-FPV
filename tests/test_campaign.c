@@ -169,7 +169,7 @@ static void test_progression(void)
     CHECK(SDL_fabsf(w->player.pos.z - station.spawn.z) < 0.5f);
     CHECK(w->campaign.level_monsters >= 10 && world_monsters_alive(w) == w->campaign.level_monsters);
     bool pickups = false;
-    for (int i = 0; i < PICKUP_MAX; i++) pickups = pickups || w->pickups[i].active;
+    for (int i = 0; i < w->pickups.count; i++) pickups = pickups || pickups3_present(&w->pickups, i);
     CHECK(pickups);
 
     /* Down on level 2: back at its start. */

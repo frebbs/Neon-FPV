@@ -147,7 +147,7 @@ TSECTION("Pickups")
 TI(pickup_health, 1, 1000,
    "health one health pickup gives")
 TF(pickup_respawn, 0.0f, 600.0f,
-   "seconds before a taken pickup comes back")
+   "seconds before a taken pickup comes back (0: never)")
 TF(pickup_radius, 0.05f, 5.0f,
    "the player takes a pickup this near its middle (sideways), metres")
 TF(pickup_height, 0.05f, 5.0f,

@@ -25,12 +25,17 @@ without rewriting.
 | Brush solids and their traces (`game/brush3d/`) | 0.28 | `physics/brush3d.h`, unchanged (`Brush3`, `Trace3`, `brush3_*`). |
 | The level's grid for the traces (`game/level_grid.c`) | 0.28 | `physics/brushgrid3d.h` (`BrushGrid3`; `level_index`, `level_gather` and `level_trace` call it; `LevelGrid` is its name here). |
 | The doors' solids in `level_trace` (a slab moved by an offset, traced by shifting the move back) | 0.28 | `physics/mover3d.h` (`mover3_clip`, `mover3_contains`, `mover3_slide_offset`); the doors' rules stay in `game/door.c`. |
+| Alien flora's shapes (`game/flora_draw.c`'s trees, plants, stones, its wind and hash) | 0.28 (the engine's `feature/world3d`) | `render3d/props3d.h` (`props3_tree` palm and dead, `props3_mushroom`, `props3_bush`, `props3_grass`, `props3_rock`, `props3_hash01`); `game/flora_draw.c` keeps the look (params) and its own glowing gems. |
+| Doors and keycards' rules (`game/door.c`) and their drawing (`game/door_draw.c`) | 0.28 (as above) | `systems/doors3d.h` (the Level's `Doors3`), `props3_door`, `props3_door_frame`, `props3_door_strip_glow`, `props3_keycard`; `game/door.c` keeps the keycards, the keys held, the messages and the sounds. |
+| The pickups' pool and touch (`game/pickup.c`), the medkit and the shells' box | 0.28 (as above) | `systems/pickups3d.h` (`Pickups3`, its want callback is `game/pickup.c`'s), `props3_health`, `props3_ammo`, `pickups3_bob`, `pickups3_spin`. |
+| Explosive barrels: health, fuses, chains, blast falloff and shelter (`game/barrel.c`, `game/explosion.c`) | 0.28 (as above) | `systems/hazards3d.h` (`Hazards3`, callbacks for the shelter and the damage), `props3_barrel`; the game keeps the push out, the fires, the effects, the shake and the sound. |
 | Quake's player movement (`game/pmove.c`) | 0.28 | `physics/pmove3d.h` (`pmove3_tick`, `pmove3_fly`, a trace callback, the numbers in a `PmoveTuning`). `game/pmove.c` is now the game's side: the tuning from `tune.*`, the trace callback over the `Level`, the Material underfoot, lava, the noclip cheat. Every tick of the bot's play on the three levels, the player's and every monster's, was compared before and after: the same to the bit. |
 
 ## Next candidates (game code now, generic in idea)
 | Code | Would be in the engine | What it is | Status |
 |---|---|---|---|
-| `game/door.c` | `systems/doors.h` | Doors that open for whoever is near and may pass, wait, never close on a body; keys by colour. Their solids are the engine's movers already (`physics/mover3d.h`, 0.28); the rules are tied to `Level`, the World's monsters and the game's tuning. | Doors and keycards (2026-11-29), in the game |
+| The monsters (`game/monster.c`, `monster_kinds.c`, `monster_drone.c`) | `systems/walker3d.h` | Possible later. A walker's state machine is the engine's now, but moving onto it would change the World's shared random stream (`w->rng`) and so the tuned difficulty of every level. | Decided 2026-11-29: kept in the game |
+| The zombie's drawing (`game/zombie_draw.c`) | `render3d/props3d.h`'s humanoid rig | Possible later. The rig gives no access to its joints' frames (the engine's TD-025), so the zombie's torn details cannot hang on its limbs. | Decided 2026-11-29: kept in the game |
 
 ## Gaps found in the engine
 | Gap | Found by | Workaround in the game |
@@ -39,6 +44,17 @@ without rewriting.
 | No contract for a game's own GPU work beyond the recipe: the game reached into `Renderer` fields (`gpu`, `cmd`, `scene_width`, `collecting`). | Neon FPV, stage 1 | Closed: the renderer's functions for a game's own pass (0.28); TD-002 paid. |
 | No array textures or loaded pictures for a game's own pass: `render/texture.h` makes single 2D textures and makes their mipmaps on the GPU. | Neon FPV, surface detail (2026-11-29) | Closed: `render/texture_array.h` (0.28), used by the engine's detail pictures. |
 | The colours of the menus and screens round a game (the title logo, headings, menu items, the selected item, hints, the achievement toast) are fixed in the engine (`states/*.c`, `ui/menu.c`, `ui/toast.c`): magenta and cyan, whatever the game's look. | Neon FPV, the title screen (2026-11-29) | None yet: the logo and menus stay magenta and cyan over the hangar. The fix found: one theme by role (`ui/theme.h`, defaults as now) and a hook `GAME_UI_THEME` for a game's own colours. Decided 2026-11-29: held for a later engine version. |
+
+## Gaps found moving onto the world kit (2026-11-29)
+| Gap | Workaround in the game |
+|---|---|
+| No public way to bend a point as a prop's wind bends it (`props3i_ctx`, `props3i_bend`, `props3i_gem` are the engine's own, `render3d/props3d_parts.h`), nor to learn where a shape puts its crown, rim or twigs: a game adding parts to a prop must copy the wind and the walk of the trunk and branches. | `game/flora_draw.c` follows `render3d/props3d.c` (its `Sway`, `bend`, the palm's trunk walk, the bare tree's branch walk) to put its bud, pods and crystals: they stay on while the engine's shapes keep those formulas. |
+| Each prop kind takes the view's wind times a share of its own (a tree 1, a mushroom 0.5, a bush 2.5, grass 4), fixed in the engine: a game cannot sway its plants by its own amount. | One wind for all; the plants sway a little differently from before (the grass about as much, the ferns less). |
+| `props3_mushroom` draws its stalk and cap in the plain pattern, with no pattern or detail parameter, and its stalk a fixed quarter of the cap's radius. | The fungus trees lost their bark's rock pattern and detail picture (a smooth stalk); their caps are a little narrower so the stalks stay slender. |
+| `systems/doors3d.h` has no call to stand a door at an opening (shut at a level's start, open for a test or a picture). | `door_set_open` (`game/door.c`) sets the `Door3`'s fields and its mover itself. |
+| `systems/doors3d.h` says CLOSED when a slab is shut; this game's closing sound starts as it leaves the open place. | `doors_tick` compares each door's `prev_open` and `open`. |
+| `systems/hazards3d.h` makes the barrels solid in traces (`hazards3_trace_box`) but has no push out of a body standing in one (this game's barrels are not in its movement's traces). | `game/barrel.c` keeps its own push out. |
+| `systems/pickups3d.h`'s respawn time 0 means gone for good; the engine pool takes the time when a pickup is placed. | `pickup_respawn` 0 now means never back (described in the tuning); a change of it takes at the next level. |
 
 ## Gap: a game's default controls changing under an old save (found 2026-11-29)
 A save file keeps every action's keys, pad buttons and mouse button. When a game changes its defaults

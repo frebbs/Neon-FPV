@@ -11,6 +11,7 @@
 #pragma once
 
 #include "render3d/math3d.h"
+#include "systems/hazards3d.h"
 
 struct World;
 
@@ -24,3 +25,8 @@ typedef enum BlastSource {
 
 /* A blast at 'pos' reaching 'radius' metres, 'damage' at its heart. */
 void explosion_blast(struct World *w, Vec3 pos, float radius, float damage, BlastSource source);
+
+/* The World's side of the engine's barrels and blasts (systems/hazards3d.h):
+ * the level's walls shelter, and a blast's work is this file's. It borrows
+ * 'w' (the callbacks' user), so it is made afresh where it is used. */
+Hazards3World explosion_world(struct World *w);

@@ -101,19 +101,18 @@ static void test_barrel_chain(void)
 {
     World *w = start_flat(false);
     Input in = { 0 };
-    for (int i = 0; i < 4; i++) {
-        w->hazards.barrels[i] = (Barrel){ .active = true, .pos = vec3(-6.0f + 3.0f * (float)i, 0, 10), .health = tune.barrel_health };
-    }
-    barrel_hurt(w, 0, tune.barrel_health - 1);
-    CHECK(w->hazards.barrels[0].fuse <= 0.0f);   /* not enough yet */
-    barrel_hurt(w, 0, 1);
-    CHECK(w->hazards.barrels[0].fuse > 0.0f);
+    Hazards3 *h = &w->hazards.barrels;   /* the engine's pool (systems/hazards3d.h): empty on the flat floor */
+    for (int i = 0; i < 4; i++) CHECK(hazards3_add(h, vec3(-6.0f + 3.0f * (float)i, 0, 10), 0) == i);
+    hazards3_hurt(h, 0, tune.barrel_health - 1);
+    CHECK(!h->barrels[0].lit);   /* not enough yet */
+    hazards3_hurt(h, 0, 1);
+    CHECK(h->barrels[0].lit && h->barrels[0].fuse > 0.0f);
     int gone_at[4] = { -1, -1, -1, -1 };
     for (int t = 0; t < 600; t++) {
         fake_input(&in, false, 0.0f);
         world_update(w, &in, GAME_TICK_DT);
         for (int i = 0; i < 4; i++) {
-            if (gone_at[i] < 0 && !w->hazards.barrels[i].active) gone_at[i] = t;
+            if (gone_at[i] < 0 && !h->barrels[i].active) gone_at[i] = t;
         }
     }
     for (int i = 0; i < 4; i++) CHECK(gone_at[i] >= 0);
@@ -127,7 +126,9 @@ static void test_barrel_solid(void)
     World *w = start_flat(false);
     Input in = { 0 };
     const Vec3 at = vec3_add(w->player.pos, vec3(0, 0, 3));
-    w->hazards.barrels[0] = (Barrel){ .active = true, .pos = at, .health = 1000 };
+    Hazards3 *h = &w->hazards.barrels;
+    CHECK(hazards3_add(h, at, 0) == 0);
+    h->barrels[0].health = 1000;
     run_ticks(w, &in, 20);
     w->player.yaw = w->player.prev_yaw = 0.0f;
     w->player.pitch = w->player.prev_pitch = 0.25f;   /* a little down: at the barrel's middle */
@@ -135,7 +136,7 @@ static void test_barrel_solid(void)
     world_update(w, &in, GAME_TICK_DT);
     int stopped = 0;
     for (int i = 0; i < w->last_volley.count; i++) stopped += w->last_volley.pellets[i].end.z < at.z ? 1 : 0;
-    CHECK(stopped > 0 && w->hazards.barrels[0].health < 1000);
+    CHECK(stopped > 0 && h->barrels[0].health < 1000);
     /* Walk north into it for two seconds: the feet stay south of it. */
     for (int t = 0; t < 120; t++) {
         in = (Input){ 0 };
@@ -157,8 +158,8 @@ static void test_level_barrels(void)
         int fires = 0;
         for (int i = 0; i < FIRE_MAX; i++) fires += w->hazards.fires[i].active ? 1 : 0;
         CHECK(fires > 0);
-        for (int i = 0; i < BARREL_MAX; i++) {
-            const Barrel *br = &w->hazards.barrels[i];
+        for (int i = 0; i < w->hazards.barrels.count; i++) {
+            const Barrel3 *br = &w->hazards.barrels.barrels[i];
             if (!br->active) continue;
             const float hw = tune.barrel_half_width, h = tune.barrel_height;
             const bool fits = level_box_fits(&w->level, vec3_add(br->pos, vec3(0, h * 0.5f + 0.05f, 0)), vec3(hw, h * 0.5f, hw));

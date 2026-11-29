@@ -30,6 +30,17 @@ enum { NAV_BLOCKS_PER_TICK = 6 };
  * (0.5 in a Release one). Everyday searches stay below it. */
 enum { NAV_SEARCH_PER_TICK = 3000 };
 
+/* The level's pickups, fresh (the engine's pool: game/pickup.h). */
+static void place_pickups(World *w)
+{
+    pickups_clear(&w->pickups);
+    const Level *l = &w->level;
+    for (int i = 0; i < l->thing_count; i++) {
+        PickupType type;
+        if (pickup_type_of_thing(l->things[i].type, &type)) pickup_place(&w->pickups, type, l->things[i].pos);
+    }
+}
+
 void combat_start(World *w)
 {
     vitals_reset(&w->vitals);
@@ -41,13 +52,7 @@ void combat_start(World *w)
     SDL_memset(w->projectiles, 0, sizeof w->projectiles);   /* no shot left in flight */
     nav_build_begin(&w->nav, &w->level);   /* built over the first ticks (combat_tick) */
     rng_seed(&w->fx_rng, w->seed, 2u);
-    const Level *l = &w->level;
-    int n = 0;
-    for (int i = 0; i < l->thing_count && n < PICKUP_MAX; i++) {
-        const LevelThing *t = &l->things[i];
-        PickupType type;
-        if (pickup_type_of_thing(t->type, &type)) pickup_place(&w->pickups[n++], type, t->pos);
-    }
+    place_pickups(w);
     w->zombie_clock = 1.0f;   /* the first one a moment after the start */
     campaign_populate(w);
     hazards_start(w);
@@ -259,10 +264,12 @@ void combat_tick(World *w, const Input *in, float dt)
     Player *p = &w->player;
     hurt_player(w, vitals_lava(&w->vitals, p->in_lava && !w->dead, dt));
     const Vec3 centre = pmove_centre(p->pos, p->crouched), half = pmove_half(p->crouched);
-    for (int i = 0; i < PICKUP_MAX; i++) {
-        Pickup *k = &w->pickups[i];
-        pickup_tick(k, dt);
-        if (!w->dead && pickup_touch(k, centre, half, &w->vitals, &w->arms)) world_emit(w, EVT_PICKUP, (int)k->type);
+    w->pickups.cfg = pickup_config();   /* the tuned numbers (F7 takes at once) */
+    pickups3_tick(&w->pickups, dt);      /* the taken ones count down to their return */
+    if (!w->dead && pickup_touch(&w->pickups, centre, half, &w->vitals, &w->arms) > 0) {
+        for (int e = 0; e < w->pickups.event_count; e++) {
+            if (w->pickups.events[e].kind == PICKUP3_EV_TAKEN) world_emit(w, EVT_PICKUP, w->pickups.events[e].type);
+        }
     }
     doors_tick(w, dt);           /* keycards, and the doors opening for whoever is near (game/door.h) */
     objective_tick(w, in, dt);   /* USE on a terminal (game/objective.h) */
@@ -275,14 +282,7 @@ void combat_level_start(World *w)
     gore_clear(w);
     weapons_level_start(&w->arms);
     nav_build_begin(&w->nav, &w->level);   /* built over the first ticks (combat_tick) */
-    SDL_memset(w->pickups, 0, sizeof w->pickups);
-    const Level *l = &w->level;
-    int n = 0;
-    for (int i = 0; i < l->thing_count && n < PICKUP_MAX; i++) {
-        const LevelThing *t = &l->things[i];
-        PickupType type;
-        if (pickup_type_of_thing(t->type, &type)) pickup_place(&w->pickups[n++], type, t->pos);
-    }
+    place_pickups(w);
     w->zombie_clock = 1.0f;
     w->dead = false;
     w->protect_time = 0.0f;

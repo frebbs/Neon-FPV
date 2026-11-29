@@ -3,9 +3,11 @@
  *
  * A barrel is an upright box tune.barrel_half_width wide either side and
  * tune.barrel_height tall, standing on its spot: what pellets and blasts
- * measure, and what the player and the monsters are pushed out of. It is
- * not in the level's brushes (a level is built once; barrels go away), so
- * the level's traces do not see it: the pellets ask barrel_trace, and the
+ * measure, and what the player and the monsters are pushed out of. Its
+ * health, fuse and blast are the engine's (systems/hazards3d.h); its blast's
+ * work is game/explosion.c's (explosion_world). A barrel is not in the
+ * level's brushes (a level is built once; barrels go away), so the level's
+ * traces do not see it: the pellets ask the pool (hazards3_ray), and the
  * bodies are pushed out here each tick.
  *
  * The fires find their vents themselves: a grid of spots over the top of
@@ -17,7 +19,6 @@
 
 #include <SDL3/SDL.h>
 #include "core/tuning.h"
-#include "physics/collide3d.h"   /* Ray3, Aabb3, ray3_aabb */
 #include "game/explosion.h"
 #include "game/world.h"
 
@@ -66,16 +67,25 @@ static void add_lava_vents(Hazards *h, const Level *l, const Brush3 *b)
     }
 }
 
+Hazards3Config barrel_config(void)
+{
+    return (Hazards3Config){ .health = tune.barrel_health, .half_width = tune.barrel_half_width,
+                             .height = tune.barrel_height, .blast_radius = tune.barrel_blast_radius,
+                             .blast_damage = tune.barrel_blast_damage, .shot_fuse = tune.barrel_shot_fuse,
+                             .chain_delay = tune.barrel_chain_delay };
+}
+
 void hazards_start(World *w)
 {
     Hazards *h = &w->hazards;
     SDL_memset(h, 0, sizeof *h);   /* sizeof *h: the whole Hazards, not the pointer */
+    const Hazards3Config cfg = barrel_config();
+    hazards3_init(&h->barrels, &cfg);
     const Level *l = &w->level;
-    int barrels = 0;
     for (int i = 0; i < l->thing_count; i++) {
         const LevelThing *t = &l->things[i];
-        if (t->type == THING_BARREL && barrels < BARREL_MAX) {
-            h->barrels[barrels++] = (Barrel){ .active = true, .pos = t->pos, .health = tune.barrel_health };
+        if (t->type == THING_BARREL) {
+            (void)hazards3_add(&h->barrels, t->pos, 0);   /* a full pool refuses more (counted in its 'dropped') */
         } else if (t->type == THING_FIRE) {
             add_fire(h, FIRE_BRAZIER, vec3_add(t->pos, vec3(0, tune.brazier_height, 0)), 0.0f);
         }
@@ -87,66 +97,15 @@ void hazards_start(World *w)
 
 /* ---- Barrels --------------------------------------------------------------------- */
 
-Vec3 barrel_centre(const Barrel *b)
-{
-    return vec3_add(b->pos, vec3(0, tune.barrel_height * 0.5f, 0));
-}
-
-static Aabb3 barrel_box(const Barrel *b)
-{
-    const float hw = tune.barrel_half_width;
-    return (Aabb3){ .min = vec3(b->pos.x - hw, b->pos.y, b->pos.z - hw),
-                    .max = vec3(b->pos.x + hw, b->pos.y + tune.barrel_height, b->pos.z + hw) };
-}
-
-int barrel_trace(const World *w, Vec3 a, Vec3 b, float *t, Vec3 *normal)
-{
-    const Vec3 along = vec3_sub(b, a);
-    const float len = vec3_length(along);
-    if (len <= 1e-5f) return -1;
-    const Ray3 ray = { .origin = a, .dir = vec3_scale(along, 1.0f / len) };   /* dir of length 1: hit.t is a distance */
-    int best = -1;
-    float best_t = len;
-    for (int i = 0; i < BARREL_MAX; i++) {
-        const Barrel *br = &w->hazards.barrels[i];
-        Hit3 hit;
-        if (br->active && ray3_aabb(ray, barrel_box(br), &hit) && hit.t >= 0.0f && hit.t < best_t) {
-            best = i;
-            best_t = hit.t;
-            if (normal != NULL) *normal = hit.normal;
-        }
-    }
-    if (best >= 0 && t != NULL) *t = best_t / len;
-    return best;
-}
-
-void barrel_ignite(World *w, int index, float seconds)
-{
-    if (index < 0 || index >= BARREL_MAX) return;
-    Barrel *b = &w->hazards.barrels[index];
-    if (!b->active) return;
-    seconds = SDL_max(seconds, 0.001f);   /* never 0: 0 means "not lit" */
-    if (b->fuse <= 0.0f || seconds < b->fuse) b->fuse = seconds;
-}
-
-void barrel_hurt(World *w, int index, int amount)
-{
-    if (index < 0 || index >= BARREL_MAX || amount <= 0) return;
-    Barrel *b = &w->hazards.barrels[index];
-    if (!b->active) return;
-    b->health -= amount;
-    b->hurt_flash = 1.0f;
-    if (b->health <= 0) barrel_ignite(w, index, tune.barrel_shot_fuse);
-}
-
 void hazards_take_volley(World *w, Volley *v)
 {
-    int damage[BARREL_MAX] = { 0 };
+    Hazards3 *h = &w->hazards.barrels;
+    int damage[HAZARDS3_MAX] = { 0 };   /* by barrel: this shot's pellets on it, added up */
     for (int i = 0; i < v->count; i++) {
         Pellet *p = &v->pellets[i];
         float t = 1.0f;
         Vec3 n = vec3(0, 1, 0);
-        const int hit = barrel_trace(w, p->start, p->end, &t, &n);
+        const int hit = hazards3_ray(h, p->start, p->end, &t, &n);
         if (hit >= 0) {
             damage[hit] += tune.shotgun_pellet_damage;
             p->end = vec3_lerp(p->start, p->end, t);
@@ -161,11 +120,11 @@ void hazards_take_volley(World *w, Volley *v)
             effects_burst(&w->effects, EFFECT_PUFF, p->end, p->normal, 1, &w->fx_rng);
         }
     }
-    for (int b = 0; b < BARREL_MAX; b++) barrel_hurt(w, b, damage[b]);
+    for (int b = 0; b < h->count; b++) hazards3_hurt(h, b, damage[b]);
 }
 
 /* Pushes 'body' sideways out of barrel 'b' (the shorter way out), never into a wall. */
-static void push_out(Player *body, const Barrel *b, const Level *l)
+static void push_out(Player *body, const Barrel3 *b, const Level *l)
 {
     const Vec3 half = pmove_half(body->crouched);
     if (body->pos.y >= b->pos.y + tune.barrel_height || body->pos.y + half.y * 2.0f <= b->pos.y) return;   /* above or below */
@@ -229,18 +188,13 @@ void hazards_tick(World *w, float dt)
         f->age += dt;
         if (f->age >= tune.blast_light_time) f->active = false;
     }
-    for (int i = 0; i < BARREL_MAX; i++) {
-        Barrel *b = &h->barrels[i];
+    /* The fuses (the engine's): every barrel whose fuse runs out goes off, its blast's work game/explosion.c's. */
+    h->barrels.cfg = barrel_config();
+    const Hazards3World world = explosion_world(w);
+    hazards3_tick(&h->barrels, &world, dt);
+    for (int i = 0; i < h->barrels.count; i++) {
+        const Barrel3 *b = &h->barrels.barrels[i];
         if (!b->active) continue;
-        b->hurt_flash = SDL_max(0.0f, b->hurt_flash - dt * 4.0f);
-        if (b->fuse > 0.0f) {
-            b->fuse -= dt;
-            if (b->fuse <= 0.0f) {
-                b->active = false;   /* first: its own blast must not find it standing */
-                explosion_blast(w, barrel_centre(b), tune.barrel_blast_radius, tune.barrel_blast_damage, BLAST_BARREL);
-                continue;
-            }
-        }
         if (!w->dead && !w->player.noclip) push_out(&w->player, b, &w->level);
         for (int m = 0; m < MONSTER_MAX; m++) {
             Monster *mo = &w->monsters[m];

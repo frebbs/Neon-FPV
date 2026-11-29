@@ -11,8 +11,8 @@
  * THE PICKUPS turn on their spots (actor_draw.c's frame): each its own
  * shape and colour, so they are told apart from afar: the rocket launcher
  * (an olive tube with an orange band), the plasma rifle (a white body round
- * violet coils), shells (a red box of brass-ended shells), rockets (a
- * crate with red noses) and cells (a violet power pack).
+ * violet coils), rockets (a crate with red noses) and cells (a violet
+ * power pack). The box of shells is the engine's ammo box (game/actor_draw.c).
  * ============================================================================= */
 #include "game/arms_draw.h"
 
@@ -28,8 +28,6 @@ static const Color TUBE        = { 0.30f, 0.34f, 0.24f, 1 };
 static const Color ORANGE      = { 1.00f, 0.50f, 0.12f, 1 };
 static const Color CERAMIC     = { 0.80f, 0.82f, 0.86f, 1 };
 static const Color DARK        = { 0.10f, 0.10f, 0.12f, 1 };
-static const Color SHELL_RED   = { 0.62f, 0.12f, 0.08f, 1 };
-static const Color BRASS       = { 0.90f, 0.70f, 0.30f, 1 };
 static const Color CRATE       = { 0.34f, 0.36f, 0.30f, 1 };
 
 /* A frame at 'pos' whose z axis points along 'dir' (any length but zero). */
@@ -128,16 +126,6 @@ static void plasma_pickup(Depth3 *d, const Frame3 *f, float time)
     shape_box_in(d, f, vec3(0, y - 0.1f, -0.2f), vec3(0.025f, 0.06f, 0.035f), (Paint){ DARK, 0 });
 }
 
-static void shells_pickup(Depth3 *d, const Frame3 *f)
-{
-    shape_box_in(d, f, vec3(0, 0.08f, 0), vec3(0.17f, 0.08f, 0.11f), (Paint){ SHELL_RED, 0.15f });
-    for (int i = 0; i < 6; i++) {   /* the shells' brass ends showing through the open top */
-        const Vec3 at = vec3(-0.11f + 0.11f * (float)(i % 3), 0.17f, i < 3 ? -0.05f : 0.05f);
-        const Frame3 u = upright(f, at);
-        shape_prism_in(d, &u, vec3(0, 0, 0), 0.03f, 0.015f, 8, (Paint){ BRASS, 0.5f });
-    }
-}
-
 static void rockets_pickup(Depth3 *d, const Frame3 *f)
 {
     shape_box_in(d, f, vec3(0, 0.1f, 0), vec3(0.2f, 0.1f, 0.14f), (Paint){ CRATE, 0.08f });
@@ -165,9 +153,9 @@ bool pickup_arms_draw(Depth3 *d, const Frame3 *f, PickupType type, float time)
     switch (type) {
     case PICKUP_WEAPON_ROCKETS: launcher_pickup(d, f); return true;
     case PICKUP_WEAPON_PLASMA:  plasma_pickup(d, f, time); return true;
-    case PICKUP_SHELLS:         shells_pickup(d, f); return true;
     case PICKUP_ROCKETS:        rockets_pickup(d, f); return true;
     case PICKUP_CELLS:          cells_pickup(d, f, time); return true;
+    case PICKUP_SHELLS:          /* the engine's ammo box (game/actor_draw.c) */
     case PICKUP_HEALTH:
     case PICKUP_ARMOUR_GREEN:
     case PICKUP_ARMOUR_YELLOW:

@@ -129,19 +129,20 @@ static int ammo_node(const World *w)
 {
     int best = -1;
     float best_d = 0.0f;
-    for (int i = 0; i < PICKUP_MAX; i++) {
-        const Pickup *k = &w->pickups[i];
-        if (!k->active || k->respawn > 0.0f) continue;
-        const bool gives = k->type == PICKUP_WEAPON_ROCKETS || k->type == PICKUP_WEAPON_PLASMA ||
-                           (k->type == PICKUP_SHELLS && w->arms.owned[WEAPON_SHOTGUN]) ||
-                           (k->type == PICKUP_ROCKETS && w->arms.owned[WEAPON_ROCKETS]) ||
-                           (k->type == PICKUP_CELLS && w->arms.owned[WEAPON_PLASMA]);
+    const Pickups3 *ps = &w->pickups;
+    for (int i = 0; i < ps->count; i++) {
+        const Pickup3 *k = &ps->items[i];
+        if (!pickups3_present(ps, i)) continue;
+        const bool gives = k->kind == PICKUP_WEAPON_ROCKETS || k->kind == PICKUP_WEAPON_PLASMA ||
+                           (k->kind == PICKUP_SHELLS && w->arms.owned[WEAPON_SHOTGUN]) ||
+                           (k->kind == PICKUP_ROCKETS && w->arms.owned[WEAPON_ROCKETS]) ||
+                           (k->kind == PICKUP_CELLS && w->arms.owned[WEAPON_PLASMA]);
         const float d = vec3_length(vec3_sub(k->pos, w->player.pos));
         if (!gives || (best >= 0 && d >= best_d)) continue;
         best = i;
         best_d = d;
     }
-    return best < 0 ? -1 : nav3d_find(&w->nav, vec3_add(w->pickups[best].pos, vec3(0, 0.1f, 0)), 1.0f);
+    return best < 0 ? -1 : nav3d_find(&w->nav, vec3_add(ps->items[best].pos, vec3(0, 0.1f, 0)), 1.0f);
 }
 
 /* What the bot knows besides the walking map (game/bot_way.h): BRIDGES
@@ -154,10 +155,10 @@ static void way_extras(const World *w, BotWayExtras *out)
     const Nav3d *n = &w->nav;
     const float body = pmove_half(false).x;
     out->bridge_count = 0;
-    for (int k = 0; k < w->level.door_count && out->bridge_count < BOT_WAY_MAX_BRIDGES; k++) {
-        const LevelDoor *d = &w->level.doors[k];
-        if (d->key == KEY_NONE || !doors_may_pass(w, d)) continue;
-        const Vec3 lo = d->slab.mins, hi = d->slab.maxs;
+    for (int k = 0; k < w->level.doors.count && out->bridge_count < BOT_WAY_MAX_BRIDGES; k++) {
+        const Door3 *d = &w->level.doors.doors[k];
+        if (d->key == KEY_NONE || !doors_may_pass(w, k)) continue;
+        const Vec3 lo = d->mover.shape.mins, hi = d->mover.shape.maxs;
         const Vec3 mid = vec3((lo.x + hi.x) * 0.5f, lo.y + 0.1f, (lo.z + hi.z) * 0.5f);
         /* Across its thin side (the way through it), clear of the cut links by a column. */
         const bool thin_x = hi.x - lo.x < hi.z - lo.z;
@@ -172,8 +173,9 @@ static void way_extras(const World *w, BotWayExtras *out)
     }
     out->barrel_count = 0;
     out->barrel_reach = tune.barrel_half_width + body + BARREL_CLEAR;
-    for (int i = 0; i < BARREL_MAX && out->barrel_count < BOT_WAY_MAX_BARRELS; i++) {
-        if (w->hazards.barrels[i].active) out->barrels[out->barrel_count++] = w->hazards.barrels[i].pos;
+    const Hazards3 *h = &w->hazards.barrels;
+    for (int i = 0; i < h->count && out->barrel_count < BOT_WAY_MAX_BARRELS; i++) {
+        if (h->barrels[i].active) out->barrels[out->barrel_count++] = h->barrels[i].pos;
     }
 }
 

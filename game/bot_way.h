@@ -37,7 +37,7 @@
 #include <stdbool.h>
 #include "game/nav_world.h"
 
-enum { BOT_WAY_MAX_BRIDGES = LEVEL_MAX_DOORS, BOT_WAY_MAX_BARRELS = 32 };
+enum { BOT_WAY_MAX_BRIDGES = 16, BOT_WAY_MAX_BARRELS = 32 };   /* more locked doors and barrels than a level has */
 
 typedef struct BotWayExtras {
     /* Two-way links across doors the bot may open: from node bridge_a[k] to

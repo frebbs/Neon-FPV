@@ -18,6 +18,7 @@
 #include <stdbool.h>
 #include "physics/brush3d.h"
 #include "physics/brushgrid3d.h"
+#include "systems/doors3d.h"   /* the doors */
 #include "render/renderer.h"   /* Color */
 
 typedef enum Material {
@@ -183,7 +184,8 @@ _Static_assert((int)LEVEL_MAX_BRUSHES <= (int)BRUSHGRID3_MAX_BRUSHES, "the brush
  * whole level); it is a box of its own that the traces test where it is
  * NOW: level_trace, level_point_solid and level_box_fits see a closed
  * door as a wall and an open one as gone. A door with a KEY opens only for
- * the player holding the keycard of that colour. */
+ * the player holding the keycard of that colour. The key colours are the
+ * engine's key numbers (systems/doors3d.h: 0 a plain door, then 1, 2, 3). */
 typedef enum KeyColor {
     KEY_NONE,      /* a plain door: it opens for anyone near (the monsters too) */
     KEY_RED,
@@ -192,19 +194,13 @@ typedef enum KeyColor {
     KEY_COUNT
 } KeyColor;
 
-/* A door is a MOVER (the engine's physics/mover3d.h): its slab stays where
- * it stands closed, and the traces shift their move back by how far it has
- * slid. A trace that touched door k says LEVEL_DOOR_HIT + k in Trace3.hit
- * (the brushes' numbers are all below it): level_hit_material tells either. */
-enum { LEVEL_MAX_DOORS = 16, LEVEL_DOOR_HIT = LEVEL_MAX_BRUSHES };
-
-typedef struct LevelDoor {
-    Brush3 slab;        /* its solid box where it stands closed */
-    Vec3   slide;       /* the way it moves to open, its length the distance (metres) */
-    int    key;         /* a KeyColor: KEY_NONE for a plain door */
-    float  open;        /* 0 closed .. 1 open: moved by the rules (game/door.c), read by the traces */
-    float  prev_open;   /* last tick's, so the drawing can blend between ticks */
-} LevelDoor;
+/* The doors are the engine's (systems/doors3d.h): each a MOVER
+ * (physics/mover3d.h) whose slab stays where it stands closed while the
+ * traces shift their move back by how far it has slid. A trace that touched
+ * door k says LEVEL_DOOR_HIT + k in Trace3.hit (the brushes' numbers are all
+ * below it): level_hit_material tells either. */
+enum { LEVEL_DOOR_HIT = LEVEL_MAX_BRUSHES };
+_Static_assert((int)KEY_COUNT <= (int)DOORS3_KEYS, "every key colour must be one of the engine's key numbers");
 
 typedef struct Level {
     Brush3     brushes[LEVEL_MAX_BRUSHES];
@@ -222,8 +218,7 @@ typedef struct Level {
     int        route_count;
     LevelLook  look;
     LevelGrid  grid;           /* level_index: which brushes are where */
-    LevelDoor  doors[LEVEL_MAX_DOORS];   /* game/door.h: level_door places them */
-    int        door_count;
+    Doors3     doors;          /* the doors (systems/doors3d.h): level_door places them, game/door.c runs them */
 } Level;
 
 /* ---- Building --------------------------------------------------------------- */
@@ -285,9 +280,6 @@ void level_trace(const Level *l, Vec3 start, Vec3 end, Vec3 half, Trace3 *t);
 
 /* True if the box (centre, half size) is clear of every brush. */
 bool level_box_fits(const Level *l, Vec3 centre, Vec3 half);
-
-/* Where door 'd''s slab is moved to now: its slide times how open it is. */
-Vec3 level_door_offset(const LevelDoor *d);
 
 /* The material of what a trace touched (t.hit: a brush's number or
  * LEVEL_DOOR_HIT + a door's); -1 for nothing. */

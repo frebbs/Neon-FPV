@@ -5,7 +5,6 @@
 
 #include <SDL3/SDL.h>
 #include "render3d/depth3d.h"   /* the pattern numbers */
-#include "physics/mover3d.h"       /* the doors are movers */
 
 /* The look of each material: design, so it stays in code. Colours are
  * albedo (0..1, the share of light a surface sends back); 'emissive' is its
@@ -59,6 +58,7 @@ const MaterialDetail *material_detail(int m)
 void level_clear(Level *l)
 {
     SDL_memset(l, 0, sizeof *l);
+    doors3_init(&l->doors, NULL);   /* no doors yet (their numbers are set from the tuning each tick: game/door.c) */
 }
 
 static Brush3 *new_brush(Level *l)
@@ -166,22 +166,10 @@ bool level_gather(const Level *l, Vec3 lo, Vec3 hi, Uint64 *set)
     return brushgrid3_gather(&l->grid, l->brush_count, lo, hi, set);
 }
 
-Vec3 level_door_offset(const LevelDoor *d)
-{
-    return mover3_slide_offset(d->slide, d->open);
-}
-
 int level_hit_material(const Level *l, int hit)
 {
-    if (hit >= LEVEL_DOOR_HIT && hit < LEVEL_DOOR_HIT + l->door_count) return l->doors[hit - LEVEL_DOOR_HIT].slab.material;
+    if (hit >= LEVEL_DOOR_HIT && hit < LEVEL_DOOR_HIT + l->doors.count) return l->doors.doors[hit - LEVEL_DOOR_HIT].material;
     return (hit >= 0 && hit < l->brush_count && hit < LEVEL_MAX_BRUSHES) ? l->brushes[hit].material : -1;
-}
-
-/* A door fully open is out of the way (its slab tucked into the wall or
- * the floor beside the doorway), so the traces skip it. */
-static bool door_in_way(const LevelDoor *d)
-{
-    return d->open < 1.0f;
 }
 
 bool level_point_solid(const Level *l, Vec3 p, float margin)
@@ -191,28 +179,15 @@ bool level_point_solid(const Level *l, Vec3 p, float margin)
     for (int i = brushset3_next(&s, 0); i >= 0; i = brushset3_next(&s, i + 1)) {
         if (brush3_contains(&l->brushes[i], p, margin)) return true;
     }
-    for (int k = 0; k < l->door_count; k++) {
-        const LevelDoor *d = &l->doors[k];
-        if (door_in_way(d) && mover3_contains(&d->slab, level_door_offset(d), p, margin)) return true;
-    }
-    return false;
-}
-
-/* The doors, after the brushes: movers (physics/mover3d.h), each tested
- * where it has slid to now, door k numbered LEVEL_DOOR_HIT + k. */
-static void trace_doors(const Level *l, Vec3 start, Vec3 end, Vec3 half, Trace3 *t)
-{
-    for (int k = 0; k < l->door_count && !t->all_solid; k++) {
-        const LevelDoor *d = &l->doors[k];
-        if (door_in_way(d)) mover3_clip(t, &d->slab, level_door_offset(d), LEVEL_DOOR_HIT + k, start, end, half);
-    }
+    /* A door fully open is out of the way (its slab tucked into the wall or the floor): the doors skip it. */
+    return doors3_point_solid(&l->doors, p, margin);
 }
 
 void level_trace(const Level *l, Vec3 start, Vec3 end, Vec3 half, Trace3 *t)
 {
     brush3_trace_begin(t);
     brushgrid3_trace(&l->grid, l->brushes, l->brush_count, start, end, half, t);   /* the brushes near the move */
-    trace_doors(l, start, end, half, t);
+    doors3_trace(&l->doors, t, LEVEL_DOOR_HIT, start, end, half);   /* the doors after the brushes, each where it has slid to */
     brush3_trace_finish(t, start, end);
 }
 

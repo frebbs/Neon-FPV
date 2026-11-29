@@ -9,6 +9,7 @@
 #include "game/flora.h"
 
 #include <SDL3/SDL.h>
+#include "render3d/props3d.h"   /* props3_hash01 */
 
 /* What share of a scatter's tries become trees and rocks (the rest plants).
  * Art direction: the look of a stand of jungle, so it stays in code. */
@@ -17,16 +18,7 @@ static const float SCATTER_ROCKS = 0.12f;
 
 float flora_hash01(Uint32 seed, Uint32 k)
 {
-    /* Mixes the two numbers so that a small change to either changes every
-     * bit of the result (multiplying by large odd numbers and folding the
-     * high bits down), then keeps 16 bits as a fraction. */
-    Uint32 x = seed * 2654435761u ^ (k + 0x9E3779B9u) * 2246822519u;
-    x ^= x >> 15;
-    x *= 2246822519u;
-    x ^= x >> 13;
-    x *= 3266489917u;
-    x ^= x >> 16;
-    return (float)(x & 0xffffu) / 65535.0f;
+    return props3_hash01(seed, k);   /* the engine's (render3d/props3d.h): the same hash, so the shapes agree */
 }
 
 TreeSpecies flora_tree_species(Uint32 seed)

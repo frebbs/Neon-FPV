@@ -2,17 +2,18 @@
  * game/door_draw.c: the doors and keycards in the 3D pass, and on the HUD
  * (see door_draw.h)
  *
- * A DOOR is its slab (the material's colour, lit as a solid, with a faint
- * light of its own, tune.door_body_glow, so it never reads as a black hole
- * in a dark room) with light strips on both faces: one band across it and
- * one up each side, in its key's colour (teal for a plain door), and a
- * small glowing plate in the middle of a locked one. Round each face's edge
- * runs a thin TRIM glowing softly in the same colour (tune.door_trim_glow),
- * and dark seams split the face into panels, so its shape reads even where
- * no lamp reaches it. A locked door the player cannot open pulses; once
- * the key is held, it glows steady. A KEYCARD is a flat glowing card in its
- * colour with a dark stripe and a chip, hovering and turning over its spot.
- * Sizes and colours are art direction; the speeds are tuned.
+ * A DOOR is the engine's slab (render3d/props3d.h's props3_door): the
+ * material's colour lifted towards steel (tune.door_body_lift), lit as a
+ * solid, with a faint light of its own (tune.door_body_glow), so it never
+ * reads as a black hole in a dark room, and light strips on both faces: a
+ * band across and one up each side, in its key's colour (teal for a plain
+ * door), a small glowing plate in the middle of a locked one, a thin TRIM
+ * round each face glowing softly in the same colour (tune.door_trim_glow)
+ * and dark seams splitting the face into panels. A locked door the player
+ * cannot open pulses; once the key is held, it glows steady. A KEYCARD is
+ * the engine's too (props3_keycard): a flat glowing card in its colour with
+ * a dark stripe and a chip, hovering and turning over its spot. The colours
+ * are art direction (here); the speeds are tuned.
  * ============================================================================= */
 #include "game/door_draw.h"
 
@@ -21,6 +22,7 @@
 #include "core/config.h"   /* GAME_TICK_DT, GAME_WIDTH, GAME_HEIGHT */
 #include "core/tuning.h"
 #include "game/door.h"
+#include "render3d/props3d.h"   /* the door slab and the keycard */
 #include "render3d/shape3d.h"
 #include "render/font.h"
 
@@ -40,78 +42,38 @@ Color door_key_color(int key)
     return KEY_COLORS[SDL_clamp(key, 0, KEY_COUNT - 1)];
 }
 
-/* A frame at the middle of the slab's bottom: x across the doorway, y up,
- * z through the slab (its thin side); 'h' its half sizes in that frame. */
-static Frame3 door_frame(const LevelDoor *d, Vec3 offset, Vec3 *h)
+/* A door: the engine's slab (render3d/props3d.h's props3_door: light strips
+ * in its key's colour on both faces, a glowing trim, dark seams, a plate on
+ * a locked one), in this game's colours: its body is the material lifted
+ * towards a light steel grey (tune.door_body_lift) with a faint light of its
+ * own (tune.door_body_glow), its trim glowing at tune.door_trim_glow. */
+static void draw_door(Depth3 *d, const World *w, int k, float alpha, float time)
 {
-    const Vec3 lo = vec3_add(d->slab.mins, offset), hi = vec3_add(d->slab.maxs, offset);
-    const Vec3 size = vec3_sub(hi, lo);
-    const Vec3 base = vec3((lo.x + hi.x) * 0.5f, lo.y, (lo.z + hi.z) * 0.5f);
-    const bool thin_x = size.x < size.z;   /* the slab faces east and west */
-    *h = thin_x ? vec3(size.z * 0.5f, size.y * 0.5f, size.x * 0.5f) : vec3(size.x * 0.5f, size.y * 0.5f, size.z * 0.5f);
-    return thin_x ? frame3_axes(base, vec3(0, 0, 1), vec3(0, 1, 0), vec3(1, 0, 0))
-                  : frame3_axes(base, vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, 1));
-}
-
-/* One face's trim and panel seams ('z' the face's offset in the frame, 'h'
- * the slab's half sizes, 'inner' how far either side of the middle the
- * seams reach: inside the side strips): a thin glowing frame just inside
- * the edge, and dark seams, one up the middle below the band and one across
- * near the top, so the face reads as panels. */
-static void draw_panels(Depth3 *d, const Frame3 *f, Vec3 h, float inner, float z, Paint trim)
-{
-    const float w = 0.016f, in = 0.04f, t = 0.012f;   /* the trim's half width, its inset from the edge, its half depth */
-    shape_box_in(d, f, vec3(0, h.y * 2.0f - in, z), vec3(h.x - in, w, t), trim);       /* along the top */
-    shape_box_in(d, f, vec3(0, in, z), vec3(h.x - in, w, t), trim);                    /* along the foot */
-    shape_box_in(d, f, vec3(-h.x + in, h.y, z), vec3(w, h.y - in, t), trim);           /* up each side */
-    shape_box_in(d, f, vec3(h.x - in, h.y, z), vec3(w, h.y - in, t), trim);
-    const Paint seam = { STRIPE, 0.0f };
-    shape_box_in(d, f, vec3(0, h.y * 0.55f, z), vec3(0.012f, h.y * 0.55f - in * 2.0f, t), seam);   /* up the middle */
-    shape_box_in(d, f, vec3(0, h.y * 1.7f, z), vec3(SDL_max(inner, 0.05f), 0.012f, t), seam);   /* across, near the top */
-}
-
-static void draw_door(Depth3 *d, const World *w, const LevelDoor *door, float alpha, float time)
-{
-    const float open = SDL_clamp(door_open_between(door, alpha), 0.0f, 1.0f);
+    const Doors3 *ds = &w->level.doors;
+    const Door3 *door = &ds->doors[k];
+    const float open = doors3_open_between(ds, k, alpha);
     Vec3 h;
-    const Frame3 f = door_frame(door, vec3_scale(door->slide, open), &h);
-    const MaterialDef *m = material_def(door->slab.material);
-    shape_box_in(d, &f, vec3(0, h.y, 0), h, (Paint){ color_mix(m->albedo, STEEL, tune.door_body_lift), tune.door_body_glow });
+    const Frame3 f = props3_door_frame(door->mover.shape.mins, door->mover.shape.maxs, mover3_slide_offset(door->slide, open), &h);
     const bool locked = door->key != KEY_NONE;
-    const bool may = doors_may_pass(w, door);
-    const float pulse = 0.5f + 0.5f * SDL_sinf(time * 4.0f);
-    const float glow = !locked ? 1.4f : may ? 1.8f : 0.7f + 1.3f * pulse;
-    const Paint strip = { door_key_color(door->key), glow };
-    const float edge = SDL_min(0.12f, h.x * 0.1f), t = 0.03f;   /* a strip's half width, and how far it stands off the face */
-    for (int side = -1; side <= 1; side += 2) {
-        const float z = (float)side * (h.z + t * 0.5f);
-        shape_box_in(d, &f, vec3(0, h.y * 1.1f, z), vec3(h.x - edge, 0.05f, t * 0.5f), strip);            /* the band across */
-        shape_box_in(d, &f, vec3(-h.x + edge * 2.0f, h.y, z), vec3(0.04f, h.y - edge, t * 0.5f), strip);   /* up each side */
-        shape_box_in(d, &f, vec3(h.x - edge * 2.0f, h.y, z), vec3(0.04f, h.y - edge, t * 0.5f), strip);
-        shape_box_in(d, &f, vec3(0, h.y * 0.55f, z), vec3(h.x - edge * 3.0f, 0.015f, t * 0.4f), (Paint){ STRIPE, 0.0f });
-        draw_panels(d, &f, h, h.x - edge * 2.5f, z, (Paint){ strip.color, tune.door_trim_glow * (glow / 1.4f) });
-        if (locked) shape_box_in(d, &f, vec3(0, h.y * 1.1f, z * 1.02f), vec3(0.16f, 0.16f, t * 0.6f), (Paint){ strip.color, glow * 1.4f });
-    }
-}
-
-static void draw_keycard(Depth3 *d, const LevelThing *t, KeyColor key, float time)
-{
-    const float bob = 0.08f * SDL_sinf(time * 2.0f + t->pos.x);
-    const Frame3 base = frame3_yaw(vec3_add(t->pos, vec3(0, 0.8f + bob, 0)), time * tune.keycard_spin_rate);
-    const Frame3 f = frame3_turn(base, 0.0f, 0.0f, 0.25f);   /* tilted a little, so it catches the light */
-    const Color c = door_key_color((int)key);
-    shape_box_in(d, &f, vec3(0, 0, 0), vec3(0.26f, 0.17f, 0.016f), (Paint){ c, 1.6f });
-    shape_box_in(d, &f, vec3(0, 0.1f, 0), vec3(0.261f, 0.03f, 0.018f), (Paint){ STRIPE, 0.0f });
-    shape_box_in(d, &f, vec3(-0.14f, -0.045f, 0), vec3(0.045f, 0.036f, 0.02f), (Paint){ CHIP, 0.6f });
+    Props3Door look = props3_door_default(door_key_color(door->key), locked);
+    look.body = (Paint){ color_mix(material_def(door->material)->albedo, STEEL, tune.door_body_lift), tune.door_body_glow };
+    look.strip_glow = props3_door_strip_glow(locked, doors_may_pass(w, k), time);   /* a locked door it cannot open pulses */
+    look.trim_glow = tune.door_trim_glow;
+    look.seam = STRIPE;
+    props3_door(d, &f, h, &look);
 }
 
 void doors_draw(Depth3 *d, const World *w, float alpha)
 {
     const float time = w->time + alpha * GAME_TICK_DT;
-    for (int k = 0; k < w->level.door_count && k < LEVEL_MAX_DOORS; k++) draw_door(d, w, &w->level.doors[k], alpha, time);
+    for (int k = 0; k < w->level.doors.count; k++) draw_door(d, w, k, alpha, time);
+    Props3Keycard card = props3_keycard_default();   /* hovering 0.8 m up, bobbing, tilted; this game's spin */
+    card.spin_rate = tune.keycard_spin_rate;
+    card.stripe = (Paint){ STRIPE, 0.0f };
+    card.chip = (Paint){ CHIP, 0.6f };
     for (int i = 0; i < w->level.thing_count && i < LEVEL_MAX_THINGS; i++) {
         const KeyColor key = door_key_of_thing(w->level.things[i].type);
-        if (key != KEY_NONE && !w->doors.taken[i]) draw_keycard(d, &w->level.things[i], key, time);
+        if (key != KEY_NONE && !w->doors.taken[i]) props3_keycard(d, w->level.things[i].pos, door_key_color((int)key), time, &card);
     }
 }
 
@@ -130,11 +92,12 @@ void doors_add_lights(Depth3Scene *scene, const World *w)
         add_light(scene, vec3_add(t->pos, vec3(0, 0.8f, 0)), tune.keycard_light_radius,
                   color_scale(door_key_color((int)key), tune.keycard_light_strength));
     }
-    for (int k = 0; k < w->level.door_count && k < LEVEL_MAX_DOORS; k++) {
-        const LevelDoor *d = &w->level.doors[k];
+    const Doors3 *ds = &w->level.doors;
+    for (int k = 0; k < ds->count; k++) {
+        const Door3 *d = &ds->doors[k];
         if (d->key == KEY_NONE || d->open >= 1.0f) continue;
         Vec3 h;
-        const Frame3 f = door_frame(d, level_door_offset(d), &h);
+        const Frame3 f = props3_door_frame(d->mover.shape.mins, d->mover.shape.maxs, doors3_offset(ds, k), &h);
         /* In front of the face the player is on (a light inside the slab would light neither). */
         const Vec3 mid = frame3_point(&f, vec3(0, h.y, 0));
         const float side = vec3_dot(vec3_sub(w->player.pos, mid), f.z) >= 0.0f ? 1.0f : -1.0f;

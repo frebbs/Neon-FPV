@@ -19,5 +19,6 @@
  * 'lights' is three colours for the motes, or NULL for the backdrop's own. */
 void backdrop_draw(Renderer *r, const Art *art, Uint64 tick, float alpha, float strength, const Color *lights);
 
-/* The title screens' own backdrop under the lights (a game may draw a painting or a loop here; this game draws nothing). */
+/* The title screens' own backdrop under the lights: the hangar, drawn live by a
+ * camera gliding down it ('tick' and 'alpha' as above). */
 void backdrop_draw_title(Renderer *r, const Art *art, Uint64 tick, float alpha);

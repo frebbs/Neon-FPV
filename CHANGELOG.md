@@ -2,9 +2,23 @@
 
 What each version of Neon FPV (a working name) changes, for a player and for a developer. The versions are the game's
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
-Nothing has been released yet.
+Releases so far are alphas.
 
-## Unreleased
+## 0.1.0 (2026-11-29, alpha): the first Linux release
+**For a player:** the stage 1 hangar as a ready-made Linux build (`neon-fpv-0.1.0-linux-x86_64.tar.gz`): fly through it
+with the mouse and W A S D. No shooting, enemies or walking yet.
+
+The title screens show the hangar itself, drawn live behind the menus by a camera gliding down the hall towards the
+window, with steel-blue dust and lava embers in the air. (The logo and menus keep the engine's magenta and cyan for now:
+ENGINE_CANDIDATES.md.)
+
+**For a developer:** `game/scene3d.c` owns the one 3D pass and the scene's light (the game and the title backdrop
+share it); `game/backdrop.c` draws the title's hangar (new tuning: `title_cam_period`, `title_cam_sway`,
+`title_scene_dim`). The README has its first clips and stills (`docs/media/shots.cfg`: the bot's tour of the
+hangar, the title and controls screens); `build-*/` folders are ignored by git. Published by the release workflow for
+the tag `v0.1.0-alpha`.
+
+## Earlier versions (not released)
 
 ### 0.0.2 (2026-11-29): stage 1, the depth renderer
 **For a player:** the template is gone. A first-person view flies through a test level, a hangar on a space station

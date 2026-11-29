@@ -26,7 +26,7 @@ set(NEON_GAME_NEEDS_KIT 0.26)   # NEON_GAME_SHADERS, GAME_GPU_SHUTDOWN; GAME_FRA
 
 # The game's own files in its release folder (the engine's
 # tools/release/package.sh), each at its path in this repository.
-set(NEON_GAME_RELEASE_FILES LICENSE)
+set(NEON_GAME_RELEASE_FILES LICENSE assets/SOURCES.md assets/licenses)
 
 # The game's own code, relative to this folder. New .c files go in this list.
 set(NEON_GAME_SOURCES
@@ -88,7 +88,12 @@ set(NEON_GAME_SOURCES
         game/depth3d/depth3d.c
         game/depth3d/depth3d_shadow.c
         game/brush3d/brush3d.c
+        game/depth3d/depth3d_detail.c
 )
+
+# The game's own asset folders besides the engine's (sprites, backgrounds,
+# music, sfx), copied beside the program: the surface detail pictures.
+set(NEON_GAME_ASSET_FOLDERS textures)
 
 # A Debug build optimises the game's few heavy METHOD files (the brushes'
 # traces, the level's grid, the walking map, the 3D pass and its shapes):
@@ -107,6 +112,7 @@ if(NEON_FPV_FAST_DEBUG)
             ${NEON_GAME_DIR}/game/depth3d/depth3d.c
             ${NEON_GAME_DIR}/game/shape3d.c
             ${NEON_GAME_DIR}/game/flora_draw.c
+            ${NEON_GAME_DIR}/game/depth3d/depth3d_detail.c
             PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
 endif()
 

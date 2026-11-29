@@ -60,6 +60,7 @@ typedef struct Pose {
     float time;
     int   sides;     /* faces round a segment: fewer far away */
     bool  near;      /* full detail */
+    int   detail;    /* the detail picture (level.h's SurfaceDetail) its rock-patterned faces wear */
 } Pose;
 
 /* A corner of the shape at rest, moved by the wind: sideways by the square
@@ -95,6 +96,9 @@ static void face(const Pose *p, const Vec3 *rest, int n, const Vec3 *inside, Pai
     nrm = vec3_scale(nrm, 1.0f / len);
     const bool flip = inside != NULL ? vec3_dot(nrm, vec3_sub(mid, bend(p, *inside))) < 0.0f : nrm.y < 0.0f;
     if (flip) nrm = vec3_scale(nrm, -1.0f);
+    /* Bark, caps and stones (the rock pattern) wear the prop's detail picture, a little
+     * stronger than walls (small faces show it less); leaves and glowing parts stay clean. */
+    depth3_set_detail(p->d, pattern == DEPTH3_PATTERN_ROCK ? p->detail : SURFACE_NONE, 1.5f);
     depth3_polygon(p->d, v, n, nrm, paint.color, paint.glow, pattern);
 }
 
@@ -374,7 +378,7 @@ static void draw_prop(Depth3 *d, const LevelProp *pr, float dist, float time)
 {
     const bool near = dist < tune.flora_detail_distance;
     const float phase = flora_hash01(pr->seed, 9) * 6.2832f + pr->pos.x * 0.07f + pr->pos.z * 0.05f;
-    Pose p = { d, pr->pos, pr->size, vec3(0, 0, 0), 0.0f, phase, time, near ? 6 : 4, near };
+    Pose p = { d, pr->pos, pr->size, vec3(0, 0, 0), 0.0f, phase, time, near ? 6 : 4, near, SURFACE_ORGANIC };
     if (pr->kind == PROP_TREE) {
         p.wind = wind_at(time, phase, pr->size, 0.035f);
         p.flutter = tune.flora_flutter * 0.03f;
@@ -391,6 +395,7 @@ static void draw_prop(Depth3 *d, const LevelProp *pr, float dist, float time)
         else if (sp == PLANT_FERN) fern(&p, pr->seed);
         else grass(&p, pr->seed);
     } else {
+        p.detail = SURFACE_ROCK;
         rock_stones(&p, pr->seed);   /* a stone never sways: p.wind stays zero */
     }
 }
@@ -408,4 +413,5 @@ void flora_draw(Depth3 *d, const Level *l, Vec3 eye, float yaw, float pitch, flo
         if (pr->kind != PROP_TREE && dist > tune.flora_plant_distance) continue;
         draw_prop(d, pr, dist, time);
     }
+    depth3_set_detail(d, SURFACE_NONE, 0.0f);   /* what is drawn next has no detail unless it asks */
 }

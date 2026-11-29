@@ -57,11 +57,14 @@ static void draw_faces(Depth3 *d, const Level *l)
         const Brush3 *b = &l->brushes[i];
         const MaterialDef *m = material_def(b->material);
         if (m->invisible) continue;
+        const MaterialDetail *k = material_detail(b->material);
+        depth3_set_detail(d, (int)k->detail, k->strength);
         for (int p = 0; p < b->plane_count; p++) {
             const int n = brush3_face(b, p, face);
             if (n >= 3) depth3_polygon(d, face, n, b->planes[p].normal, m->albedo, m->emissive, (Depth3Pattern)m->pattern);
         }
     }
+    depth3_set_detail(d, 0, 0.0f);   /* what is drawn after the level has none unless it asks */
 }
 
 void level_draw(Depth3 *d, const Level *l)

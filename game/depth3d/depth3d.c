@@ -6,6 +6,7 @@
  * ============================================================================= */
 #include "game/depth3d/depth3d.h"
 #include "game/depth3d/depth3d_shadow.h"   /* the sun's shadow pass */
+#include "game/depth3d/depth3d_detail.h"   /* the surface detail pictures */
 
 #include <stddef.h>          /* offsetof */
 
@@ -27,6 +28,8 @@ typedef struct FragmentUniforms {
     float sky[4];
     float shadow[4];   /* x: one texel of the shadow map (uv), y: the shadow's strength (0: none) */
     float air[4];      /* x: cloud speed, y: cloud cover, z: the fog's falloff with height, w: sun scatter */
+    float detail[4];   /* x: all details' strength, y: their relief (bump) */
+    float detail_scale[DEPTH3_MAX_DETAILS / 4][4];   /* repeats per metre of detail 1, 2...; -1: no picture (skip) */
     float light_pos[DEPTH3_MAX_LIGHTS][4];
     float light_color[DEPTH3_MAX_LIGHTS][4];
 } FragmentUniforms;
@@ -93,6 +96,15 @@ bool depth3_project(const Depth3Scene *scene, Vec3 p, Vec2 *screen, float *depth
     return true;
 }
 
+float depth3_material_code(Depth3Pattern pattern, int detail, float strength)
+{
+    detail = SDL_clamp(detail, 0, DEPTH3_MAX_DETAILS);
+    if (detail == 0) return (float)pattern;   /* no detail: the pattern alone, as before details */
+    const float step = SDL_clamp(strength, 0.0f, DEPTH3_STRENGTH_MAX) / DEPTH3_STRENGTH_MAX * (float)DEPTH3_STRENGTH_STEPS;
+    const int steps = (int)(step + 0.5f);   /* to the nearest step */
+    return (float)((int)pattern + DEPTH3_CODE_DETAIL * detail + DEPTH3_CODE_STRENGTH * steps);
+}
+
 /* ---- Vertices --------------------------------------------------------------- */
 
 void depth3_begin_collect(Depth3 *d, Depth3Vertex *buffer, Uint32 capacity)
@@ -132,7 +144,8 @@ void depth3_polygon(Depth3 *d, const Vec3 *points, int count, Vec3 normal, Color
     Depth3Vertex v = {
         .nx = normal.x, .ny = normal.y, .nz = normal.z,
         .r = albedo.r, .g = albedo.g, .b = albedo.b,
-        .emissive = emissive, .pattern = (float)pattern, .see_through = d->see_through,
+        .emissive = emissive, .pattern = depth3_material_code(pattern, d->detail, d->detail_strength),
+        .see_through = d->see_through,
     };
     Depth3Vertex a = v, b = v, c = v;
     a.x = points[0].x; a.y = points[0].y; a.z = points[0].z;
@@ -162,7 +175,8 @@ static SDL_GPUTextureFormat pick_depth_format(SDL_GPUDevice *gpu)
 static SDL_GPUGraphicsPipeline *make_pipeline(Depth3 *d)
 {
     SDL_GPUShader *vs = shader_load(d->gpu, "depth3d.vert.spv", SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
-    SDL_GPUShader *fs = shader_load(d->gpu, "depth3d.frag.spv", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);   /* 1 sampler: the shadow map */
+    /* 2 samplers: the shadow map, the detail pictures */
+    SDL_GPUShader *fs = shader_load(d->gpu, "depth3d.frag.spv", SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 1);
     SDL_GPUGraphicsPipeline *pipeline = NULL;
     if (vs != NULL && fs != NULL) {
         const SDL_GPUVertexBufferDescription buffer = {
@@ -232,7 +246,8 @@ bool depth3_init(Depth3 *d, SDL_GPUDevice *gpu)
     const SDL_GPUTransferBufferCreateInfo tb = { .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, .size = bytes };
     d->vertex_buffer = SDL_CreateGPUBuffer(gpu, &vb);
     d->transfer = SDL_CreateGPUTransferBuffer(gpu, &tb);
-    if (d->pipeline == NULL || d->vertex_buffer == NULL || d->transfer == NULL) {
+    const bool detail_ok = depth3_detail_init(d);   /* flat until depth3_load_details */
+    if (d->pipeline == NULL || d->vertex_buffer == NULL || d->transfer == NULL || !detail_ok) {
         SDL_Log("depth3: set-up failed: %s", SDL_GetError());
         depth3_shutdown(d);
         return false;
@@ -258,6 +273,7 @@ void depth3_shutdown(Depth3 *d)
     }
     release_targets(d);
     depth3_shadow_release(d);
+    depth3_detail_release(d);
     if (d->pipeline != NULL) SDL_ReleaseGPUGraphicsPipeline(d->gpu, d->pipeline);
     if (d->vertex_buffer != NULL) SDL_ReleaseGPUBuffer(d->gpu, d->vertex_buffer);
     if (d->transfer != NULL) SDL_ReleaseGPUTransferBuffer(d->gpu, d->transfer);
@@ -303,6 +319,8 @@ bool depth3_begin(Depth3 *d, Renderer *r)
     d->dropped = 0;
     d->cast_end = UINT32_MAX;   /* everything casts until depth3_end_casters */
     d->see_through = 0.0f;      /* solid until depth3_set_see_through */
+    d->detail = 0;              /* no detail until depth3_set_detail */
+    d->detail_strength = 0.0f;
     d->in_frame = false;
     if (d->collecting) {
         d->in_frame = d->vertices != NULL;
@@ -331,7 +349,7 @@ static void set4(float out[4], float a, float b, float c, float e)
     out[0] = a; out[1] = b; out[2] = c; out[3] = e;
 }
 
-static void fill_uniforms(const Depth3Scene *s, FragmentUniforms *u)
+static void fill_uniforms(const Depth3 *d, const Depth3Scene *s, FragmentUniforms *u)
 {
     SDL_memset(u, 0, sizeof *u);
     const Vec3 sun = vec3_normalise(s->sun_dir, vec3(0.0f, 1.0f, 0.0f));
@@ -351,6 +369,12 @@ static void fill_uniforms(const Depth3Scene *s, FragmentUniforms *u)
          shadows ? SDL_clamp(s->shadow_strength, 0.0f, 1.0f) : 0.0f, 0.0f, 0.0f);
     set4(u->air, s->cloud_speed, SDL_clamp(s->cloud_cover, 0.0f, 1.0f), SDL_max(s->fog_falloff, 0.0f),
          SDL_max(s->sun_scatter, 0.0f));
+    set4(u->detail, SDL_max(s->detail_strength, 0.0f), SDL_max(s->detail_bump, 0.0f), 0.0f, 0.0f);
+    for (int i = 0; i < DEPTH3_MAX_DETAILS; i++) {
+        const bool on = i < d->detail_count && (d->detail_loaded & (1u << i)) != 0;
+        const float tile = s->detail_tile[i] > 0.0f ? s->detail_tile[i] : 2.0f;
+        u->detail_scale[i / 4][i % 4] = on ? 1.0f / tile : -1.0f;
+    }
     for (int i = 0; i < lights; i++) {
         const Depth3Light *l = &s->lights[i];
         set4(u->light_pos[i], l->pos.x, l->pos.y, l->pos.z, SDL_max(l->radius, 0.001f));
@@ -361,6 +385,12 @@ static void fill_uniforms(const Depth3Scene *s, FragmentUniforms *u)
 void depth3_set_see_through(Depth3 *d, float see_through)
 {
     d->see_through = SDL_clamp(see_through, 0.0f, 1.0f);
+}
+
+void depth3_set_detail(Depth3 *d, int detail, float strength)
+{
+    d->detail = SDL_clamp(detail, 0, DEPTH3_MAX_DETAILS);
+    d->detail_strength = SDL_clamp(strength, 0.0f, DEPTH3_STRENGTH_MAX);
 }
 
 void depth3_end_casters(Depth3 *d)
@@ -419,12 +449,15 @@ void depth3_end(Depth3 *d, Renderer *r, const Depth3Scene *scene)
     if (d->count > 0 && shadow_ok) {
         depth3_view_projection(scene, (float)d->width / (float)d->height, vu.view_projection);
         FragmentUniforms uniforms;
-        fill_uniforms(scene, &uniforms);
+        fill_uniforms(d, scene, &uniforms);
         SDL_BindGPUGraphicsPipeline(pass, d->pipeline);
         const SDL_GPUBufferBinding binding = { .buffer = d->vertex_buffer, .offset = 0 };
         SDL_BindGPUVertexBuffers(pass, 0, &binding, 1);
-        const SDL_GPUTextureSamplerBinding shadow = { .texture = d->shadow_map, .sampler = d->shadow_sampler };
-        SDL_BindGPUFragmentSamplers(pass, 0, &shadow, 1);
+        const SDL_GPUTextureSamplerBinding samplers[2] = {
+            { .texture = d->shadow_map, .sampler = d->shadow_sampler },
+            { .texture = d->detail_map, .sampler = d->detail_sampler },
+        };
+        SDL_BindGPUFragmentSamplers(pass, 0, samplers, 2);
         SDL_PushGPUVertexUniformData(r->cmd, 0, &vu, sizeof vu);
         SDL_PushGPUFragmentUniformData(r->cmd, 0, &uniforms, sizeof uniforms);
         SDL_DrawGPUPrimitives(pass, d->count, 1, 0, 0);

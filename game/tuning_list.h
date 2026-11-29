@@ -612,3 +612,10 @@ TF(plasma_light_strength, 0.0f, 20.0f,
    "how bright a plasma bolt's light is (1: as a lamp)")
 TF(plasma_bolt_size, 0.01f, 1.0f,
    "a plasma bolt's size as drawn, metres")
+
+/* ---- Surface detail pictures (game/depth3d/depth3d_detail.c, scene3d.c) ---- */
+TF(texture_detail_strength, 0.0f, 2.0f,
+   "how strongly the detail pictures (grime, grain) shade surfaces: 0 flat, 1 as designed")
+TF(texture_detail_bump, 0.0f, 8.0f,
+   "how much the detail pictures tilt the light on surfaces (a faint relief): 0 none")
+TFA(texture_tile, 5, 0.25f, 64.0f, "metres one repeat of each detail picture covers", "grime plating concrete rock organic")

@@ -35,6 +35,26 @@ const MaterialDef *material_def(int m)
     return &MATERIALS[(m >= 0 && m < MAT_COUNT) ? m : MAT_WALL];
 }
 
+/* The wear each material shows (level.h's SurfaceDetail): faint, over its
+ * pattern. Glowing materials (lights, lava, glass) and the hazard stripes
+ * stay clean: the neon look is in them. Unlisted rows are zero: no detail. */
+static const MaterialDetail DETAILS[MAT_COUNT] = {
+    [MAT_FLOOR] = { SURFACE_GRIME,    1.0f },
+    [MAT_WALL]  = { SURFACE_GRIME,    0.8f },
+    [MAT_TRIM]  = { SURFACE_PLATING,  0.9f },
+    [MAT_ROCK]  = { SURFACE_ROCK,     1.2f },
+    [MAT_CRATE] = { SURFACE_PLATING,  0.8f },
+    [MAT_SAND]  = { SURFACE_ROCK,     0.8f },
+    [MAT_HULL]  = { SURFACE_GRIME,    0.7f },
+    [MAT_MOSS]  = { SURFACE_ROCK,     0.8f },   /* grain: the bark's long fibres read as planks on the ground */
+    [MAT_RUIN]  = { SURFACE_CONCRETE, 1.2f },
+};
+
+const MaterialDetail *material_detail(int m)
+{
+    return &DETAILS[(m >= 0 && m < MAT_COUNT) ? m : MAT_WALL];
+}
+
 void level_clear(Level *l)
 {
     SDL_memset(l, 0, sizeof *l);

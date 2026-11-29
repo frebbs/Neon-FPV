@@ -18,8 +18,10 @@ controls and Quake-style movement, drawn as solid, lit 3D geometry from code. It
 desert outpost under a ringed planet, an orbital station, an alien forest), against five kinds of monster, with a
 shotgun, a rocket launcher and a plasma rifle, explosions, fire and sun shadows. It is an early alpha.
 
-No textures, no models made in an editor: every wall, monster, gun, palm and fungus is geometry written in C, lit per
-pixel with sun shadows, bloom, clouds and height fog, and the levels are built from convex brushes as Quake's were.
+No models made in an editor: every wall, monster, gun, palm and fungus is geometry written in C, lit per pixel with sun
+shadows, bloom, clouds and height fog, and the levels are built from convex brushes as Quake's were. A few greyscale
+detail textures (grime, grain, bark) lay faint wear over the clean colours; without them the game draws the same
+world flat.
 
 ## ▸ Download and play
 

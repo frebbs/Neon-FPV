@@ -20,6 +20,7 @@ void combat_start(World *w)
 {
     vitals_reset(&w->vitals);
     shotgun_reset(&w->gun);
+    weapons_reset(&w->arms);
     effects_clear(&w->effects);
     gore_clear(w);
     SDL_memset(w->projectiles, 0, sizeof w->projectiles);   /* no shot left in flight */
@@ -29,9 +30,8 @@ void combat_start(World *w)
     int n = 0;
     for (int i = 0; i < l->thing_count && n < PICKUP_MAX; i++) {
         const LevelThing *t = &l->things[i];
-        if (t->type >= THING_HEALTH && t->type - THING_HEALTH < PICKUP_TYPE_COUNT) {   /* the pickups' things only */
-            pickup_place(&w->pickups[n++], (PickupType)(t->type - THING_HEALTH), t->pos);
-        }
+        PickupType type;
+        if (pickup_type_of_thing(t->type, &type)) pickup_place(&w->pickups[n++], type, t->pos);
     }
     w->zombie_clock = 1.0f;   /* the first one a moment after the start */
     campaign_populate(w);
@@ -82,6 +82,7 @@ static void tick_death(World *w, float dt)
     pmove_spawn(&w->player, w->level.spawn, w->level.spawn_yaw);
     vitals_reset(&w->vitals);
     shotgun_reset(&w->gun);
+    weapons_reset(&w->arms);   /* as in Quake: back with the shotgun only */
     w->protect_time = tune.respawn_protection;
 }
 
@@ -97,6 +98,17 @@ static void monster_killed(World *w, const Monster *m)
     effects_burst(&w->effects, kind, vec3_scale(vec3_add(lo, hi), 0.5f), vec3(0, 1, 0), 24, &w->fx_rng);
     world_emit(w, EVT_KILL, points);
     world_emit(w, EVT_SCORE_CHANGED, points);
+}
+
+bool combat_hurt_monster(World *w, Monster *m, int damage, Vec3 dir)
+{
+    if (!monster_alive(m) || damage <= 0) return false;
+    if (monster_hurt(m, damage, dir, &w->rng)) {
+        monster_killed(w, m);
+        return true;
+    }
+    world_emit(w, EVT_MONSTER_PAIN, damage);
+    return false;
 }
 
 /* The effects where each pellet stopped. */
@@ -116,7 +128,7 @@ static void volley_effects(World *w, const Volley *v)
 /* FIRE held and the gun ready: one volley, its hits added up per monster. */
 static void tick_shot(World *w, const Input *in)
 {
-    if (w->dead || !input_down(in, ACTION_FIRE) || !shotgun_ready(&w->gun)) return;
+    if (w->dead || !input_down(in, ACTION_FIRE) || !shotgun_ready(&w->gun) || !weapons_shotgun_trigger(w)) return;
     ShotTarget targets[MONSTER_MAX];
     int owner[MONSTER_MAX];   /* the monster each target is */
     int count = 0;
@@ -216,6 +228,7 @@ void combat_tick(World *w, const Input *in, float dt)
     w->protect_time = SDL_max(0.0f, w->protect_time - dt);
     if (w->dead) tick_death(w, dt);
     if (w->phase != PHASE_PLAYING) return;
+    weapons_tick(w, in, dt);   /* switching, the rocket launcher and the plasma rifle, their shots in flight */
     tick_shot(w, in);
     tick_monsters(w, dt);
     gore_tick(w, dt);   /* blood, splats and parts from this tick's hits and deaths (game/gore.h) */
@@ -227,7 +240,7 @@ void combat_tick(World *w, const Input *in, float dt)
     for (int i = 0; i < PICKUP_MAX; i++) {
         Pickup *k = &w->pickups[i];
         pickup_tick(k, dt);
-        if (!w->dead && pickup_touch(k, centre, half, &w->vitals)) world_emit(w, EVT_PICKUP, (int)k->type);
+        if (!w->dead && pickup_touch(k, centre, half, &w->vitals, &w->arms)) world_emit(w, EVT_PICKUP, (int)k->type);
     }
     objective_tick(w, in, dt);   /* USE on a terminal (game/objective.h) */
     campaign_tick(w, dt);
@@ -237,15 +250,15 @@ void combat_level_start(World *w)
 {
     effects_clear(&w->effects);
     gore_clear(w);
+    weapons_level_start(&w->arms);
     nav_build(&w->nav, &w->level);
     SDL_memset(w->pickups, 0, sizeof w->pickups);
     const Level *l = &w->level;
     int n = 0;
     for (int i = 0; i < l->thing_count && n < PICKUP_MAX; i++) {
         const LevelThing *t = &l->things[i];
-        if (t->type >= THING_HEALTH && t->type - THING_HEALTH < PICKUP_TYPE_COUNT) {   /* the pickups' things only */
-            pickup_place(&w->pickups[n++], (PickupType)(t->type - THING_HEALTH), t->pos);
-        }
+        PickupType type;
+        if (pickup_type_of_thing(t->type, &type)) pickup_place(&w->pickups[n++], type, t->pos);
     }
     w->zombie_clock = 1.0f;
     w->dead = false;

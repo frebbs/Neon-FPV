@@ -1,6 +1,6 @@
 /* =============================================================================
- * game/viewmodel.c: the shotgun held in view, and its muzzle flash's light
- * (see actor_draw.h)
+ * game/viewmodel.c: the weapon held in view, and the lights of its muzzle
+ * flash and of the shots in flight (see actor_draw.h)
  *
  * THE GUN: an original design, a heavy double-barrelled scattergun of the
  * far future: two short barrels side by side under a slotted shroud that
@@ -15,10 +15,14 @@
  * player's own box, so it never pokes into a wall and needs no depth trick.
  * It bobs while walking (with pmove_ground_speed), jumps back and tips up
  * with the gun's kick (prev_kick..kick between ticks), and shows a flash at
- * the muzzle while gun.flash lasts.
+ * the muzzle while gun.flash lasts. While weapons are changed
+ * (Arsenal.swap, game/weapons.h) it drops out of view and tips down, and the
+ * next one comes up the same way. The rocket launcher and the plasma rifle
+ * are built in the same frame by game/viewmodel_arms.c.
  *
  * THE LIGHTS (actors_add_lights): the muzzle flash's, each monster's shot
- * in flight (green acid, an orange bolt) and each exit pad's, added to the
+ * in flight (green acid, an orange bolt), the player's rockets (a hot
+ * flame) and plasma bolts (blue-violet), and each exit pad's, added to the
  * level's lights picked for this frame.
  * ============================================================================= */
 #include "game/actor_draw.h"
@@ -28,6 +32,7 @@
 #include "core/tuning.h"
 #include "game/actor_parts.h"
 #include "game/shape3d.h"
+#include "game/arms_draw.h"
 
 static const Color GUNMETAL = { 0.36f, 0.39f, 0.44f, 1 };
 static const Color GUN_DARK = { 0.13f, 0.14f, 0.16f, 1 };
@@ -35,14 +40,11 @@ static const Color GUN_TRIM = { 0.55f, 0.36f, 0.16f, 1 };
 static const Color GUN_GLOW = { 0.20f, 0.85f, 1.00f, 1 };
 static const Color GLOVE    = { 0.12f, 0.11f, 0.10f, 1 };
 static const Color SLEEVE   = { 0.20f, 0.24f, 0.22f, 1 };
-static const Color FLASH    = { 1.00f, 0.72f, 0.35f, 1 };
 
 /* The gun is modelled at about its natural size and shown this much
  * smaller, so the whole of it stays near the eye. */
 static const float GUN_SCALE = 0.36f;
 
-/* The muzzle in the gun's own frame (z ahead along the barrels). */
-static const Vec3 MUZZLE = { 0.0f, 0.01f, 0.205f };
 
 /* The gun's frame this frame: at the eye, the camera's axes, moved down
  * and right, bobbing and kicking. */
@@ -56,18 +58,21 @@ static Frame3 gun_frame(const World *w, float alpha)
     const float ph = (w->time + alpha * GAME_TICK_DT) * tune.viewmodel_bob_rate;
     const float bob = tune.viewmodel_bob * speed;
     const float kick = w->gun.prev_kick + (w->gun.kick - w->gun.prev_kick) * alpha;
-    const Vec3 at = vec3(0.058f + SDL_sinf(ph) * bob, -0.05f - 0.5f * (1.0f - SDL_cosf(2.0f * ph)) * bob + kick * 0.008f,
+    /* Changing weapons: down out of view and tipped forward, eased at both ends. */
+    const float swap = draw_smooth(w->arms.prev_swap + (w->arms.swap - w->arms.prev_swap) * alpha);
+    const Vec3 at = vec3(0.058f + SDL_sinf(ph) * bob,
+                         -0.05f - 0.5f * (1.0f - SDL_cosf(2.0f * ph)) * bob + kick * 0.008f - swap * tune.weapon_swap_drop,
                          0.16f - kick * tune.viewmodel_kick_back);
     const Frame3 eye = frame3_axes(world_eye(w, alpha), right, up, fwd);
     /* Turned a little in towards the middle of the view, and up with the kick. */
-    const Frame3 g = frame3_turn(frame3_move(eye, at), -kick * tune.viewmodel_kick_pitch, -0.06f, 0.0f);
+    const Frame3 g = frame3_turn(frame3_move(eye, at), -kick * tune.viewmodel_kick_pitch + swap * 0.9f, -0.06f, 0.0f);
     return frame3_scaled(g, GUN_SCALE);
 }
 
 Vec3 viewmodel_muzzle(const World *w, float alpha)
 {
     const Frame3 g = gun_frame(w, alpha);
-    return frame3_point(&g, MUZZLE);
+    return frame3_point(&g, viewmodel_arm_muzzle(w->arms.current));
 }
 
 /* The barrels, the shroud over them, the brakes at their ends. */
@@ -107,13 +112,16 @@ static void draw_body(Depth3 *d, const Frame3 *g)
     shape_box_in(d, &left_arm, vec3(0, -0.1f, 0), vec3(0.032f, 0.11f, 0.032f), sleeve);
 }
 
-/* A star of bright spikes at the muzzle, turned differently every shot. */
+/* A star of bright spikes at the muzzle, turned differently every shot, in
+ * the colour of the weapon in hand. */
 static void draw_flash(Depth3 *d, const World *w, const Frame3 *g)
 {
     const float s = SDL_clamp(w->gun.flash / SDL_max(tune.shotgun_flash_time, 0.001f), 0.0f, 1.0f);
     if (s <= 0.0f) return;
-    const Frame3 m = frame3_turn(frame3_move(*g, MUZZLE), 0, 0, (float)w->gun.shots * 1.3f);
-    const Paint hot = { FLASH, 4.0f }, core = { { 1.0f, 0.95f, 0.8f, 1 }, 6.0f };
+    const WeaponId id = w->arms.current;
+    const Frame3 m = frame3_turn(frame3_move(*g, viewmodel_arm_muzzle(id)), 0, 0, (float)w->arms.fired[id] * 1.3f);
+    const Color c = viewmodel_arm_flash_color(id);
+    const Paint hot = { c, 4.0f }, core = { color_mix(c, (Color){ 1, 1, 1, 1 }, 0.75f), 6.0f };
     shape_spike_in(d, &m, vec3(0, 0, 0), 0.012f * s, 0.075f * s, core);
     for (int i = 0; i < 5; i++) {
         const float a = (float)i * 2.0f * SDL_PI_F / 5.0f;
@@ -125,8 +133,12 @@ static void draw_flash(Depth3 *d, const World *w, const Frame3 *g)
 void viewmodel_draw(Depth3 *d, const World *w, float alpha)
 {
     const Frame3 g = gun_frame(w, alpha);
-    draw_barrels(d, &g);
-    draw_body(d, &g);
+    if (w->arms.current == WEAPON_SHOTGUN) {
+        draw_barrels(d, &g);
+        draw_body(d, &g);
+    } else {
+        viewmodel_arm_draw(d, &g, w->arms.current, w->time + alpha * GAME_TICK_DT);
+    }
     draw_flash(d, w, &g);
 }
 
@@ -179,7 +191,17 @@ void actors_add_lights(Depth3Scene *scene, const World *w)
             push_light(scene, light_of(p->pos, tune.projectile_light_radius, c, tune.projectile_light_strength));
         }
     }
+    for (int i = 0; i < PLAYER_SHOT_MAX; i++) {
+        const PlayerShot *s = &w->arms.shots[i];
+        if (!s->active) continue;
+        const bool rocket = s->weapon == WEAPON_ROCKETS;
+        const float radius = rocket ? tune.rocket_light_radius : tune.plasma_light_radius;
+        if (radius <= 0.0f) continue;
+        push_light(scene, light_of(s->pos, radius, viewmodel_arm_flash_color(s->weapon),
+                                   rocket ? tune.rocket_light_strength : tune.plasma_light_strength));
+    }
     if (w->dead || w->gun.flash <= 0.0f || tune.muzzle_light_radius <= 0.0f) return;
     const float s = SDL_clamp(w->gun.flash / SDL_max(tune.shotgun_flash_time, 0.001f), 0.0f, 1.0f);
-    push_light(scene, light_of(viewmodel_muzzle(w, 1.0f), tune.muzzle_light_radius, FLASH, tune.muzzle_light_strength * s));
+    push_light(scene, light_of(viewmodel_muzzle(w, 1.0f), tune.muzzle_light_radius, viewmodel_arm_flash_color(w->arms.current),
+                               tune.muzzle_light_strength * s));
 }

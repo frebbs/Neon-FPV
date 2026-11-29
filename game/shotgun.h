@@ -6,8 +6,8 @@
  * (tune.shotgun_spread), each traced in a straight line from the eye: it
  * stops at the first brush of the level (level_trace with a box of no size)
  * or the first TARGET box it meets, whichever is nearer, or at
- * tune.shotgun_range. There is no ammunition yet (decided 2026-11-29: a test of
- * the shotgun and one zombie).
+ * tune.shotgun_range. Its shells, and the other weapons, are game/weapons.h's;
+ * the Shotgun's timers (cooldown, kick, flash) serve whichever weapon is in hand.
  * The pellets that hit the same target add up (the World applies them).
  *
  * The spread comes from the caller's Rng, so the same game fires the same

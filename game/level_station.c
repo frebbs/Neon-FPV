@@ -197,6 +197,13 @@ static void build_things(Level *l)
     level_thing(l, THING_HEALTH, vec3(27.5f, CATWALK, 8), 0);
     level_thing(l, THING_HEALTH, vec3(-12, 0, 18), 0);
     level_thing(l, THING_ARMOUR_YELLOW, vec3(22, PLATFORM, 30), 0);
+    /* The plasma rifle (game/weapons.h) on the west catwalk over the
+     * reactor; its cells on the east one and in the airlock; shells below. */
+    level_thing(l, THING_WEAPON_PLASMA, vec3(-27.5f, CATWALK, 0), 0);
+    level_thing(l, THING_CELLS, vec3(27.5f, CATWALK, 6), 0);
+    level_thing(l, THING_CELLS, vec3(6.5f, 0, -29), 0);
+    level_thing(l, THING_SHELLS, vec3(-10.5f, 0, 18), 0);
+    level_thing(l, THING_SHELLS, vec3(-3.5f, 0, -20), 0);
     level_exit(l, vec3(0, 0.04f, 28.5f));   /* on its pad */
     /* The objective (game/objective.h): two coolant valves, one each side
      * of the reactor room, vent the core and unseal the cargo bay. */

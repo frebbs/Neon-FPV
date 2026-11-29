@@ -58,3 +58,11 @@ A snapshot run's window never takes the focus (core/snap.h), and the engine paus
 loses the focus (`app.c`, `SDL_EVENT_WINDOW_FOCUS_LOST`): `NEON_SCENE=play` with `NEON_SNAP` shows only the pause
 menu. Neon FPV looks at its deaths with `NEON_SCENE=bot` instead (`NEON_FPV_KILLCAM`, `game/gore.h`, holds the view on
 the dying monster). The engine could skip that pause while a snapshot run is going (`app->unattended`).
+
+## Gap: the save test's buffer and a game with many actions (found 2026-11-29)
+The engine's `test_systems` (save round trip) formats the whole settings file into a 2048-byte buffer. Every action
+adds five lines (two keys, two pad buttons, a mouse button), about 70 to 110 bytes: with the weapon keys (1 2 3, next,
+last) this game's file passed 2048 bytes and the engine's test failed for it, though the game itself saves fine. The
+weapon actions have short save names (`w1`, `wnext`...) to fit; the file is now about 1930 bytes, so the next few
+actions will not. The test could size its buffer from `ACTION_COUNT` (or format into a larger one), and the engine
+could say in MAKING_A_GAME how long a save file may grow.

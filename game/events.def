@@ -32,3 +32,6 @@ GAME_EVENT(EXPLOSION, "explosion")         /* a blast (a barrel, a rocket); valu
 /* Deaths and gore (game/gore.c): */
 GAME_EVENT(GIB_BURST, "gib_burst")         /* a body burst apart (a drone broke up); value = its MonsterKind */
 GAME_EVENT(BODY_THUD, "body_thud")         /* a dead body struck the floor; value = its MonsterKind */
+GAME_EVENT(WEAPON_SWITCH, "weapon_switch") /* a weapon was asked for and goes up; value = its WeaponId (game/weapons.h) */
+GAME_EVENT(WEAPON_EMPTY, "weapon_empty")   /* FIRE with no ammo: a click; value = the WeaponId */
+GAME_EVENT(PLASMA_HIT, "plasma_hit")       /* a plasma bolt struck; value = 1 if it struck a monster */

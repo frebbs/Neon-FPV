@@ -67,6 +67,15 @@ armour. More weapons are open.
 Decided 2026-11-29: no ammunition yet. The pellets that hit one monster add up before it takes them (as in Quake).
 Armour as in Quake: green takes 30% of each blow, yellow 60%, red 80% (none placed yet); a new armour is taken only if
 it protects more than what is worn. Pickups come back 20 s after they are taken.
+Decided 2026-11-29: three weapons, each with its own ammunition (game/weapons.h): the SHOTGUN (shells), the ROCKET
+LAUNCHER (rockets: a slow rocket trailing smoke, a blast where it strikes, through game/explosion.h; the player's own
+blast hurts them too, less, as in Quake) and the PLASMA RIFLE (cells: rapid fire, fast blue-violet bolts, small
+damage). A game, and every life, starts with the shotgun and 25 shells; the other two are found in the levels (the
+rocket launcher on the outpost's tower deck, the plasma rifle on the station's west catwalk), with ammo pickups for
+all three. Keys 1 2 3 or the mouse wheel change weapons: the one in hand goes down, the next comes up, and nothing
+fires meanwhile. Firing with no ammo clicks and changes to the best weapon that has some (plasma, then the shotgun,
+the rocket launcher last). A new weapon better than the one in hand is switched to when picked up. The demo's bot
+never runs out.
 
 ## Structure: waves, levels, modes
 Open. For stage 4 (decided 2026-11-29, a test): a death costs one of the engine's lives and the player comes back at

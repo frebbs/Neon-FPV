@@ -14,6 +14,7 @@
 #include "core/tuning.h"
 #include "game/actor_parts.h"
 #include "game/shape3d.h"
+#include "game/arms_draw.h"   /* the weapon and ammo pickups, the player's rockets and bolts */
 
 /* ---- Pickups ------------------------------------------------------------------ */
 
@@ -68,7 +69,7 @@ static void draw_pickup(Depth3 *d, const Pickup *p, int index, float time)
     case PICKUP_ARMOUR_GREEN: draw_armour(d, &f, VEST_GREEN); break;
     case PICKUP_ARMOUR_YELLOW: draw_armour(d, &f, VEST_YELLOW); break;
     case PICKUP_TYPE_COUNT:
-    default: break;
+    default: pickup_arms_draw(d, &f, p->type, time); break;   /* the weapons and ammo */
     }
 }
 
@@ -130,6 +131,7 @@ void actors_draw(Depth3 *d, const World *w, float alpha)
 {
     for (int i = 0; i < MONSTER_MAX; i++) monster_draw(d, &w->monsters[i], alpha);
     projectiles_draw(d, w, alpha);
+    player_shots_draw(d, w, alpha);
     exits_draw(d, w, alpha);
     const float time = w->time + alpha * GAME_TICK_DT;
     for (int i = 0; i < PICKUP_MAX; i++) {

@@ -30,5 +30,10 @@ void combat_monster_killed(World *w, const Monster *m);
 /* Damage to the player from anything (armour, the flash, dying). */
 void combat_hurt_player(World *w, int amount);
 
+/* Hurts monster 'm' by 'damage' from direction 'dir' (the player's
+ * weapons: game/weapons.c): a kill scores (points, EVT_KILL), a wound is
+ * EVT_MONSTER_PAIN. True if it died. A dead monster takes nothing. */
+bool combat_hurt_monster(World *w, Monster *m, int damage, Vec3 dir);
+
 /* The emit of world.c, shared. */
 void world_emit(World *w, EventType type, int value);

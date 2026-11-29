@@ -55,8 +55,8 @@ const MaterialDef *material_def(int m);
 enum { LEVEL_MAX_BRUSHES = 1024, LEVEL_MAX_LIGHTS = 96, LEVEL_MAX_THINGS = 64 };
 
 /* What stands in a level besides its brushes (stage 4): where monsters come
- * from, and the pickups. The pickups' order is PickupType's (game/pickup.h):
- * a pickup thing's type minus THING_HEALTH is its PickupType. */
+ * from, and the pickups (pickup_type_of_thing, game/pickup.h, says which
+ * things are pickups and of which type). */
 typedef enum ThingType {
     THING_MONSTER_SPAWN,   /* a monster may appear here (pos: its feet; yaw: where it faces) */
     THING_MONSTER,         /* a monster placed by the level, standing here at the start ('kind': its MonsterKind) */
@@ -68,6 +68,11 @@ typedef enum ThingType {
     THING_BEACON,          /* the objective: a lamp that lights once the level's terminals are all on */
     THING_BARREL,          /* an explosive barrel standing here (game/barrel.h) */
     THING_FIRE,            /* a burning brazier: flames, smoke, a flickering light (game/barrel.h) */
+    THING_WEAPON_ROCKETS,  /* the rocket launcher (game/weapons.h) */
+    THING_WEAPON_PLASMA,   /* the plasma rifle */
+    THING_SHELLS,          /* ammo: a box of shells */
+    THING_ROCKETS,         /* ammo: rockets */
+    THING_CELLS,           /* ammo: plasma cells */
     THING_TYPE_COUNT
 } ThingType;
 

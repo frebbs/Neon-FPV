@@ -214,6 +214,22 @@ static Vec3 choose_aim(const Monster *m, const Nav *nav, Vec3 target)
  * near as it can and waits). The player's node: the one under the feet, or
  * the nearest within NEAR_RADIUS (in the air, on a spot the grid lacks), or
  * the last one known. */
+/* True when the goal was chosen for a player's place too far from where
+ * the player is now: further than tune.zombie_goal_slack of the way between
+ * monster and player (sideways), or a step up or down. A near monster
+ * follows every move; a far one keeps its way a while, and the walking map
+ * is searched again less often (each new search must reach the furthest
+ * monster that asks for it). */
+static bool goal_stale(const Monster *m, const Nav *nav, Vec3 target)
+{
+    if (m->goal < 0 || m->goal_for < 0) return true;
+    if (m->player_node == m->goal_for) return false;
+    const Vec3 was = nav_pos(nav, m->goal_for), now = nav_pos(nav, m->player_node);
+    if (SDL_fabsf(was.y - now.y) > tune.step_height) return true;
+    const float moved = mind_flat_distance(was, now);
+    return moved > tune.zombie_goal_slack * mind_flat_distance(m->body.pos, target);
+}
+
 void mind_find_way(Monster *m, Nav *nav, Vec3 target, float dt)
 {
     const int here = nav_find(nav, m->body.pos, FIND_BELOW);
@@ -224,7 +240,7 @@ void mind_find_way(Monster *m, Nav *nav, Vec3 target, float dt)
     m->path_clock -= dt;
     if (m->path_clock <= 0.0f && m->player_node >= 0) {
         m->path_clock = tune.zombie_repath;
-        if (m->player_node != m->goal_for || m->goal < 0) {
+        if (goal_stale(m, nav, target)) {
             m->goal_for = m->player_node;
             m->goal = m->player_node;
             nav_select(nav, m->goal);

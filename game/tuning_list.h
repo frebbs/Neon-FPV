@@ -195,6 +195,8 @@ TF(zombie_edge_cost, 0.0f, 20.0f,
    "a zombie counts each metre along an edge (a wall's foot, a pit's rim, a bridge's side) as 1 + this, so it keeps to the middle")
 TF(zombie_repath, 0.02f, 5.0f,
    "seconds between two looks for the way to the player")
+TF(zombie_goal_slack, 0.0f, 1.0f,
+   "a monster heads for where the player was until the player has moved more than this share of the distance between them (0: every move; far monsters then ask for fewer new searches of the walking map)")
 TF(zombie_stuck_time, 0.1f, 10.0f,
    "a zombie that has hardly moved for this many seconds veers aside")
 TF(zombie_veer, 0.0f, 3.0f,

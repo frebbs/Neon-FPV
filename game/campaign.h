@@ -22,9 +22,21 @@ typedef struct Campaign {
     int   level_kills;    /* monsters killed in it */
     int   level_monsters; /* monsters placed in it at its start */
     bool  won;            /* the last level's exit was reached */
+    int   kills_at_start; /* World.kills when the level began (level_kills counts from it) */
 } Campaign;
 
-/* Builds level number 'w->campaign.level' into w->level and places the player at its start. */
+/* How many levels the campaign has. */
+int campaign_level_count(void);
+
+/* Level 'level''s name (from 0; upper case, for the HUD's font). Static: never freed. */
+const char *campaign_level_name(int level);
+
+/* True if the level places its own monsters (THING_MONSTER); a level with
+ * none (the hangar of the tests) keeps stage 4's one zombie at a time. */
+bool campaign_level_places_monsters(const World *w);
+
+/* Builds level number 'w->campaign.level' into w->level and places the
+ * player at its start; the monsters and their shots are cleared away. */
 void campaign_build_level(World *w);
 
 /* Places the level's monsters (called by combat_start, after the nav is built). */

@@ -112,13 +112,54 @@ static void draw_flashes(const World *w, Renderer *r)
     renderer_rect_gradient(r, vec2(0, full.y - band), full, (const Color[4]){ none, none, red, red });
 }
 
+/* The campaign: the monsters left at the upper right; the level's number
+ * and name in the middle at its start (after "LEVEL COMPLETE" when one was
+ * just finished); "CAMPAIGN COMPLETE" once the last exit is reached. */
+static void draw_campaign(const World *w, Renderer *r, float size)
+{
+    const Campaign *c = &w->campaign;
+    const float m = tune.hud_margin, cx = (float)GAME_WIDTH * 0.5f;
+    char text[64];
+    if (c->level_monsters > 0) {
+        const int left = world_monsters_alive(w);
+        if (left > 0) {
+            snprintf(text, sizeof text, "MONSTERS %d / %d", left, c->level_monsters);
+        } else {
+            snprintf(text, sizeof text, "ALL CLEAR: FIND THE EXIT");
+        }
+        font_draw_text(r, text, vec2((float)GAME_WIDTH - m, tune.hud_text_y + size * 1.7f), size * 0.8f,
+                       FONT_ALIGN_RIGHT, left > 0 ? HUD_COLOR : ARMOUR_HUD[ARMOUR_GREEN]);
+    }
+    if (c->won) {
+        font_draw_text(r, "CAMPAIGN COMPLETE", vec2(cx, (float)GAME_HEIGHT * 0.30f), size * 2.6f, FONT_ALIGN_CENTER,
+                       ARMOUR_HUD[ARMOUR_YELLOW]);
+        return;
+    }
+    if (c->level_time >= tune.level_banner_time) return;
+    /* Fades out over the banner's last second. */
+    const float fade = SDL_clamp(tune.level_banner_time - c->level_time, 0.0f, 1.0f);
+    Color col = HUD_COLOR;
+    col.a *= fade;
+    if (c->level > 0 && c->level_time < tune.level_banner_time * 0.5f) {
+        Color done = ARMOUR_HUD[ARMOUR_GREEN];
+        done.a *= fade;
+        font_draw_text(r, "LEVEL COMPLETE", vec2(cx, (float)GAME_HEIGHT * 0.24f), size * 2.2f, FONT_ALIGN_CENTER, done);
+    }
+    snprintf(text, sizeof text, "LEVEL %d", c->level + 1);
+    font_draw_text(r, text, vec2(cx, (float)GAME_HEIGHT * 0.32f), size * 1.4f, FONT_ALIGN_CENTER, col);
+    font_draw_text(r, campaign_level_name(c->level), vec2(cx, (float)GAME_HEIGHT * 0.32f + size * 2.2f), size * 2.4f,
+                   FONT_ALIGN_CENTER, col);
+}
+
 static void draw_hud(const World *w, Renderer *r)
 {
     const float m = tune.hud_margin, y = tune.hud_text_y;
     const float size = hud_size(r, tune.hud_text_size, tune.hud_large_scale) * 0.8f;
     char text[96];   /* snprintf never writes past 'sizeof text' bytes */
     const Player *pl = &w->player;
-    font_draw_text(r, pl->noclip ? "NOCLIP" : "STAGE 4: SHOTGUN AND ZOMBIE", vec2(m, y), size, FONT_ALIGN_LEFT, HUD_COLOR);
+    const Campaign *c = &w->campaign;
+    snprintf(text, sizeof text, "LEVEL %d  %s", c->level + 1, campaign_level_name(c->level));
+    font_draw_text(r, pl->noclip ? "NOCLIP" : text, vec2(m, y), size, FONT_ALIGN_LEFT, HUD_COLOR);
     const Vec3 p = pl->pos;
     /* The horizontal speed is what strafe-jumping raises: worth seeing while trying it. */
     snprintf(text, sizeof text, "SPEED %.1f   X %.1f  Y %.1f  Z %.1f%s", (double)pmove_ground_speed(pl), (double)p.x,
@@ -132,6 +173,7 @@ static void draw_hud(const World *w, Renderer *r)
     font_draw_text(r, "MOUSE LOOK   WASD MOVE   LEFT CLICK FIRE   SPACE JUMP   CTRL CROUCH   ESC MENU",
                    vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT - m - size), size * 0.7f, FONT_ALIGN_CENTER, HUD_DIM);
     draw_vitals(w, r, size);
+    draw_campaign(w, r, size);
     if (w->cheated && !w->demo) {
         font_draw_text(r, "DEV", vec2((float)GAME_WIDTH - m, y), size * 0.7f, FONT_ALIGN_RIGHT, (Color){ 1.0f, 0.55f, 0.1f, 1.0f });
     }

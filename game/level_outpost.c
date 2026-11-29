@@ -26,6 +26,7 @@
  * triangles, far inside the 3D pass's budget (tests/test_level.c counts).
  * ============================================================================= */
 #include "game/level.h"
+#include "game/monster.h"   /* MonsterKind: the placed monsters */
 
 #include <SDL3/SDL.h>
 
@@ -545,6 +546,25 @@ static void build_things(Level *l)
     level_thing(l, THING_HEALTH, vec3(-46, 2.2f, 0), 0);
     level_thing(l, THING_ARMOUR_GREEN, vec3(28, 0.42f, -23), 0);
     level_thing(l, THING_ARMOUR_YELLOW, vec3(6, DECK_TOP, 29), 0);
+    /* The campaign's monsters: zombies and stalkers first on the way in,
+     * then the hall, the tower and its walkway, a brute by the fissure,
+     * drones over the pad and the mesa, spitters holding the mesa round
+     * the exit among the masts. */
+    level_monster(l, MONSTER_ZOMBIE, vec3(-14, 0, -14), PI * 0.75f);
+    level_monster(l, MONSTER_STALKER, vec3(8, 0, -20), -PI * 0.5f);
+    level_monster(l, MONSTER_ZOMBIE, vec3(-6, 0, -16), PI);
+    level_monster(l, MONSTER_ZOMBIE, vec3(0, FLOOR_TOP, 28), PI);
+    level_monster(l, MONSTER_STALKER, vec3(8, FLOOR_TOP, 21.5f), PI);
+    level_monster(l, MONSTER_DRONE, vec3(-20, DECK_TOP, 19.5f), PI * 0.5f);
+    level_monster(l, MONSTER_ZOMBIE, vec3(-33, DECK_TOP, 16), PI);
+    level_monster(l, MONSTER_STALKER, vec3(20, 0, 12), -PI * 0.5f);
+    level_monster(l, MONSTER_BRUTE, vec3(20, 0, 2.5f), -PI * 0.5f);
+    level_monster(l, MONSTER_DRONE, vec3(16, 0, -26), PI);
+    level_monster(l, MONSTER_BRUTE, vec3(42, 0, -38), -PI * 0.5f);
+    level_monster(l, MONSTER_SPITTER, vec3(37, MESA_TOP, 47), -PI * 0.75f);
+    level_monster(l, MONSTER_SPITTER, vec3(44, MESA_TOP, 40), -PI * 0.75f);
+    level_monster(l, MONSTER_DRONE, vec3(40, MESA_TOP, 38), PI);
+    level_exit(l, vec3(40, MESA_TOP, 44));
 }
 
 /* The bot's walk: to the airlock, through the hall and out of its east

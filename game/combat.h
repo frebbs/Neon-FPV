@@ -14,6 +14,12 @@
 /* A fresh fight: full health, the level's pickups, the first zombie soon. */
 void combat_start(World *w);
 
+/* The part of a fight that belongs to a level (combat_start does it too,
+ * and the campaign after building the next level): the nav built from the
+ * level, its pickups placed, the effects cleared, its monsters stood up.
+ * The player's health, armour and gun carry over. */
+void combat_level_start(World *w);
+
 /* One tick of the fight, after the player has moved. */
 void combat_tick(World *w, const Input *in, float dt);
 

@@ -39,3 +39,11 @@ Left Ctrl and Z with no mouse button, so the left button did nothing and Left Ct
 could keep a version of the game's controls (a number in `actions.def`, saved with the bindings) and put back the
 defaults of any action whose default changed, or offer "reset controls" when the version moves. Until then, deleting
 the `key_`, `pad_` and `mouse_` lines of `save.cfg` (the loader fills in the defaults) puts them back.
+
+## Gap: adding an optional list to a game does not rebuild what includes it (found 2026-11-29)
+The optional lists (`game/sfx.def`, `game/music.def`) are found by the include path, with `src/defaults/` after the
+game's folder. A build made before the game had its own `game/sfx.def` recorded the default file as the dependency,
+so adding the game's file rebuilds nothing: `SFX_COUNT` grows where `sfx.h` is compiled again but `SFX_DEFS` in
+`sfx.c` keeps the old size, and ASan reports a global buffer overflow in `sfx_generate`. A clean build fixes it. The
+engine could name each optional list it finds in CMake (`if(EXISTS ...)`) and add it as a configure dependency, so a
+new list re-runs CMake and rebuilds its includers.

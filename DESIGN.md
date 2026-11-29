@@ -120,6 +120,9 @@ sees, such as the pane of a window, are brushes of an invisible material (`MAT_C
    (2026-11-29): box traces, `game/pmove.c`, crouching, the bot's tour on foot, the tests in `tests/test_move.c`.
 4. **The shotgun and the zombie:** the pellets, the gun in view, the zombie's walking and attack, health, armour,
    lava damage. Built (2026-11-29), with the outdoor outpost as the level played.
+4b. **More monsters and the campaign** (2026-11-29): the stalker, the spitter, the brute and the drone; monster
+   projectiles; the campaign of two levels (the outpost, the orbital station) with placed monsters and exits; synth
+   sounds for each.
 5. **The game round it:** the bot, the HUD, how to play, achievements, the README's media.
 
 ## Open questions

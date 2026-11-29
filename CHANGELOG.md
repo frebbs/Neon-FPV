@@ -4,6 +4,29 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: a campaign and four new monsters
+**For a player:** the game is a campaign now: THE OUTPOST, then the ORBITAL STATION (corridors, a reactor room with a
+lava pit and catwalks, a cargo bay, a window on space). Each level has its monsters placed and an exit pad, a
+glowing teleporter: stepping on it scores a bonus and starts the next level; after the last the campaign is won. Four
+monsters join the zombie: the STALKER (pale and quick, leaps at the player), the SPITTER (squat, keeps its distance
+and spits acid in an arc), the BRUTE (huge and armoured, charges and throws the player back) and the DRONE (flies,
+strafes and fires bolts). Their shots can be seen coming and dodged. The HUD shows the level and the monsters left;
+each monster and shot has its own synth sound, and the shotgun its own boom.
+
+**For a developer:**
+- `game/campaign.c`: the levels' table, building a level, placing its monsters (`THING_MONSTER` with a kind), the
+  exit (`THING_EXIT`, `exit_radius`, `level_bonus`), the next level (`combat_level_start`), the win. A level with
+  no placed monsters (the hangar of the tests) keeps the one-zombie loop.
+- `game/monster.c`, `monster_kinds.c`, `monster_drone.c`: `MonsterKind`, `monster_stats` (the zombie's own numbers or
+  the `kind_*` rows), the leap, the shot, the charge (with a push on the player, a stun against a wall) and the
+  drone's own flight through the brushes. `game/projectile.c`: acid (falls) and bolts, traced through the brushes and
+  against the player's box.
+- `game/level_station.c`, `level_monster`, `level_exit`; monsters placed in the outpost.
+- Drawing: `game/monster_draw.c` (a `MonsterView` per monster, the shots, the exits), `alien_draw.c` (the stalker,
+  the spitter), `brute_draw.c`, `drone_draw.c`. Sounds: `game/sfx.def` (12 synth sounds), `game/sound_pick.c`
+  (`GAME_SOUND_FOR_EVENT`: the shotgun's boom, a bolt's zap).
+- Tests: `test_kinds.c`, `test_campaign.c`, `test_draw.c` (25 in all).
+
 ## Unreleased: stage 4, the shotgun and the zombie, on a planet
 **For a player:** the game is played on the surface of an alien planet now: an outpost of a hall, a tower, a
 walkway, a landing pad with a shuttle, a mesa with antenna masts and a lava fissure with a bridge, under a dusk sky with

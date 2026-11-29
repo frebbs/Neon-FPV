@@ -227,11 +227,15 @@ void mind_find_way(Monster *m, Nav *nav, Vec3 target, float dt)
         if (m->player_node != m->goal_for || m->goal < 0) {
             m->goal_for = m->player_node;
             m->goal = m->player_node;
-            nav_flow(nav, m->goal);
+            nav_select(nav, m->goal);
+            nav_reach(nav, m->node);
             if (m->node >= 0 && nav_walk(nav, m->node) >= NAV_FAR) m->goal = nav_nearest_reachable(nav, m->node, target);
         }
     }
-    if (m->goal >= 0) nav_flow(nav, m->goal);   /* shared: another monster may have led it elsewhere */
+    if (m->goal >= 0) {   /* shared: another monster may have led it elsewhere */
+        nav_select(nav, m->goal);
+        nav_reach(nav, m->node);   /* the search only as far as this monster */
+    }
 }
 
 /* CHASE: find the way, walk it; near enough and seeing the player: swing. */

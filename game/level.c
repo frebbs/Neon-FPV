@@ -131,9 +131,38 @@ void level_exit(Level *l, Vec3 pos)
     level_thing(l, THING_EXIT, pos, 0.0f);
 }
 
+/* The brushes that may touch the box lo..hi, as a set of bits (the grid's,
+ * level_grid.c), or every brush when the level has no grid or the box is
+ * large. Walk it with next_brush. */
+typedef struct BrushSet {
+    Uint64 bits[LEVEL_MAX_BRUSHES / 64];
+} BrushSet;
+
+static void brush_set(const Level *l, Vec3 lo, Vec3 hi, BrushSet *s)
+{
+    if (level_gather(l, lo, hi, s->bits)) return;
+    SDL_memset(s->bits, 0, sizeof s->bits);
+    for (int i = 0; i < l->brush_count; i++) s->bits[i / 64] |= (Uint64)1 << (i % 64);
+}
+
+/* The lowest brush number in the set from 'from' on, -1 when none is left:
+ * the brushes come out in their order, as a loop over all of them would
+ * meet them (so a trace's result does not depend on the grid). */
+static int next_brush(const BrushSet *s, int from)
+{
+    for (int w = from / 64; w < LEVEL_MAX_BRUSHES / 64; w++) {
+        Uint64 bits = s->bits[w];
+        if (w == from / 64) bits &= ~(Uint64)0 << (from % 64);   /* drop the ones before 'from' */
+        if (bits != 0) return w * 64 + __builtin_ctzll(bits);  /* the lowest bit set: count its trailing zeros */
+    }
+    return -1;
+}
+
 bool level_point_solid(const Level *l, Vec3 p, float margin)
 {
-    for (int i = 0; i < l->brush_count; i++) {
+    BrushSet s;
+    brush_set(l, p, p, &s);
+    for (int i = next_brush(&s, 0); i >= 0; i = next_brush(&s, i + 1)) {
         if (brush3_contains(&l->brushes[i], p, margin)) return true;
     }
     return false;
@@ -141,10 +170,13 @@ bool level_point_solid(const Level *l, Vec3 p, float margin)
 
 void level_trace(const Level *l, Vec3 start, Vec3 end, Vec3 half, Trace3 *t)
 {
-    /* Every brush, the cheap box test first. A level has a few hundred
-     * brushes and a tick traces a dozen times: quick enough without a tree. */
+    /* The brushes near the move (the grid), the cheap box test first. */
+    const Vec3 lo = vec3(SDL_min(start.x, end.x) - half.x, 0.0f, SDL_min(start.z, end.z) - half.z);
+    const Vec3 hi = vec3(SDL_max(start.x, end.x) + half.x, 0.0f, SDL_max(start.z, end.z) + half.z);
+    BrushSet s;
+    brush_set(l, lo, hi, &s);
     brush3_trace_begin(t);
-    for (int i = 0; i < l->brush_count && !t->all_solid; i++) {
+    for (int i = next_brush(&s, 0); i >= 0 && !t->all_solid; i = next_brush(&s, i + 1)) {
         const Brush3 *b = &l->brushes[i];
         if (brush3_trace_may_touch(b, start, end, half)) brush3_trace_clip(t, b, i, start, end, half);
     }
@@ -161,7 +193,9 @@ bool level_box_fits(const Level *l, Vec3 centre, Vec3 half)
 bool level_box_touches_lava(const Level *l, Vec3 centre, Vec3 half, float margin)
 {
     const Vec3 grown = vec3_add(half, vec3(margin, margin, margin));
-    for (int i = 0; i < l->brush_count; i++) {
+    BrushSet s;
+    brush_set(l, vec3_sub(centre, grown), vec3_add(centre, grown), &s);
+    for (int i = next_brush(&s, 0); i >= 0; i = next_brush(&s, i + 1)) {
         const Brush3 *b = &l->brushes[i];
         if (!material_def(b->material)->lava || !brush3_trace_may_touch(b, centre, centre, grown)) continue;
         Trace3 t;

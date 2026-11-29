@@ -32,6 +32,10 @@ enum { BLOCK = 16, MAX_TOPS = 16 };
 
 /* The current flow field: the row of Nav.flows that nav_flow last chose. */
 #define FLOW(n) ((n)->flows[(n)->flow_slot])
+/* And its search's queue. */
+#define HEAP(n)       ((n)->heap[(n)->flow_slot])
+#define HEAP_POS(n)   ((n)->heap_pos[(n)->flow_slot])
+#define HEAP_COUNT(n) ((n)->heap_count[(n)->flow_slot])
 static const Uint16 NOT_QUEUED = 0xFFFFu;
 static const float CELL_MOST = 1.0f;        /* a very big level's columns grow up to this, metres */
 static const float PLAY_MARGIN = 12.0f;     /* the grid reaches this far past the played part, metres */
@@ -377,8 +381,9 @@ void nav_build(Nav *n, const Level *l)
     for (int s = 0; s < NAV_FLOW_SLOTS; s++) {
         n->flow_targets[s] = -1;
         n->flow_used[s] = 0;
+        n->heap_count[s] = 0;
     }
-    n->heap_count = 0;
+    SDL_memset(n->seen, 0, sizeof n->seen);
     grid_setup(n, l);
     run_pass(n, l, build_column);
     run_pass(n, l, link_column);
@@ -477,18 +482,18 @@ bool nav_line(const Nav *n, int from_node, Vec3 from, Vec3 to, int to_node)
 
 static void heap_place(Nav *n, int i, int node)
 {
-    n->heap[i] = (Uint16)node;
-    n->heap_pos[node] = (Uint16)i;
+    HEAP(n)[i] = (Uint16)node;
+    HEAP_POS(n)[node] = (Uint16)i;
 }
 
 /* Moves the node at i up while it is shorter than its parent. */
 static void heap_up(Nav *n, int i)
 {
-    const int node = n->heap[i];
+    const int node = HEAP(n)[i];
     while (i > 0) {
         const int parent = (i - 1) / 2;
-        if (FLOW(n)[n->heap[parent]] <= FLOW(n)[node]) break;
-        heap_place(n, i, n->heap[parent]);
+        if (FLOW(n)[HEAP(n)[parent]] <= FLOW(n)[node]) break;
+        heap_place(n, i, HEAP(n)[parent]);
         i = parent;
     }
     heap_place(n, i, node);
@@ -497,18 +502,18 @@ static void heap_up(Nav *n, int i)
 /* Takes the shortest node out; the last one sinks from the top to its place. */
 static int heap_pop(Nav *n)
 {
-    const int top = n->heap[0];
-    n->heap_pos[top] = NOT_QUEUED;
-    const int last = n->heap[--n->heap_count];
-    if (n->heap_count == 0) return top;
+    const int top = HEAP(n)[0];
+    HEAP_POS(n)[top] = NOT_QUEUED;
+    const int last = HEAP(n)[--HEAP_COUNT(n)];
+    if (HEAP_COUNT(n) == 0) return top;
     int i = 0;
     for (;;) {
         const int l = 2 * i + 1, r = l + 1;
         int child = l;
-        if (l >= n->heap_count) break;
-        if (r < n->heap_count && FLOW(n)[n->heap[r]] < FLOW(n)[n->heap[l]]) child = r;
-        if (FLOW(n)[n->heap[child]] >= FLOW(n)[last]) break;
-        heap_place(n, i, n->heap[child]);
+        if (l >= HEAP_COUNT(n)) break;
+        if (r < HEAP_COUNT(n) && FLOW(n)[HEAP(n)[r]] < FLOW(n)[HEAP(n)[l]]) child = r;
+        if (FLOW(n)[HEAP(n)[child]] >= FLOW(n)[last]) break;
+        heap_place(n, i, HEAP(n)[child]);
         i = child;
     }
     heap_place(n, i, last);
@@ -519,10 +524,10 @@ static int heap_pop(Nav *n)
 static void heap_offer(Nav *n, int node, float walk)
 {
     FLOW(n)[node] = walk;
-    if (n->heap_pos[node] == NOT_QUEUED) {
-        heap_place(n, n->heap_count++, node);
+    if (HEAP_POS(n)[node] == NOT_QUEUED) {
+        heap_place(n, HEAP_COUNT(n)++, node);
     }
-    heap_up(n, n->heap_pos[node]);
+    heap_up(n, HEAP_POS(n)[node]);
 }
 
 float nav_walk(const Nav *n, int node)
@@ -539,30 +544,30 @@ static void use_slot(Nav *n, int slot)
     n->flow_used[slot] = ++n->flow_clock;
 }
 
-void nav_flow(Nav *n, int target)
+/* A new search of the current field: no walk known, only the target queued. */
+static void search_begin(Nav *n, int target)
 {
-    if (!n->built || target < 0 || target >= n->node_count) return;
-    if (target == n->flow_target) {
-        n->flow_used[n->flow_slot] = ++n->flow_clock;
-        return;
-    }
-    int oldest = 0;
-    for (int s = 0; s < NAV_FLOW_SLOTS; s++) {
-        if (n->flow_targets[s] == target) {   /* kept: no search */
-            use_slot(n, s);
-            return;
-        }
-        if (n->flow_used[s] < n->flow_used[oldest]) oldest = s;
-    }
-    n->flow_targets[oldest] = target;
-    use_slot(n, oldest);
     for (int i = 0; i < n->node_count; i++) {
         FLOW(n)[i] = NAV_FAR;
-        n->heap_pos[i] = NOT_QUEUED;
+        HEAP_POS(n)[i] = NOT_QUEUED;
     }
-    n->heap_count = 0;
+    HEAP_COUNT(n) = 0;
     heap_offer(n, target, 0.0f);
-    while (n->heap_count > 0) {
+}
+
+/* True once 'node''s walk is final: found, and taken out of the queue. */
+static bool settled(const Nav *n, int node)
+{
+    return FLOW(n)[node] < NAV_FAR && HEAP_POS(n)[node] == NOT_QUEUED;
+}
+
+/* Dijkstra's search, going on from where it stopped: takes out the nearest
+ * queued node and offers its neighbours shorter walks, until 'node' is
+ * settled (-1: until the queue is empty). */
+static void search_until(Nav *n, int node)
+{
+    while (HEAP_COUNT(n) > 0) {
+        if (node >= 0 && settled(n, node)) return;
         const int u = heap_pop(n);
         const NavNode *a = &n->nodes[u];
         const int cx = a->col % n->side_x, cz = a->col / n->side_x;
@@ -579,6 +584,38 @@ void nav_flow(Nav *n, int target)
             }
         }
     }
+}
+
+void nav_select(Nav *n, int target)
+{
+    if (!n->built || target < 0 || target >= n->node_count) return;
+    if (target == n->flow_target) {
+        n->flow_used[n->flow_slot] = ++n->flow_clock;
+        return;
+    }
+    int oldest = 0;
+    for (int s = 0; s < NAV_FLOW_SLOTS; s++) {
+        if (n->flow_targets[s] == target) {   /* kept: its search goes on from where it stopped */
+            use_slot(n, s);
+            return;
+        }
+        if (n->flow_used[s] < n->flow_used[oldest]) oldest = s;
+    }
+    n->flow_targets[oldest] = target;
+    use_slot(n, oldest);
+    search_begin(n, target);
+}
+
+void nav_reach(Nav *n, int node)
+{
+    if (!n->built || n->flow_target < 0 || node < 0 || node >= n->node_count) return;
+    search_until(n, node);
+}
+
+void nav_flow(Nav *n, int target)
+{
+    nav_select(n, target);
+    if (n->built && n->flow_target == target) search_until(n, -1);
 }
 
 /* ---- Nearest nodes ---------------------------------------------------------------- */
@@ -613,20 +650,18 @@ int nav_nearest(const Nav *n, Vec3 pos, float radius)
     return best;
 }
 
-/* A breadth-first walk over the links from 'from': heap[] is the queue of
- * nodes to visit, heap_pos marks those already queued (0) or not (0xFFFF).
- * nav_flow sets both afresh before its own search, so borrowing them here
- * leaves the flow field as it was. */
+/* A breadth-first walk over the links from 'from': scratch[] is the queue
+ * of nodes to visit, seen[] marks those already queued (cleared again at
+ * the end, for the next call). */
 int nav_nearest_reachable(Nav *n, int from, Vec3 to)
 {
     if (!n->built || from < 0) return -1;
-    for (int i = 0; i < n->node_count; i++) n->heap_pos[i] = NOT_QUEUED;
     int head = 0, tail = 0, best = from;
     float least = node_distance2(n, from, to);
-    n->heap[tail++] = (Uint16)from;
-    n->heap_pos[from] = 0;
+    n->scratch[tail++] = (Uint16)from;
+    n->seen[from] = 1;
     while (head < tail) {
-        const int u = n->heap[head++];
+        const int u = n->scratch[head++];
         const float d = node_distance2(n, u, to);
         if (d < least) {
             best = u;
@@ -635,12 +670,11 @@ int nav_nearest_reachable(Nav *n, int from, Vec3 to)
         for (int dir = 0; dir < NAV_DIRS; dir++) {
             if (!(n->nodes[u].links & (1u << dir))) continue;
             const int v = link_target(n, u, dir);
-            if (n->heap_pos[v] != NOT_QUEUED) continue;
-            n->heap_pos[v] = 0;
-            n->heap[tail++] = (Uint16)v;
+            if (n->seen[v]) continue;
+            n->seen[v] = 1;
+            n->scratch[tail++] = (Uint16)v;
         }
     }
-    for (int i = 0; i < tail; i++) n->heap_pos[n->heap[i]] = NOT_QUEUED;
-    n->heap_count = 0;
+    for (int i = 0; i < tail; i++) n->seen[n->scratch[i]] = 0;
     return best;
 }

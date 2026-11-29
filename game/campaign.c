@@ -42,6 +42,7 @@ void campaign_build_level(World *w)
     Campaign *c = &w->campaign;
     c->level = SDL_clamp(c->level, 0, LEVEL_COUNT - 1);
     LEVELS[c->level].build(&w->level);
+    level_index(&w->level);   /* the traces' grid, once the level is whole */
     pmove_spawn(&w->player, w->level.spawn, w->level.spawn_yaw);
     SDL_memset(w->monsters, 0, sizeof w->monsters);         /* sizeof an array: all of it, in bytes */
     SDL_memset(w->projectiles, 0, sizeof w->projectiles);

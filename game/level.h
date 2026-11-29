@@ -109,6 +109,27 @@ typedef struct LevelLight {
     Color color;
 } LevelLight;
 
+/* A GRID over the level, seen from above, for the traces: each square
+ * lists the brushes over it, so a trace tests only the brushes near its
+ * move instead of every brush (game/level_grid.c). Built by level_index once
+ * a level is whole; brushes added after it are tested one by one, so a
+ * level is always traced right, indexed or not. A brush over very many
+ * squares (the ground, a mountain) is WIDE: listed once, tested always.
+ * The lists are packed one after another ("first" says where each square's
+ * starts: square s's brushes are refs[first[s]] .. refs[first[s + 1] - 1]). */
+enum { LEVEL_GRID_SIDE = 64, LEVEL_GRID_REFS = 32768 };
+
+typedef struct LevelGrid {
+    bool   built;
+    int    brush_count;                 /* the brushes indexed: 0 .. brush_count - 1 */
+    float  x0, z0;                      /* the corner of square (0, 0) */
+    float  cell;                        /* metres a square's side */
+    int    side_x, side_z;              /* squares along x and z */
+    Uint16 first[LEVEL_GRID_SIDE * LEVEL_GRID_SIDE + 1];
+    Uint16 refs[LEVEL_GRID_REFS];       /* brush numbers */
+    Uint64 wide[LEVEL_MAX_BRUSHES / 64];   /* a bit per brush: tested by every trace */
+} LevelGrid;
+
 typedef struct Level {
     Brush3     brushes[LEVEL_MAX_BRUSHES];
     int        brush_count;
@@ -122,6 +143,7 @@ typedef struct Level {
     LevelLeg   route[LEVEL_MAX_LEGS];   /* the bot's walk, round and round */
     int        route_count;
     LevelLook  look;
+    LevelGrid  grid;           /* level_index: which brushes are where */
 } Level;
 
 /* ---- Building --------------------------------------------------------------- */
@@ -161,6 +183,17 @@ void level_monster(Level *l, int kind, Vec3 pos, float yaw);
 
 /* The level's way out (a THING_EXIT): a pad on the floor at 'pos'. */
 void level_exit(Level *l, Vec3 pos);
+
+/* Indexes the level's brushes for the traces (the grid above). Call it once
+ * the level is built; the campaign does. Without it the traces still work,
+ * only slower. */
+void level_index(Level *l);
+
+/* The brushes that may touch the box from 'lo' to 'hi' (any heights): sets
+ * their bits in 'set' (LEVEL_MAX_BRUSHES / 64 words, cleared here), in
+ * brush order when read lowest bit first. False when the level is not
+ * indexed or the box covers much of it: then the caller tests every brush. */
+bool level_gather(const Level *l, Vec3 lo, Vec3 hi, Uint64 *set);
 
 /* True if 'p' is inside any brush, deeper than 'margin'. */
 bool level_point_solid(const Level *l, Vec3 p, float margin);

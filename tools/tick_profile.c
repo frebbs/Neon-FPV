@@ -84,6 +84,10 @@ int main(int argc, char **argv)
             build_ms = now_ms() - start;
         }
         w->cheat_immortal = true;   /* the bot plays on, whatever hits it */
+        const LevelGrid *g = &w->level.grid;
+        printf("level %d: %d brushes, grid %s %dx%d squares of %.1f m, %d listed, nav %d nodes\n", level + 1,
+               w->level.brush_count, g->built ? "built" : "NOT built", g->side_x, g->side_z, (double)g->cell,
+               g->first[g->side_x * g->side_z], w->nav.node_count);
         play_level(w, ticks, build_ms);
     }
     return 0;

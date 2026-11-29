@@ -59,6 +59,7 @@ set(NEON_GAME_SOURCES
         game/ship.c
         game/howto_pages.c
         game/level.c
+        game/level_grid.c
         game/level_hangar.c
         game/level_outpost.c
         game/level_station.c

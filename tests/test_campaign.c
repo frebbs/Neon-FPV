@@ -86,8 +86,8 @@ static void test_nav_reaches_exit(void)
         CHECK(from >= 0 && to >= 0);
         if (from < 0 || to < 0) continue;
         nav_flow(&w->nav, to);
-        if (w->nav.flow[from] >= NAV_FAR) fprintf(stderr, "level %d: no way from the start to the exit\n", i);
-        CHECK(w->nav.flow[from] < NAV_FAR);
+        if (nav_walk(&w->nav, from) >= NAV_FAR) fprintf(stderr, "level %d: no way from the start to the exit\n", i);
+        CHECK(nav_walk(&w->nav, from) < NAV_FAR);
     }
 }
 

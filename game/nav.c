@@ -29,6 +29,9 @@
 
 /* The method's own numbers (not design): */
 enum { BLOCK = 16, MAX_TOPS = 16 };
+
+/* The current flow field: the row of Nav.flows that nav_flow last chose. */
+#define FLOW(n) ((n)->flows[(n)->flow_slot])
 static const Uint16 NOT_QUEUED = 0xFFFFu;
 static const float CELL_MOST = 1.0f;        /* a very big level's columns grow up to this, metres */
 static const float PLAY_MARGIN = 12.0f;     /* the grid reaches this far past the played part, metres */
@@ -369,6 +372,12 @@ void nav_build(Nav *n, const Level *l)
     n->node_count = 0;
     n->dropped = 0;
     n->flow_target = -1;
+    n->flow_slot = 0;
+    n->flow_clock = 0;
+    for (int s = 0; s < NAV_FLOW_SLOTS; s++) {
+        n->flow_targets[s] = -1;
+        n->flow_used[s] = 0;
+    }
     n->heap_count = 0;
     grid_setup(n, l);
     run_pass(n, l, build_column);
@@ -427,12 +436,12 @@ int nav_downhill(const Nav *n, int node)
     if (!n->built || node < 0 || n->flow_target < 0) return -1;
     const NavNode *v = &n->nodes[node];
     int best = -1;
-    float least = n->flow[node];
+    float least = FLOW(n)[node];
     for (int d = 0; d < NAV_DIRS; d++) {
         if (!(v->links & (1u << d))) continue;
         const int u = link_target(n, node, d);
-        const float walk = n->flow[u] + step_cost(n, node, d);
-        if (n->flow[u] < n->flow[node] && walk <= least + 0.001f) {
+        const float walk = FLOW(n)[u] + step_cost(n, node, d);
+        if (FLOW(n)[u] < FLOW(n)[node] && walk <= least + 0.001f) {
             best = u;
             least = walk;
         }
@@ -478,7 +487,7 @@ static void heap_up(Nav *n, int i)
     const int node = n->heap[i];
     while (i > 0) {
         const int parent = (i - 1) / 2;
-        if (n->flow[n->heap[parent]] <= n->flow[node]) break;
+        if (FLOW(n)[n->heap[parent]] <= FLOW(n)[node]) break;
         heap_place(n, i, n->heap[parent]);
         i = parent;
     }
@@ -497,8 +506,8 @@ static int heap_pop(Nav *n)
         const int l = 2 * i + 1, r = l + 1;
         int child = l;
         if (l >= n->heap_count) break;
-        if (r < n->heap_count && n->flow[n->heap[r]] < n->flow[n->heap[l]]) child = r;
-        if (n->flow[n->heap[child]] >= n->flow[last]) break;
+        if (r < n->heap_count && FLOW(n)[n->heap[r]] < FLOW(n)[n->heap[l]]) child = r;
+        if (FLOW(n)[n->heap[child]] >= FLOW(n)[last]) break;
         heap_place(n, i, n->heap[child]);
         i = child;
     }
@@ -509,19 +518,46 @@ static int heap_pop(Nav *n)
 /* A shorter walk found for 'node': into the queue, or up in it. */
 static void heap_offer(Nav *n, int node, float walk)
 {
-    n->flow[node] = walk;
+    FLOW(n)[node] = walk;
     if (n->heap_pos[node] == NOT_QUEUED) {
         heap_place(n, n->heap_count++, node);
     }
     heap_up(n, n->heap_pos[node]);
 }
 
+float nav_walk(const Nav *n, int node)
+{
+    if (n->flow_target < 0 || node < 0 || node >= n->node_count) return NAV_FAR;
+    return FLOW(n)[node];
+}
+
+/* Makes slot 'slot' the current field, and notes it was used now. */
+static void use_slot(Nav *n, int slot)
+{
+    n->flow_slot = slot;
+    n->flow_target = n->flow_targets[slot];
+    n->flow_used[slot] = ++n->flow_clock;
+}
+
 void nav_flow(Nav *n, int target)
 {
-    if (!n->built || target < 0 || target >= n->node_count || target == n->flow_target) return;
-    n->flow_target = target;
+    if (!n->built || target < 0 || target >= n->node_count) return;
+    if (target == n->flow_target) {
+        n->flow_used[n->flow_slot] = ++n->flow_clock;
+        return;
+    }
+    int oldest = 0;
+    for (int s = 0; s < NAV_FLOW_SLOTS; s++) {
+        if (n->flow_targets[s] == target) {   /* kept: no search */
+            use_slot(n, s);
+            return;
+        }
+        if (n->flow_used[s] < n->flow_used[oldest]) oldest = s;
+    }
+    n->flow_targets[oldest] = target;
+    use_slot(n, oldest);
     for (int i = 0; i < n->node_count; i++) {
-        n->flow[i] = NAV_FAR;
+        FLOW(n)[i] = NAV_FAR;
         n->heap_pos[i] = NOT_QUEUED;
     }
     n->heap_count = 0;
@@ -538,8 +574,8 @@ void nav_flow(Nav *n, int target)
             for (int j = 0; j < n->col_count[col]; j++) {
                 const int v = n->col_first[col] + j;
                 if (!(n->nodes[v].links & (1u << back)) || link_target(n, v, back) != u) continue;
-                const float walk = n->flow[u] + step_cost(n, v, back);
-                if (walk < n->flow[v]) heap_offer(n, v, walk);
+                const float walk = FLOW(n)[u] + step_cost(n, v, back);
+                if (walk < FLOW(n)[v]) heap_offer(n, v, walk);
             }
         }
     }

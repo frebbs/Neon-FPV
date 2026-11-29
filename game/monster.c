@@ -196,7 +196,7 @@ static Vec3 choose_aim(const Monster *m, const Nav *nav, Vec3 target)
     if (nav == NULL || !nav->built || m->node < 0) return target;   /* off the map: straight at it */
     const Vec3 pos = m->body.pos;
     if (m->player_node >= 0 && nav_line(nav, m->node, pos, target, m->player_node)) return target;
-    if (m->goal < 0 || nav->flow_target != m->goal || nav->flow[m->node] >= NAV_FAR) return pos;
+    if (m->goal < 0 || nav->flow_target != m->goal || nav_walk(nav, m->node) >= NAV_FAR) return pos;
     int u = m->node, best = -1;
     for (int k = 0; k < LOOKAHEAD; k++) {
         const int v = nav_downhill(nav, u);
@@ -228,7 +228,7 @@ void mind_find_way(Monster *m, Nav *nav, Vec3 target, float dt)
             m->goal_for = m->player_node;
             m->goal = m->player_node;
             nav_flow(nav, m->goal);
-            if (m->node >= 0 && nav->flow[m->node] >= NAV_FAR) m->goal = nav_nearest_reachable(nav, m->node, target);
+            if (m->node >= 0 && nav_walk(nav, m->node) >= NAV_FAR) m->goal = nav_nearest_reachable(nav, m->node, target);
         }
     }
     if (m->goal >= 0) nav_flow(nav, m->goal);   /* shared: another monster may have led it elsewhere */

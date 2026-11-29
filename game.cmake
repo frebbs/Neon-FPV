@@ -74,5 +74,9 @@ set(NEON_GAME_SHADERS
         game/shaders/depth3d.frag
 )
 
+# The game's own command-line tools (tools/<name>.c), built on request as
+# neon_<id>_<name>: tick_profile times the rules on every level.
+set(NEON_GAME_TOOLS tick_profile)
+
 # The game's own tests (tests/test_<name>.c in this folder).
 set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw)

@@ -136,8 +136,8 @@ static void test_nav_hangar(void)
      * gallery's edge there is no way straight up. */
     const int floor = nav_find(&g_nav, vec3(10, 0, 10), 0.5f);
     nav_flow(&g_nav, gallery);
-    CHECK(floor >= 0 && g_nav.flow[floor] < NAV_FAR);
-    CHECK(g_nav.flow[floor] > 30.0f);   /* round by the stairs, not 7 m over the railing */
+    CHECK(floor >= 0 && nav_walk(&g_nav, floor) < NAV_FAR);
+    CHECK(nav_walk(&g_nav, floor) > 30.0f);   /* round by the stairs, not 7 m over the railing */
     CHECK(!nav_line(&g_nav, floor, vec3(10, 0, 10), vec3(17, 4, 10), gallery));
     /* A level with no brushes builds an empty nav and finds nothing. */
     static Level empty;
@@ -154,7 +154,7 @@ static void test_nav_pit(void)
     const int south = nav_find(&g_nav, vec3(4, 0, -10), 0.5f), north = nav_find(&g_nav, vec3(-4, 0, 10), 0.5f);
     CHECK(south >= 0 && north >= 0);
     nav_flow(&g_nav, north);
-    CHECK(g_nav.flow[south] < NAV_FAR);
+    CHECK(nav_walk(&g_nav, south) < NAV_FAR);
     CHECK(!nav_line(&g_nav, south, vec3(4, 0, -10), vec3(-4, 0, 10), north));   /* straight: over the lava */
     /* Follow the flow: it keeps to the bridge. */
     int u = south, steps = 0;

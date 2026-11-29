@@ -47,6 +47,7 @@ enum {
     NAV_MAX_LAYERS = 4,                            /* nodes in one column at most (2 bits each in a link) */
     NAV_MAX_NODES = 65535,
     NAV_DIRS = 8,                                  /* the columns round a column: E, NE, N, NW, W, SW, S, SE */
+    NAV_FLOW_SLOTS = 6,                            /* flow fields kept at once (see Nav.flows) */
 };
 
 #define NAV_CELL 0.5f       /* metres: a column's side (the method's, not a design number) */
@@ -74,9 +75,18 @@ typedef struct Nav {
     int     node_count;
     int     dropped;                       /* nodes refused (a full array or column): should stay 0 */
 
-    /* The flow field (nav_flow): rebuilt when the player's node changes. */
-    int     flow_target;                   /* the node it leads to, -1 none yet */
-    float   flow[NAV_MAX_NODES];           /* metres of walk from each node to it (NAV_FAR: no way) */
+    /* The flow fields (nav_flow). Several are KEPT, each leading to its own
+     * target node: the player's, and the places monsters that cannot reach
+     * the player head for instead. Monsters with different goals then share
+     * the searches already made, instead of each running a whole new one
+     * every tick (a search of the outpost's map is the slowest thing in a
+     * tick). A new target takes the slot used longest ago. */
+    int     flow_target;                   /* the CURRENT field's target, -1 none yet (nav_walk reads that field) */
+    int     flow_slot;                     /* which of flows[] it is */
+    int     flow_targets[NAV_FLOW_SLOTS];  /* each slot's target, -1 empty */
+    Uint32  flow_used[NAV_FLOW_SLOTS];     /* when each slot was last asked for (a counter) */
+    Uint32  flow_clock;                    /* that counter */
+    float   flows[NAV_FLOW_SLOTS][NAV_MAX_NODES];  /* metres of walk from each node to the slot's target (NAV_FAR: no way) */
     Uint16  heap[NAV_MAX_NODES];           /* the search's queue: a binary heap of node numbers, nearest first */
     Uint16  heap_pos[NAV_MAX_NODES];       /* where each node is in it (0xFFFF: not there) */
     int     heap_count;
@@ -94,9 +104,14 @@ int nav_find(const Nav *n, Vec3 feet, float below);
 /* Where a node is: the middle of its column, at its feet's height. */
 Vec3 nav_pos(const Nav *n, int node);
 
-/* Makes the flow field lead to 'target' (a node). Nothing to do if it
- * already does. */
+/* Makes the CURRENT flow field the one leading to 'target' (a node): a kept
+ * one if there is one (no search), else a new search in the slot used
+ * longest ago. Nothing to do if it already leads there. */
 void nav_flow(Nav *n, int target);
+
+/* The current flow field at 'node': metres of walk from it to the target
+ * (NAV_FAR: no way, or no field yet). */
+float nav_walk(const Nav *n, int node);
 
 /* The flow's next node from 'node': the linked neighbour with the shortest
  * walk to the target. -1 if there is none (no way, or already there). */

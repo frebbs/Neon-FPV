@@ -52,3 +52,11 @@ new list re-runs CMake and rebuilds its includers.
 The hook `GAME_FRAME_INPUT(world, input)`: the game sees the mouse's motion since the last tick each drawn frame, so a
 first-person view turns with the mouse instead of a tick behind it. Neon FPV uses it (`fpv_frame_input`); on an engine
 without it the game builds and plays as before.
+
+## Gap: the save test's buffer and a game with many actions (found 2026-11-29)
+The engine's `test_systems` (save round trip) formats the whole settings file into a 2048-byte buffer. Every action
+adds five lines (two keys, two pad buttons, a mouse button), about 70 to 110 bytes: with the weapon keys (1 2 3, next,
+last) this game's file passed 2048 bytes and the engine's test failed for it, though the game itself saves fine. The
+weapon actions have short save names (`w1`, `wnext`...) to fit; the file is now about 1930 bytes, so the next few
+actions will not. The test could size its buffer from `ACTION_COUNT` (or format into a larger one), and the engine
+could say in MAKING_A_GAME how long a save file may grow.

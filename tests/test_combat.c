@@ -261,20 +261,20 @@ static void test_pickups(void)
     pickup_place(&p, PICKUP_HEALTH, vec3(0, 0, 0));
     CHECK(pickup_present(&p));
     /* Full health: touched but not taken. */
-    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 0, 0), false), half, &v) && pickup_present(&p));
+    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 0, 0), false), half, &v, NULL) && pickup_present(&p));
     v.health = 50;
     /* Too far sideways, or far above: not touched. */
     const float away = half.x + tune.pickup_radius + 0.1f;
-    CHECK(!pickup_touch(&p, pmove_centre(vec3(away, 0, 0), false), half, &v));
-    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 5, 0), false), half, &v));
+    CHECK(!pickup_touch(&p, pmove_centre(vec3(away, 0, 0), false), half, &v, NULL));
+    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 5, 0), false), half, &v, NULL));
     /* Just within reach: taken. */
     const float near = half.x + tune.pickup_radius - 0.05f;
-    CHECK(pickup_touch(&p, pmove_centre(vec3(near, 0, 0), false), half, &v));
+    CHECK(pickup_touch(&p, pmove_centre(vec3(near, 0, 0), false), half, &v, NULL));
     CHECK(v.health == SDL_min(tune.health_max, 50 + tune.pickup_health) && v.pickup_flash == 1.0f);
     CHECK(!pickup_present(&p));
     /* Gone until it comes back. */
     v.health = 50;
-    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 0, 0), false), half, &v));
+    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 0, 0), false), half, &v, NULL));
     for (int i = 0; (float)i * GAME_TICK_DT < tune.pickup_respawn + 0.1f; i++) pickup_tick(&p, GAME_TICK_DT);
     CHECK(pickup_present(&p));
     /* Armour: green taken, then a second green refused, a yellow taken. */
@@ -282,10 +282,10 @@ static void test_pickups(void)
     pickup_place(&g, PICKUP_ARMOUR_GREEN, vec3(0, 0, 0));
     pickup_place(&y, PICKUP_ARMOUR_YELLOW, vec3(0, 0, 0));
     const Vec3 c = pmove_centre(vec3(0, 0, 0), false);
-    CHECK(pickup_touch(&g, c, half, &v) && v.armour_type == ARMOUR_GREEN);
+    CHECK(pickup_touch(&g, c, half, &v, NULL) && v.armour_type == ARMOUR_GREEN);
     pickup_place(&g, PICKUP_ARMOUR_GREEN, vec3(0, 0, 0));
-    CHECK(!pickup_touch(&g, c, half, &v));
-    CHECK(pickup_touch(&y, c, half, &v) && v.armour_type == ARMOUR_YELLOW);
+    CHECK(!pickup_touch(&g, c, half, &v, NULL));
+    CHECK(pickup_touch(&y, c, half, &v, NULL) && v.armour_type == ARMOUR_YELLOW);
 }
 
 /* ---- Whole games ------------------------------------------------------------- */

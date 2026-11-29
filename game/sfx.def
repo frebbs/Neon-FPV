@@ -82,3 +82,40 @@ GAME_SFX(CAMPAIGN_WON, "campaign_won", { .layer_count = 2, .layers = {
 
 GAME_SFX_IMPORTANT(EXIT_CHIME)
 GAME_SFX_IMPORTANT(CAMPAIGN_WON)
+
+/* ---- The weapons (game/weapons.h) ---- */
+
+/* The rocket launcher: a breathy whoomp of noise opening up, over a low rising roar. */
+GAME_SFX(ROCKET_LAUNCH, "rocket_launch", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 900, .freq_end = 3500, .duration = 0.55f, .attack = 0.01f, .decay_power = 1.3f, .volume = 0.45f, .filter_start = 0.12f, .filter_end = 0.5f },
+        { .wave = WAVE_SAW, .freq_start = 70, .freq_end = 140, .duration = 0.45f, .attack = 0.005f, .decay_power = 1.2f, .volume = 0.3f, .filter_start = 0.25f, .filter_end = 0.1f } } })
+
+/* The plasma rifle: a short bright zip falling fast over a soft square buzz. */
+GAME_SFX(PLASMA_SHOT, "plasma_shot", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 1900, .freq_end = 620, .duration = 0.1f, .attack = 0.001f, .decay_power = 1.6f, .volume = 0.35f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_SQUARE, .freq_start = 480, .freq_end = 240, .duration = 0.08f, .attack = 0.001f, .decay_power = 1.5f, .volume = 0.12f, .duty = 0.25f, .filter_start = 0.6f, .filter_end = 0.2f } } })
+
+/* A plasma bolt strikes: a crackling fizz. */
+GAME_SFX(PLASMA_HIT, "plasma_hit", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 7000, .freq_end = 2500, .duration = 0.12f, .attack = 0.001f, .decay_power = 1.5f, .volume = 0.22f, .filter_start = 0.8f, .filter_end = 0.4f },
+        { .wave = WAVE_SINE, .freq_start = 900, .freq_end = 300, .duration = 0.06f, .attack = 0.001f, .decay_power = 1.4f, .volume = 0.2f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+
+/* A weapon changed: two metal clacks, the second higher. */
+GAME_SFX(WEAPON_SWITCH, "weapon_switch", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 3000, .freq_end = 1200, .duration = 0.09f, .attack = 0.001f, .decay_power = 2.0f, .volume = 0.3f, .filter_start = 0.5f, .filter_end = 0.2f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 420, .freq_end = 420, .duration = 0.16f, .attack = 0.001f, .decay_power = 2.2f, .volume = 0.22f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 2, .step_ratio = 1.498f } } })
+
+/* Out of ammo: a dry hollow click. */
+GAME_SFX(DRY_CLICK, "dry_click", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 5000, .freq_end = 2000, .duration = 0.04f, .attack = 0.001f, .decay_power = 2.5f, .volume = 0.3f, .filter_start = 0.6f, .filter_end = 0.3f },
+        { .wave = WAVE_SQUARE, .freq_start = 1300, .freq_end = 900, .duration = 0.03f, .attack = 0.001f, .decay_power = 2.0f, .volume = 0.1f, .duty = 0.2f, .filter_start = 0.5f, .filter_end = 0.3f } } })
+
+/* A weapon picked up: a heavy clack and a rising chord of fifths. */
+GAME_SFX(WEAPON_PICKUP, "weapon_pickup", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 2200, .freq_end = 500, .duration = 0.14f, .attack = 0.001f, .decay_power = 1.8f, .volume = 0.35f, .filter_start = 0.5f, .filter_end = 0.1f },
+        { .wave = WAVE_SQUARE, .freq_start = 262, .freq_end = 262, .duration = 0.5f, .attack = 0.005f, .decay_power = 1.2f, .volume = 0.2f, .duty = 0.35f, .filter_start = 0.6f, .filter_end = 0.3f, .steps = 3, .step_ratio = 1.498f } } })
+
+/* Ammo picked up: a short metallic double tick. */
+GAME_SFX(AMMO_PICKUP, "ammo_pickup", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 880, .freq_end = 880, .duration = 0.14f, .attack = 0.001f, .decay_power = 1.8f, .volume = 0.25f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 2, .step_ratio = 1.26f },
+        { .wave = WAVE_NOISE, .freq_start = 4000, .freq_end = 1500, .duration = 0.05f, .attack = 0.001f, .decay_power = 2.0f, .volume = 0.2f, .filter_start = 0.6f, .filter_end = 0.3f } } })

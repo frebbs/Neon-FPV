@@ -23,5 +23,10 @@ void combat_level_start(World *w);
 /* One tick of the fight, after the player has moved. */
 void combat_tick(World *w, const Input *in, float dt);
 
+/* Hurts monster 'm' by 'damage' from direction 'dir' (the player's
+ * weapons: game/weapons.c): a kill scores (points, EVT_KILL), a wound is
+ * EVT_MONSTER_PAIN. True if it died. A dead monster takes nothing. */
+bool combat_hurt_monster(World *w, Monster *m, int damage, Vec3 dir);
+
 /* The emit of world.c, shared. */
 void world_emit(World *w, EventType type, int value);

@@ -36,6 +36,11 @@ set(NEON_GAME_SOURCES
         game/pmove.c
         game/vitals.c
         game/shotgun.c
+        game/weapons.c
+        game/viewmodel_arms.c
+        game/arms_draw.c
+        game/hud_weapons.c
+        game/dev_scene.c
         game/pickup.c
         game/monster.c
         game/monster_kinds.c
@@ -101,4 +106,4 @@ set(NEON_GAME_SHADERS
 set(NEON_GAME_TOOLS tick_profile)
 
 # The game's own tests (tests/test_<name>.c in this folder).
-set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw)
+set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw weapons)

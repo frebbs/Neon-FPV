@@ -45,6 +45,7 @@
 #include "game/vitals.h"
 #include "game/shotgun.h"
 #include "game/pickup.h"
+#include "game/weapons.h"
 #include "game/monster.h"
 #include "game/effects.h"
 #include "game/projectile.h"
@@ -99,7 +100,8 @@ typedef struct World {
 
     /* Stage 4: the fight (game/combat.c). */
     Vitals     vitals;
-    Shotgun    gun;
+    Shotgun    gun;                 /* the timers of the weapon in hand (all three share them) */
+    Arsenal    arms;                /* the weapons held, their ammo, the rockets and bolts in flight (game/weapons.h) */
     bool       dead;                /* the player is down: the view sinks, then a respawn or the end */
     float      dead_time;           /* seconds since dying */
     float      protect_time;        /* seconds left of the protection after a respawn */

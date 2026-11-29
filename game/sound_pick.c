@@ -6,7 +6,9 @@
  * The engine looks up an event's row first (its own for its events, the
  * game's game/sounds.def for the game's), then asks this hook, which may
  * change the sound and its loudness, or return false for silence:
- *   EVT_SHOT_FIRED   the shotgun's boom, not the engine's "pew"
+ *   EVT_SHOT_FIRED   by its weapon (value: game/weapons.h's WeaponId): the
+ *                    shotgun's boom, the rocket's whoomp, the plasma's zip
+ *   EVT_PICKUP       a weapon's chord, ammo's tick, else the row's sparkle
  *   EVT_MONSTER_FIRE a drone's bolt zaps; a spitter's acid hisses (the row)
  *   EVT_PROJECTILE_HIT louder when it struck the player (value 1)
  * Runs on the main thread from the event bus; it only reads the event.
@@ -14,13 +16,19 @@
 #include "game/game_info.h"
 
 #include "game/projectile.h"
+#include "game/weapons.h"
+#include "game/pickup.h"
 
 bool fpv_sound_for_event(const GameEvent *e, SfxId *id, float *volume)
 {
     switch (e->type) {
     case EVT_SHOT_FIRED:
-        *id = SFX_SHOTGUN;
-        *volume = 0.9f;
+        *id = e->value == (int)WEAPON_ROCKETS ? SFX_ROCKET_LAUNCH : e->value == (int)WEAPON_PLASMA ? SFX_PLASMA_SHOT : SFX_SHOTGUN;
+        *volume = e->value == (int)WEAPON_PLASMA ? 0.55f : 0.9f;
+        break;
+    case EVT_PICKUP:
+        if (pickup_is_weapon((PickupType)e->value)) *id = SFX_WEAPON_PICKUP;
+        if (e->value >= (int)PICKUP_SHELLS && e->value <= (int)PICKUP_CELLS) *id = SFX_AMMO_PICKUP;
         break;
     case EVT_MONSTER_FIRE:
         if (e->value == (int)PROJECTILE_BOLT) *id = SFX_BOLT_ZAP;

@@ -416,3 +416,59 @@ TI(level_bonus, 0, 100000,
    "points for finishing a level (x the difficulty's multiplier)")
 TF(level_banner_time, 0.0f, 30.0f,
    "seconds the level's number and name stay on the HUD at its start")
+
+/* ---- The weapons and their ammo (game/weapons.c, game/pickup.c) ------------- */
+TSECTION("Weapons and ammo")
+TI(shells_start, 0, 1000,
+   "shells the shotgun holds at the start of a game and of a life")
+TIA(ammo_max, 3, 0, 10000, "the most ammo the player can carry", "shells rockets cells")
+TIA(ammo_pickup, 3, 0, 10000, "ammo one ammo pickup gives", "shells rockets cells")
+TIA(weapon_ammo, 3, 0, 10000, "ammo that comes with a weapon picked up", "shotgun rockets plasma")
+TF(rocket_speed, 1.0f, 200.0f,
+   "how fast a rocket flies, metres per second")
+TF(rocket_refire, 0.05f, 5.0f,
+   "seconds between two rockets")
+TF(rocket_life, 0.1f, 60.0f,
+   "seconds a rocket flies before it is gone (it met nothing)")
+TF(rocket_radius, 0.1f, 50.0f,
+   "how far a rocket's blast reaches, metres")
+TI(rocket_damage, 0, 10000,
+   "a rocket's blast damage at its heart")
+TI(rocket_hit_damage, 0, 10000,
+   "extra damage to a monster a rocket strikes directly")
+TF(rocket_blast_back, 0.0f, 2.0f,
+   "the blast goes off this far back along the rocket's way from what it struck, metres")
+TF(rocket_trail_interval, 0.005f, 1.0f,
+   "seconds between two puffs of a rocket's smoke trail")
+TF(rocket_trail_delay, 0.0f, 2.0f,
+   "seconds a rocket flies before its smoke starts (none in the player's face)")
+TF(plasma_speed, 1.0f, 400.0f,
+   "how fast a plasma bolt flies, metres per second")
+TF(plasma_refire, 0.02f, 5.0f,
+   "seconds between two plasma bolts")
+TF(plasma_life, 0.1f, 60.0f,
+   "seconds a plasma bolt flies before it is gone")
+TI(plasma_damage, 0, 10000,
+   "a plasma bolt's damage")
+TF(shot_start_drop, 0.0f, 1.0f,
+   "how far below the eye rockets and bolts start, metres")
+TF(weapon_lower_time, 0.0f, 3.0f,
+   "seconds the weapon in hand takes to go down when another is chosen")
+TF(weapon_raise_time, 0.0f, 3.0f,
+   "seconds the chosen weapon takes to come up")
+TF(empty_click_delay, 0.0f, 5.0f,
+   "seconds between two clicks of a weapon with no ammo")
+TFA(weapon_kick, 3, 0.0f, 2.0f, "how hard each weapon kicks the gun in view (1: the shotgun)", "shotgun rockets plasma")
+TFA(weapon_shake, 3, 0.0f, 2.0f, "the screen shake of each weapon's shot", "shotgun rockets plasma")
+TF(weapon_swap_drop, 0.0f, 1.0f,
+   "how far the gun in view goes down while weapons are changed, metres")
+TF(rocket_light_radius, 0.0f, 50.0f,
+   "how far a rocket's flame lights, metres")
+TF(rocket_light_strength, 0.0f, 20.0f,
+   "how bright a rocket's flame is (1: as a lamp)")
+TF(plasma_light_radius, 0.0f, 50.0f,
+   "how far a plasma bolt lights, metres")
+TF(plasma_light_strength, 0.0f, 20.0f,
+   "how bright a plasma bolt's light is (1: as a lamp)")
+TF(plasma_bolt_size, 0.01f, 1.0f,
+   "a plasma bolt's size as drawn, metres")

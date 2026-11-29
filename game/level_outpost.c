@@ -546,6 +546,14 @@ static void build_things(Level *l)
     level_thing(l, THING_HEALTH, vec3(-46, 2.2f, 0), 0);
     level_thing(l, THING_ARMOUR_GREEN, vec3(28, 0.42f, -23), 0);
     level_thing(l, THING_ARMOUR_YELLOW, vec3(6, DECK_TOP, 29), 0);
+    /* The weapons (game/weapons.h): the rocket launcher waits up on the
+     * tower's deck, the reward for the climb; its rockets on the walkway and
+     * the mesa; shells in the hall and by the pad. */
+    level_thing(l, THING_WEAPON_ROCKETS, vec3(-31.5f, DECK_TOP, 12), 0);
+    level_thing(l, THING_ROCKETS, vec3(-21, DECK_TOP, 19.5f), 0);
+    level_thing(l, THING_ROCKETS, vec3(42.5f, MESA_TOP, 36), 0);
+    level_thing(l, THING_SHELLS, vec3(-4.5f, FLOOR_TOP, 30), 0);
+    level_thing(l, THING_SHELLS, vec3(29.5f, 0.42f, -23), 0);
     /* The campaign's monsters: zombies and stalkers first on the way in,
      * then the hall, the tower and its walkway, a brute by the fissure,
      * drones over the pad and the mesa, spitters holding the mesa round

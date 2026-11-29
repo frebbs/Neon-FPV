@@ -17,6 +17,7 @@
 #include "core/tuning.h"
 #include "game/scene3d.h"
 #include "game/actor_draw.h"
+#include "game/arms_draw.h"   /* hud_weapons_draw */
 #include "render/font.h"
 #include "ui/hud.h"   /* hud_size: bigger with Settings > Accessibility > HUD SIZE */
 
@@ -170,9 +171,10 @@ static void draw_hud(const World *w, Renderer *r)
         snprintf(text, sizeof text, "3D DROPPED %u", (unsigned)d->dropped);
         font_draw_text(r, text, vec2(m, y + size * 3.2f), size * 0.8f, FONT_ALIGN_LEFT, (Color){ 1, 0.3f, 0.2f, 1 });
     }
-    font_draw_text(r, "MOUSE LOOK   WASD MOVE   LEFT CLICK FIRE   SPACE JUMP   CTRL CROUCH   ESC MENU",
+    font_draw_text(r, "MOUSE LOOK   WASD MOVE   LEFT CLICK FIRE   1 2 3 OR WHEEL WEAPON   SPACE JUMP   CTRL CROUCH   ESC MENU",
                    vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT - m - size), size * 0.7f, FONT_ALIGN_CENTER, HUD_DIM);
     draw_vitals(w, r, size);
+    hud_weapons_draw(w, r, size);
     draw_campaign(w, r, size);
     if (w->cheated && !w->demo) {
         font_draw_text(r, "DEV", vec2((float)GAME_WIDTH - m, y), size * 0.7f, FONT_ALIGN_RIGHT, (Color){ 1.0f, 0.55f, 0.1f, 1.0f });

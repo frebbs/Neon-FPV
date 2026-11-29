@@ -34,21 +34,46 @@ static bool touches(const Pickup *p, Vec3 centre, Vec3 half)
     return bottom <= p->pos.y + tune.pickup_height && top >= p->pos.y;
 }
 
-/* What taking it does: true if it did anything. */
-static bool apply(PickupType type, Vitals *v)
+bool pickup_type_of_thing(ThingType type, PickupType *out)
 {
     switch (type) {
-    case PICKUP_HEALTH:        return vitals_heal(v, tune.pickup_health, tune.health_max);
-    case PICKUP_ARMOUR_GREEN:  return vitals_give_armour(v, ARMOUR_GREEN);
-    case PICKUP_ARMOUR_YELLOW: return vitals_give_armour(v, ARMOUR_YELLOW);
-    case PICKUP_TYPE_COUNT:    break;
+    case THING_HEALTH:         *out = PICKUP_HEALTH; return true;
+    case THING_ARMOUR_GREEN:   *out = PICKUP_ARMOUR_GREEN; return true;
+    case THING_ARMOUR_YELLOW:  *out = PICKUP_ARMOUR_YELLOW; return true;
+    case THING_WEAPON_ROCKETS: *out = PICKUP_WEAPON_ROCKETS; return true;
+    case THING_WEAPON_PLASMA:  *out = PICKUP_WEAPON_PLASMA; return true;
+    case THING_SHELLS:         *out = PICKUP_SHELLS; return true;
+    case THING_ROCKETS:        *out = PICKUP_ROCKETS; return true;
+    case THING_CELLS:          *out = PICKUP_CELLS; return true;
+    default:                   return false;   /* spawn points, monsters, exits, and anything added later */
+    }
+}
+
+bool pickup_is_weapon(PickupType type)
+{
+    return type == PICKUP_WEAPON_ROCKETS || type == PICKUP_WEAPON_PLASMA;
+}
+
+/* What taking it does: true if it did anything. 'arms' may be NULL. */
+static bool apply(PickupType type, Vitals *v, Arsenal *arms)
+{
+    switch (type) {
+    case PICKUP_HEALTH:         return vitals_heal(v, tune.pickup_health, tune.health_max);
+    case PICKUP_ARMOUR_GREEN:   return vitals_give_armour(v, ARMOUR_GREEN);
+    case PICKUP_ARMOUR_YELLOW:  return vitals_give_armour(v, ARMOUR_YELLOW);
+    case PICKUP_WEAPON_ROCKETS: return arms != NULL && weapons_give(arms, WEAPON_ROCKETS);
+    case PICKUP_WEAPON_PLASMA:  return arms != NULL && weapons_give(arms, WEAPON_PLASMA);
+    case PICKUP_SHELLS:  return arms != NULL && weapons_give_ammo(arms, WEAPON_SHOTGUN, tune.ammo_pickup[WEAPON_SHOTGUN]);
+    case PICKUP_ROCKETS: return arms != NULL && weapons_give_ammo(arms, WEAPON_ROCKETS, tune.ammo_pickup[WEAPON_ROCKETS]);
+    case PICKUP_CELLS:   return arms != NULL && weapons_give_ammo(arms, WEAPON_PLASMA, tune.ammo_pickup[WEAPON_PLASMA]);
+    case PICKUP_TYPE_COUNT:     break;
     }
     return false;
 }
 
-bool pickup_touch(Pickup *p, Vec3 centre, Vec3 half, Vitals *v)
+bool pickup_touch(Pickup *p, Vec3 centre, Vec3 half, Vitals *v, Arsenal *arms)
 {
-    if (!pickup_present(p) || !touches(p, centre, half) || !apply(p->type, v)) return false;
+    if (!pickup_present(p) || !touches(p, centre, half) || !apply(p->type, v, arms)) return false;
     v->pickup_flash = 1.0f;
     p->respawn = tune.pickup_respawn;
     return true;

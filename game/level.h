@@ -33,6 +33,10 @@ typedef enum Material {
     MAT_SAND,         /* a planet's wind-blown dust: the ground outside */
     MAT_HULL,         /* painted hull plating: the outpost's buildings */
     MAT_GLASS,        /* glowing glass panels, screens, crystals (glow) */
+    /* The forest's (game/level_forest.c): */
+    MAT_MOSS,         /* a jungle's mossy ground */
+    MAT_TOXIC,        /* a glowing green pool: hurts as lava does */
+    MAT_RUIN,         /* old carved stone: the ruins' blocks and pillars */
     MAT_COUNT
 } Material;
 
@@ -245,6 +249,12 @@ void level_build_outpost(Level *l);
  * space station: an airlock, a reactor room round a coolant pit with
  * catwalks along its walls, and a cargo bay with a window on space. */
 void level_build_station(Level *l);
+
+/* The forest (level_forest.c): the campaign's third level, an alien jungle
+ * under a violet dusk and a great moon: a winding path through dense trees
+ * to a clearing with ruins (an arch, a stepped platform, broken pillars), a
+ * glowing toxic pool ringed by crystals, and the exit on a ruined dais. */
+void level_build_forest(Level *l);
 
 /* The level a game is played in (world_start builds it): the outpost. */
 void level_build_play(Level *l);

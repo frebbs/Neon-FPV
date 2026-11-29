@@ -174,11 +174,15 @@ static void test_progression(void)
     CHECK(!w->dead && w->campaign.level == 1);
     CHECK(SDL_fabsf(w->player.pos.x - station.spawn.x) < 0.5f && SDL_fabsf(w->player.pos.z - station.spawn.z) < 0.5f);
 
-    /* The last exit. */
+    /* On through the levels after it, to the last exit. */
+    while (w->campaign.level + 1 < campaign_level_count() && w->phase == PHASE_PLAYING) {
+        step_on_exit(w);
+        run_ticks(w, &in, 1);
+    }
     step_on_exit(w);
     run_ticks(w, &in, 1);
     CHECK(saw_event(w, EVT_CAMPAIGN_WON, -1) && saw_event(w, EVT_GAME_OVER, -1));
-    CHECK(w->campaign.won && w->phase == PHASE_GAME_OVER && w->wave == 2);
+    CHECK(w->campaign.won && w->phase == PHASE_GAME_OVER && w->wave == campaign_level_count());
 }
 
 /* Kills count into the level's. */

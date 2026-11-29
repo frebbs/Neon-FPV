@@ -52,4 +52,8 @@ bool fpv_sound_for_event(const GameEvent *e, SfxId *id, float *volume);
  * for the drawing (the view turns with it between ticks: world_yaw). */
 void fpv_frame_input(struct World *w, const struct Input *in);
 #define GAME_FRAME_INPUT fpv_frame_input
+/* Debug builds: the game's own scene variables (game/dev.c): NEON_LEVEL. */
+void fpv_dev_scene(struct World *w, int stage);
+#define GAME_DEV_SCENE fpv_dev_scene
+
 #define GAME_DEV_HELP "F2  NOCLIP: FLY THROUGH WALLS"

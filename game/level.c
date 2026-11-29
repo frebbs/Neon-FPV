@@ -24,6 +24,10 @@ static const MaterialDef MATERIALS[MAT_COUNT] = {
     [MAT_SAND]    = { "sand",    { 0.56f, 0.36f, 0.25f, 1 }, 0.0f, DEPTH3_PATTERN_SAND,    false, false },
     [MAT_HULL]    = { "hull",    { 0.66f, 0.66f, 0.63f, 1 }, 0.0f, DEPTH3_PATTERN_HULL,    false, false },
     [MAT_GLASS]   = { "glass",   { 0.30f, 0.85f, 0.95f, 1 }, 1.8f, DEPTH3_PATTERN_GLASS,   false, false },
+    /* The forest's: dark moss, a toxic green pool, pale old stone. */
+    [MAT_MOSS]    = { "moss",    { 0.13f, 0.22f, 0.15f, 1 }, 0.0f, DEPTH3_PATTERN_SAND,    false, false },
+    [MAT_TOXIC]   = { "toxic",   { 0.35f, 1.00f, 0.30f, 1 }, 2.2f, DEPTH3_PATTERN_LAVA,    true,  false },
+    [MAT_RUIN]    = { "ruin",    { 0.42f, 0.44f, 0.38f, 1 }, 0.0f, DEPTH3_PATTERN_PANELS,  false, false },
 };
 
 const MaterialDef *material_def(int m)

@@ -416,3 +416,15 @@ TI(level_bonus, 0, 100000,
    "points for finishing a level (x the difficulty's multiplier)")
 TF(level_banner_time, 0.0f, 30.0f,
    "seconds the level's number and name stay on the HUD at its start")
+
+/* ---- Alien flora (game/flora_draw.c) ----------------------------------------- */
+TF(flora_draw_distance, 5.0f, 1000.0f,
+   "trees farther than this from the eye are not drawn, metres (the fog hides them)")
+TF(flora_detail_distance, 0.0f, 1000.0f,
+   "trees and plants nearer than this get full detail, metres; farther ones fewer faces")
+TF(flora_plant_distance, 0.0f, 1000.0f,
+   "plants and the stones round rocks farther than this are not drawn, metres")
+TF(flora_sway, 0.0f, 10.0f,
+   "how far the wind sways trees and plants (1 = a gentle breeze)")
+TF(flora_flutter, 0.0f, 10.0f,
+   "how much leaves bob up and down in the wind (1 = gently)")

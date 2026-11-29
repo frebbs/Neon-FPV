@@ -111,6 +111,19 @@ sees, such as the pane of a window, are brushes of an invisible material (`MAT_C
 - **Sound:** the engine's synth, with the game's own sounds (`game/sfx.def`) for each monster and weapon.
 - **The craft of the launch screen and the name:** unchanged for now.
 
+## Decided 2026-11-29: alien flora and the forest
+- **Props:** trees, plants and rocks are PROPS in the level (`game/flora.h`), each shaped wholly by a seed, drawn as
+  solid lit low-polygon shapes in the depth pass (`game/flora_draw.c`) and swaying with a wind in the World's time
+  (drawing only). Three trees: a twisted trunk under drooping fronds, a fungus with a wide cap, glowing gills and
+  hanging pods, a crystal coral branching into glowing tips. Three plants: glowing bulbs, ferns, grass. A tree has an
+  invisible trunk brush (it blocks the player, monsters and shots); a rock is a solid rock brush, with stones round it.
+- **Scatter:** levels fill open ground with `flora_scatter`, which keeps props off the demo route, the things and
+  chosen circles; the route is the path, so it always stays walkable.
+- **THE FOREST** is the campaign's third level: an alien jungle under a violet dusk, thick fog and a great ringed
+  moon; a winding path, a clearing of ruins (an arch, a stepped platform, broken pillars), a glowing toxic pool (it
+  hurts as lava does), the exit on a ruined dais; 18 monsters of every kind. The outpost has a sparse scatter of the
+  same flora.
+
 ## Build order (milestones)
 1. **The depth renderer** (decided 2026-11-29): the game's GPU pass and lighting shader; brushes and their faces; a
    test level built in code (a hangar on a space station, with stairs, a ramp, a lava pit and a window on space);

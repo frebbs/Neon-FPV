@@ -24,6 +24,7 @@ typedef struct CampaignLevel {
 static const CampaignLevel LEVELS[] = {
     { level_build_outpost, "THE OUTPOST" },
     { level_build_station, "ORBITAL STATION" },
+    { level_build_forest,  "THE FOREST" },
 };
 enum { LEVEL_COUNT = (int)(sizeof LEVELS / sizeof LEVELS[0]) };
 

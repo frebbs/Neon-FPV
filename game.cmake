@@ -8,8 +8,8 @@
 # What else may be set here (generated files, more asset folders, tools,
 # definitions): the engine's docs/MAKING_A_GAME.md.
 #
-# The code is still the engine's sample template (sample/), renamed; it is
-# replaced once the design is agreed (HANDOVER.md).
+# Stage 1 of the design (DESIGN.md): the depth-buffered 3D pass, brushes, the
+# test level and a free-flying camera.
 # =============================================================================
 
 # A short id (letters, digits, _): the game's folder in the build tree
@@ -36,7 +36,33 @@ set(NEON_GAME_SOURCES
         game/backdrop.c
         game/ship.c
         game/howto_pages.c
+        game/level.c
+        game/level_hangar.c
+        game/level_draw.c
+        game/depth3d/depth3d.c
+        game/brush3d/brush3d.c
 )
+
+# The game's own GPU shaders (game/shaders/), compiled to SPIR-V into the
+# engine's shader folder of the build, which is copied beside the program
+# with the engine's own (render/shader.h loads them by name from there).
+# The engine has no list for a game's shaders yet (ENGINE_CANDIDATES.md):
+# this does what its own shader rule does, and hangs the result on the
+# engine's shader target so the copy step comes after it.
+set(neon_fpv_shader_outputs "")
+foreach(shader game/shaders/depth3d.vert game/shaders/depth3d.frag)
+    get_filename_component(shader_name ${shader} NAME)
+    set(spv ${CMAKE_CURRENT_BINARY_DIR}/shaders/${shader_name}.spv)
+    add_custom_command(
+            OUTPUT ${spv}
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/shaders
+            COMMAND ${NEON_SHADER_COMPILER} ${NEON_GAME_DIR}/${shader} -o ${spv}
+            DEPENDS ${NEON_GAME_DIR}/${shader}
+            COMMENT "Compiling the game's shader ${shader_name}")
+    list(APPEND neon_fpv_shader_outputs ${spv})
+endforeach()
+add_custom_target(neon_fpv_shaders DEPENDS ${neon_fpv_shader_outputs})
+add_dependencies(neon_shaders neon_fpv_shaders)
 
 # The game's own tests (tests/test_<name>.c in this folder).
 set(NEON_GAME_TESTS fpv)

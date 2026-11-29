@@ -12,4 +12,4 @@
  * table of names (used by data/achievements.txt).
  * ============================================================================= */
 
-GAME_EVENT(POD_SHOT, "pod_shot")   /* a pod was shot; value = the combo it was shot at (1 = none) */
+GAME_EVENT(KILL, "kill")   /* a monster was killed (stage 4); value = how many points it gave */

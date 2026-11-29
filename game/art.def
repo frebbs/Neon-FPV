@@ -13,4 +13,3 @@
 GAME_ART(SHIP_A, "assets/sprites/ship_a.png")   /* the three craft (game/ship.h) */
 GAME_ART(SHIP_B, "assets/sprites/ship_b.png")
 GAME_ART(SHIP_C, "assets/sprites/ship_c.png")
-GAME_ART(POD,    "assets/sprites/pod.png")      /* the drifting target */

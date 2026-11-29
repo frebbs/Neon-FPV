@@ -1,5 +1,6 @@
-Neon FPV (a working name) is a new game on Neon Kit whose design is still to be decided. Until it is, the code is the
-engine's sample template, renamed: a ship at the bottom of the screen, waves of pods above it, with the engine's menus,
-settings, high scores and achievements round it.
+Neon FPV (a working name) is a first-person shooter in the line of the 1990s games of the genre, with modern
+controls and Quake-style movement, set on space stations and alien worlds, drawn as solid lit geometry from code. It
+is at its first stage: a camera that flies through a test level, a hangar on a space station.
 
-**Controls:** the arrows or WASD move, Ctrl fires, Esc pauses. A gamepad works too.
+**Controls:** the mouse looks, W A S D move, Space and Ctrl fly up and down (later: jump and crouch), Esc pauses. A
+gamepad works too.

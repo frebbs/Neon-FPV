@@ -1,57 +1,88 @@
 # Neon FPV: design
 
-What the game is. Nothing here is decided yet: each section is filled once the maintainer has answered the questions
-in HANDOVER.md (private, not in this repo), and each decision is written as a fact with its date ("Decided 2026-12-01: ...").
-"Neon FPV" is a working name.
+What the game is. Each decision is written as a fact with its date. "Neon FPV" is a working name. Sections still open
+say so; HANDOVER.md (private, not in this repo) keeps the questions not yet settled.
 
 ## The idea in one paragraph
-To be decided with the maintainer.
+Decided 2026-11-29: a first-person shooter in the line of the 1990s games of the genre (rooms, corridors, stairs,
+buildings, lava, monsters, a shotgun), played with modern mouse-and-keyboard controls and Quake-style movement. It is
+set in a far future: space stations, alien buildings and the surfaces of other planets, with space and planets seen
+through windows and over the horizon. Everything is drawn from code as solid, lit vector geometry.
 
 ## Inspiration, and what is our own
-To be decided with the maintainer.
+Decided 2026-11-29: the genre of the 1990s first-person shooters (free-angled walls, stairs and floors at different
+heights, lava, a shotgun, slow monsters) and Quake's style of player movement. Nothing is copied: the levels,
+monsters, weapons, names, art and sound are the game's own, in a science-fiction setting.
 
 ## Pillars
-To be decided with the maintainer.
+1. Movement that feels good: fast, precise, skill in the air (Quake's acceleration model).
+2. Readable, solid 3D built from code: clean lit faces, fine detail, no pixel art.
+3. A test of the engine: what this game needs and the engine lacks is built so it can move into Neon Kit.
 
 ## What "FPV" means here
-To be decided with the maintainer (an FPV drone flown in first person, an on-foot first-person shooter, the cockpit
-of a craft, or something else).
+Decided 2026-11-29: an on-foot first-person shooter. The camera looks with the mouse in yaw and pitch; the horizon
+stays level (no roll).
 
 ## The player: movement and physics
-To be decided with the maintainer.
+Decided 2026-11-29: full Quake movement: ground acceleration and friction, air acceleration (strafe-jumping and
+bunny-hopping work), gravity, jumping, stepping up stairs, sliding along walls and slopes. Health and armour as in
+Quake: armour takes a share of the damage, pickups restore both. Lava hurts while standing in it.
+Built in stages: a free-flying camera first (stage 1), the movement and collision in stage 3.
 
 ## Controls
-To be decided with the maintainer.
+Decided 2026-11-29: mouse and keyboard first: the mouse looks, W A S D move, Space jumps, left Ctrl crouches, the left
+mouse button fires, E uses; the arrow keys and a gamepad's right stick look too. Every control can be rebound.
 
 ## The world
-To be decided with the maintainer (an arena, rooms and corridors, open height-map land, space; hand-made or generated).
+Decided 2026-11-29: levels of free-angled solid geometry as in Quake: convex BRUSHES (boxes, wedges, ramps, prisms),
+each a set of planes, with a material (metal floor, wall panels, trim, light strips, lava, alien rock, sky). The same
+brushes give the faces that are drawn and the solids the player collides with. Levels are built in code (C
+functions that place brushes: `box`, `stairs`, `ramp`, `prism`), not read from files.
 
 ## Enemies
-To be decided with the maintainer.
+Decided 2026-11-29: the first enemy is a shambling zombie: slow, it walks to the player round the walls and attacks
+up close. More enemies are open.
 
 ## Weapons and pickups
-To be decided with the maintainer.
+Decided 2026-11-29: the first weapon is a shotgun (a spread of pellets that hit at once). Pickups for health and
+armour. More weapons are open.
 
 ## Structure: waves, levels, modes
-To be decided with the maintainer (how the engine's CLASSIC, ENDLESS, DAILY and an optional CAMPAIGN are used).
+Open.
 
 ## Scoring and progression
-To be decided with the maintainer.
+Open.
 
 ## The look
-To be decided with the maintainer (vectors first; pictures optional, later).
+Decided 2026-11-29: solid, lit faces in the manner of the low-polygon 3D games, without outlines: faces shaded by a
+sun, the level's point lights and distance fog; fine seams and panel lines drawn per pixel on the surfaces;
+glowing materials (lava, light strips) that bloom through the engine's post-processing. A colour palette of a
+science-fiction setting rather than pure neon. The picture is drawn at the window's full resolution (up to 4K).
 
 ## Sound and music
-To be decided with the maintainer.
+Open.
 
 ## How it maps to the engine's fixed shape
-To be decided with the maintainer (the phases, waves, lives, craft, modes and events the engine expects).
+Open (the phases, waves, lives and "craft" of the engine's screens, once the structure is decided).
 
 ## The technical approach
-To be decided with the maintainer (which engine pieces, what the engine lacks: ENGINE_CANDIDATES.md).
+Decided 2026-11-29: the engine's renderer draws 2D triangles in order and has no depth buffer, which cannot draw
+rooms seen from inside correctly. The game adds a DEPTH-BUFFERED 3D PASS of its own, prototyped in the game as an
+engine candidate (`game/depth3d/`, ENGINE_CANDIDATES.md): it records its own GPU render pass on the frame's command
+buffer (a depth texture, 4x multisampling, a lighting shader) into an HDR texture, which is then drawn as one picture
+through the engine's batch, so the engine's bloom and tone mapping still apply and the HUD is drawn on top as usual.
+The brush geometry (`game/brush3d/`) is an engine candidate too. Collision against brushes and the Quake movement
+follow in stage 3.
 
 ## Build order (milestones)
-To be decided with the maintainer.
+1. **The depth renderer** (decided 2026-11-29): the game's GPU pass and lighting shader; brushes and their faces; a
+   test level built in code (a hangar on a space station, with stairs, a ramp, a lava pit and a window on space);
+   a free-flying camera with mouse-look.
+2. **Level building:** more brush shapes and materials, the level helpers, a first real level.
+3. **Quake movement:** collision with brushes (sweeps, sliding, steps), gravity, jumping, air control.
+4. **The shotgun and the zombie:** the pellets, the gun in view, the zombie's walking and attack, health, armour,
+   lava damage.
+5. **The game round it:** the bot, the HUD, how to play, achievements, the README's media.
 
 ## Open questions
-All of them, for now: HANDOVER.md lists them.
+The structure (levels, modes), scoring, sound and music, the name; listed in HANDOVER.md.

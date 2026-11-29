@@ -186,10 +186,12 @@ static void build_things(Level *l)
     level_monster(l, MONSTER_SPITTER, vec3(27.5f, CATWALK, 2), PI);
     level_monster(l, MONSTER_BRUTE, vec3(0, 0, 6), PI);
     level_monster(l, MONSTER_DRONE, vec3(-12, 0, -3), PI);
-    level_monster(l, MONSTER_DRONE, vec3(12, 0, 2), PI);
     level_monster(l, MONSTER_BRUTE, vec3(-10, 0, 25), PI);
     level_monster(l, MONSTER_SPITTER, vec3(24, PLATFORM, 27), -PI * 0.5f);
     level_monster(l, MONSTER_DRONE, vec3(-18, 0, 29), PI);
+    /* The reactor room's second drone, moved here (south of the ramp): with
+     * it there, the whole room fell on the player at the airlock door at once. */
+    level_monster(l, MONSTER_DRONE, vec3(11, 0, 21), PI);
     level_monster(l, MONSTER_STALKER, vec3(18, 0, 14), PI);
     level_monster(l, MONSTER_ZOMBIE, vec3(-25, 0, 13), PI);
     level_monster(l, MONSTER_SPITTER, vec3(0, 0, 24.5f), PI);

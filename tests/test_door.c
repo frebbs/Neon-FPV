@@ -11,7 +11,10 @@
  * monsters' walking map passes a plain door but not a locked one. Then the
  * campaign's levels: each has doors, its locked doors' keycards lie on
  * floors the player can walk to from the start, no key is held at a
- * level's start, and the demo bot walks through a door.
+ * level's start, and the demo bot walks through a door. The bot's own way
+ * (game/bot_way.h) crosses a locked door over a bridge and goes round a
+ * barrel; by its own play the bot picks up each level's keycard (TD-019)
+ * and, holding the station's blue key, takes the locked door to the exit.
  * A World is big: 'static', in the program's memory, not on the stack.
  * ============================================================================= */
 
@@ -20,8 +23,10 @@
 #include <SDL3/SDL.h>
 #include "core/tuning.h"
 #include "game/combat.h"
+#include "game/bot_way.h"
 #include "game/demo_bot.h"
 #include "game/door.h"
+#include "game/objective.h"
 #include "game/pmove.h"
 
 static World g_world;
@@ -261,6 +266,104 @@ static void test_bot_doors(void)
     }
 }
 
+/* The bot's way (game/bot_way.h) in the room: no way through the locked
+ * door until a bridge crosses it, and then the steps lead over it; a
+ * barrel in the straight way is gone round, and blocks the straight line. */
+static void test_bot_way(void)
+{
+    World *w = door_room(KEY_RED);
+    const Nav *n = &w->nav;
+    const int from = nav_find(n, vec3(0, 0, -5), 1.0f), to = nav_find(n, vec3(0, 0, 5), 1.0f);
+    const int a = nav_find(n, vec3(0, 0, -1.2f), 1.0f), b = nav_find(n, vec3(0, 0, 1.2f), 1.0f);
+    CHECK(from >= 0 && to >= 0 && a >= 0 && b >= 0);
+    if (from < 0 || to < 0 || a < 0 || b < 0) return;
+    CHECK(bot_way_walk(n, NULL, to, from) >= NAV_FAR);
+    static BotWayExtras x;   /* static: zeroed, and kept off the stack */
+    x.bridge_count = 1;
+    x.bridge_a[0] = a;
+    x.bridge_b[0] = b;
+    x.bridge_cost[0] = 2.4f;
+    const float walk = bot_way_walk(n, &x, to, from);
+    CHECK(walk > 9.0f && walk < 13.0f);
+    int u = from, steps = 0;
+    while (u != to && u >= 0 && steps < 100) {
+        u = bot_way_next(n, &x, to, u);
+        steps++;
+    }
+    CHECK(u == to);
+    /* A barrel on the straight way from (0, -8) to (0, -3): the way goes round its square. */
+    x.bridge_count = 0;
+    x.barrel_count = 1;
+    x.barrels[0] = vec3(0, 0, -5.5f);
+    x.barrel_reach = 0.9f;
+    const int south = nav_find(n, vec3(0, 0, -8), 1.0f), north = nav_find(n, vec3(0, 0, -3), 1.0f);
+    CHECK(south >= 0 && north >= 0);
+    if (south < 0 || north < 0) return;
+    bool clear = true;
+    for (u = south, steps = 0; u != north && u >= 0 && steps < 100; steps++) {
+        u = bot_way_next(n, &x, north, u);
+        if (u < 0) break;
+        const Vec3 p = nav_pos(n, u);
+        clear = clear && (SDL_fabsf(p.x) > 0.9f || SDL_fabsf(p.z + 5.5f) > 0.9f);
+    }
+    CHECK(u == north && clear);
+    CHECK(bot_way_walk(n, &x, north, south) < 7.0f);   /* round it, not a long way off */
+    CHECK(!bot_way_clear(&x, vec3(0, 0, -8), vec3(0, 0, -3)) && bot_way_clear(&x, vec3(2, 0, -8), vec3(2, 0, -3)));
+}
+
+/* TD-019: on every level, its monsters cleared away, the bot goes and
+ * picks the keycard up by its own play. */
+static void test_bot_takes_keys(void)
+{
+    for (int n = 0; n < campaign_level_count(); n++) {
+        World *w = campaign(n);
+        SDL_memset(w->monsters, 0, sizeof w->monsters);
+        KeyColor key = KEY_NONE;
+        for (int i = 0; i < w->level.thing_count && key == KEY_NONE; i++) key = door_key_of_thing(w->level.things[i].type);
+        CHECK(key != KEY_NONE);
+        if (key == KEY_NONE) continue;
+        Input in = { 0 };
+        int t = 0;
+        for (; t < GAME_TICK_RATE * 150 && !w->doors.keys[key]; t++) {
+            demo_bot_input(w, &in, (Uint64)t);
+            world_update(w, &in, GAME_TICK_DT);
+        }
+        printf("  level %d: the bot took the %s key after %.1f s\n", n + 1, door_key_name(key), (double)t / (double)GAME_TICK_RATE);
+        CHECK(w->doors.keys[key] && w->phase == PHASE_PLAYING);
+    }
+}
+
+/* Holding the station's blue key, just south of the locked middle door
+ * with the exit open, the bot takes that door (the short way) to the exit. */
+static void test_bot_passes_locked(void)
+{
+    World *w = campaign(1);
+    SDL_memset(w->monsters, 0, sizeof w->monsters);
+    w->doors.keys[KEY_BLUE] = true;
+    objective_force_done(w);
+    pmove_spawn(&w->player, vec3(0, 0.05f, 5.0f), 0.0f);
+    int locked = -1;
+    for (int k = 0; k < w->level.door_count; k++) {
+        if (w->level.doors[k].key == KEY_BLUE) locked = k;
+    }
+    CHECK(locked >= 0);
+    if (locked < 0) return;
+    const Brush3 *s = &w->level.doors[locked].slab;
+    Input in = { 0 };
+    bool through = false, left = false;
+    int t = 0;
+    for (; t < GAME_TICK_RATE * 30 && !left; t++) {
+        demo_bot_input(w, &in, (Uint64)t);
+        world_update(w, &in, GAME_TICK_DT);
+        const Vec3 p = w->player.pos;
+        through = through || (p.x >= s->mins.x && p.x <= s->maxs.x && p.z >= s->mins.z && p.z <= s->maxs.z);
+        left = saw_event(w, EVT_LEVEL_EXIT, 2);
+    }
+    printf("  the bot took the locked door to the exit: %s, after %.1f s\n", through && left ? "yes" : "no",
+           (double)t / (double)GAME_TICK_RATE);
+    CHECK(through && left);
+}
+
 int main(void)
 {
     printf("test_door\n");
@@ -271,5 +374,8 @@ int main(void)
     test_nav();
     test_levels();
     test_bot_doors();
+    test_bot_way();
+    test_bot_takes_keys();
+    test_bot_passes_locked();
     return test_finish();
 }

@@ -238,7 +238,8 @@ sees, such as the pane of a window, are brushes of an invisible material (`MAT_C
    forest).
 5. **The game round it:** the bot, the HUD, how to play, achievements, the README's media. The bot plays a level
    through (2026-11-29): the terminals in the order the level places them, then the exit, by its own way over the
-   walking map.
+   walking map. It picks up a level's keycards on the way and may then pass their locked doors, and goes round
+   barrels (2026-11-29).
 
 ## Open questions
 The structure (levels, modes), scoring, sound and music, the name; listed in HANDOVER.md.

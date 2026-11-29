@@ -18,6 +18,7 @@
 #include "core/tuning.h"
 #include "game/combat.h"
 #include "game/demo_bot.h"
+#include "game/door.h"
 #include "game/objective.h"
 #include "game/pmove.h"
 
@@ -100,31 +101,33 @@ static float wrap_angle(float a)
 }
 
 /* Once round each level's demo route, steered as the bot steers: every
- * leg's end is passed within 0.8 m in its time, the lava never touched. */
+ * leg's end is passed within 0.8 m in its time, the lava never touched.
+ * The doors (game/door.h) work meanwhile, so a route may pass a plain door
+ * (it opens as the walker comes to it) but never a locked one. */
 static void test_routes(void)
 {
     for (int i = 0; i < campaign_level_count(); i++) {
-        const World *w = build(i);
+        World *w = build(i);
         const Level *l = &w->level;
-        static Player p;
-        SDL_memset(&p, 0, sizeof p);
-        pmove_spawn(&p, l->spawn, l->spawn_yaw);
+        Player *p = &w->player;   /* the World's own player, borrowed: the doors open for it */
+        pmove_spawn(p, l->spawn, l->spawn_yaw);
         bool lava = false;
         for (int g = 0; g < l->route_count; g++) {
             const LevelLeg *leg = &l->route[g];
             float miss = 1e9f;
             for (int t = 0; t < (int)(leg->seconds * (float)GAME_TICK_RATE); t++) {
-                const float dx = leg->x - p.pos.x, dz = leg->z - p.pos.z;
+                const float dx = leg->x - p->pos.x, dz = leg->z - p->pos.z;
                 const float dist = SDL_sqrtf(dx * dx + dz * dz);
-                const float turn = dist > 0.6f ? wrap_angle(SDL_atan2f(dx, dz) - p.yaw) : 0.0f;
-                p.yaw = wrap_angle(p.yaw + SDL_clamp(turn * 0.3f, -0.12f, 0.12f));
+                const float turn = dist > 0.6f ? wrap_angle(SDL_atan2f(dx, dz) - p->yaw) : 0.0f;
+                p->yaw = wrap_angle(p->yaw + SDL_clamp(turn * 0.3f, -0.12f, 0.12f));
                 MoveCmd cmd = { 0 };
                 cmd.forward = (SDL_fabsf(turn) < 0.5f && dist > 0.4f) ? SDL_min(1.0f, dist / 1.5f) : 0.0f;
-                pmove_tick(&p, l, &cmd, GAME_TICK_DT);
-                lava = lava || p.in_lava;
-                miss = SDL_min(miss, SDL_sqrtf((leg->x - p.pos.x) * (leg->x - p.pos.x) + (leg->z - p.pos.z) * (leg->z - p.pos.z)));
+                pmove_tick(p, l, &cmd, GAME_TICK_DT);
+                doors_tick(w, GAME_TICK_DT);
+                lava = lava || p->in_lava;
+                miss = SDL_min(miss, SDL_sqrtf((leg->x - p->pos.x) * (leg->x - p->pos.x) + (leg->z - p->pos.z) * (leg->z - p->pos.z)));
             }
-            if (miss > 0.8f) fprintf(stderr, "level %d leg %d (%.1f, %.1f): ended at (%.1f, %.1f, %.1f)\n", i, g, (double)leg->x, (double)leg->z, (double)p.pos.x, (double)p.pos.y, (double)p.pos.z);
+            if (miss > 0.8f) fprintf(stderr, "level %d leg %d (%.1f, %.1f): ended at (%.1f, %.1f, %.1f)\n", i, g, (double)leg->x, (double)leg->z, (double)p->pos.x, (double)p->pos.y, (double)p->pos.z);
             CHECK(miss <= 0.8f);
         }
         CHECK(!lava);

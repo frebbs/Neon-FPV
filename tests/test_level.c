@@ -7,7 +7,10 @@
  * sky, and be walkable: a walk round it (the TOUR below, steered as
  * game/demo_bot.c steers) reaches every leg's end, climbs the tower's
  * stairs, crosses the walkway and the roof, goes up the mesa's ramp and
- * over the bridge, and never touches the lava.
+ * over the bridge, and never touches the lava. The tour walks the Level
+ * alone, with no World to run the doors' rules (game/door.h): its doors are
+ * set open (tests/test_door.c tries them shut, and tests/test_campaign.c
+ * walks every route with the doors working).
  * A Level is big (its brushes): 'static', in the program's memory, not on
  * the stack.
  * ============================================================================= */
@@ -184,6 +187,7 @@ static MoveCmd steer(Player *p, const Leg *leg)
  * the lava is never touched. */
 static void test_tour(void)
 {
+    for (int k = 0; k < g_level.door_count; k++) g_level.doors[k].open = 1.0f;   /* out of the way (see the top) */
     const Level *l = &g_level;
     Player p;
     SDL_memset(&p, 0, sizeof p);

@@ -88,6 +88,8 @@ set(NEON_GAME_SOURCES
         game/depth3d/depth3d.c
         game/depth3d/depth3d_shadow.c
         game/brush3d/brush3d.c
+        game/door.c
+        game/door_draw.c
 )
 
 # A Debug build optimises the game's few heavy METHOD files (the brushes'
@@ -124,4 +126,4 @@ set(NEON_GAME_SHADERS
 set(NEON_GAME_TOOLS tick_profile)
 
 # The game's own tests (tests/test_<name>.c in this folder).
-set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw objective render fx flora gore weapons)
+set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw objective render fx flora gore weapons door)

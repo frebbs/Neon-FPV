@@ -17,7 +17,9 @@
  *     ringed by crystals;
  *   - the path on north-east to the great trees, then west across the north
  *     to the EXIT on a ruined DAIS (x -22, z 44) under a second arch;
- *   - back down the west side, past a broken wall, to the start.
+ *   - back down the west side, past a broken wall, to the start; west of
+ *     it a stone VAULT behind a door locked with the yellow key.
+ * A stone gate stands in the south arch and sinks as anyone comes near.
  * The route the bot walks IS the path: flora_scatter keeps every tree off
  * it, so it stays a clear, walkable way (tests/test_campaign.c walks it).
  * The objective (game/objective.h, the words in game/story.c): three SPORE
@@ -35,6 +37,7 @@
 #include "game/flora.h"
 #include "game/monster.h"   /* MonsterKind */
 #include "game/objective.h" /* level_terminal, level_beacon */
+#include "game/door.h"      /* level_door, level_keycard */
 
 /* Light colours (HDR: 1 is bright). */
 static const Color TOXIC_GLOW = { 0.50f, 1.80f, 0.40f, 1 };
@@ -54,6 +57,8 @@ static const FloraKeep KEEP[] = {
     { 24.0f, 4.0f, 9.0f },     /* the pool and its crystals */
     { -22.0f, 44.0f, 6.0f },   /* the exit's dais */
     { 0.0f, -44.0f, 5.0f },    /* the start */
+    { -44.0f, -4.0f, 6.0f },   /* the vault in the west */
+    { -36.0f, -4.0f, 4.0f },   /* the way to its door */
 };
 
 /* The ground: moss over everything, with the pool's pit cut out of it, the
@@ -150,6 +155,31 @@ static void build_dais(Level *l)
     }
 }
 
+/* The doors (game/door.h): a stone gate in the south arch that sinks into
+ * the moss as anyone comes near, and the VAULT in the west (x -47..-41,
+ * z -7..-1): a stone room whose door, LOCKED with the yellow key (it lies
+ * on the north path), slides north into its wall. Inside: ammunition and
+ * health. */
+static void build_doors(Level *l)
+{
+    level_door(l, vec3(-2, 0, -6.2f), vec3(2, 4.6f, -5.8f), vec3(0, -4.6f, 0), KEY_NONE, MAT_RUIN);
+    const float H = 3.6f;
+    level_box(l, vec3(-47, 0, -7), vec3(-46.4f, H, -1), MAT_RUIN);
+    level_box(l, vec3(-46.4f, 0, -1.6f), vec3(-41, H, -1), MAT_RUIN);
+    level_box(l, vec3(-46.4f, 0, -7), vec3(-41, H, -6.4f), MAT_RUIN);
+    level_box(l, vec3(-41.6f, 0, -6.4f), vec3(-41, H, -4.6f), MAT_RUIN);
+    level_box(l, vec3(-41.6f, 0, -3.2f), vec3(-41, H, -1.6f), MAT_RUIN);
+    level_box(l, vec3(-41.6f, 2.6f, -4.6f), vec3(-41, H, -3.2f), MAT_RUIN);
+    level_box(l, vec3(-47.3f, H, -7.3f), vec3(-40.7f, H + 0.6f, -0.7f), MAT_RUIN);
+    level_box(l, vec3(-41.0f, 2.8f, -4.2f), vec3(-40.9f, 3.2f, -3.6f), MAT_GLASS);   /* a glowing stone over the door */
+    level_light(l, vec3(-44, 2.4f, -4), 6.0f, ALTAR_GLOW);
+    level_door(l, vec3(-41.5f, 0, -4.6f), vec3(-41.1f, 2.6f, -3.2f), vec3(0, 0, 1.45f), KEY_YELLOW, MAT_RUIN);
+    level_keycard(l, KEY_YELLOW, vec3(2.0f, 0, 41.0f));
+    level_thing(l, THING_HEALTH, vec3(-45.5f, 0, -5.5f), 0);
+    level_thing(l, THING_ROCKETS, vec3(-45.5f, 0, -2.6f), 0);
+    level_thing(l, THING_CELLS, vec3(-43.5f, 0, -2.6f), 0);
+}
+
 /* The monsters (every kind, more than the station's), the pickups, the exit. */
 static void build_things(Level *l)
 {
@@ -221,6 +251,7 @@ void level_build_forest(Level *l)
     build_ground(l);
     build_things(l);
     build_route(l);
+    build_doors(l);   /* after the route: the keycard and the vault's things, before the scatter */
     l->spawn = vec3(0.0f, 0.05f, -44.0f);   /* just above the moss: the player settles onto it */
     l->spawn_yaw = 0.0f;                    /* north: up the path */
     build_ruins(l);

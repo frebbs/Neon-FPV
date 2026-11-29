@@ -35,3 +35,8 @@ GAME_EVENT(BODY_THUD, "body_thud")         /* a dead body struck the floor; valu
 GAME_EVENT(WEAPON_SWITCH, "weapon_switch") /* a weapon was asked for and goes up; value = its WeaponId (game/weapons.h) */
 GAME_EVENT(WEAPON_EMPTY, "weapon_empty")   /* FIRE with no ammo: a click; value = the WeaponId */
 GAME_EVENT(PLASMA_HIT, "plasma_hit")       /* a plasma bolt struck; value = 1 if it struck a monster */
+/* Doors and keycards (game/door.h): */
+GAME_EVENT(DOOR_OPEN, "door_open")         /* a door began to open; value = its distance from the player, metres */
+GAME_EVENT(DOOR_CLOSE, "door_close")       /* a door began to close; value = its distance from the player, metres */
+GAME_EVENT(DOOR_LOCKED, "door_locked")     /* the player walked up to a locked door without its key; value = the KeyColor */
+GAME_EVENT(KEY_PICKUP, "key_pickup")       /* a keycard was picked up; value = its KeyColor */

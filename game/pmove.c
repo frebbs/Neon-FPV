@@ -96,7 +96,7 @@ static void ground_check(Player *p, const Level *l, bool may_leave)
     }
     p->on_ground = true;
     p->ground_normal = t.normal;
-    p->ground_material = l->brushes[t.hit].material;
+    p->ground_material = level_hit_material(l, t.hit);   /* a brush's or a door's */
 }
 
 /* Quake's acceleration: add speed along 'dir' until the velocity's share

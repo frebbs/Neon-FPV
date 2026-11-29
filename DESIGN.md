@@ -87,6 +87,19 @@ fires meanwhile. Firing with no ammo clicks and changes to the best weapon that 
 the rocket launcher last). A new weapon better than the one in hand is switched to when picked up. The demo's bot
 never runs out.
 
+## Doors and keycards
+Decided 2026-11-29: levels have DOORS: slabs that slide out of a doorway (up, sideways or down, into the wall or the
+floor beside it) when someone who may pass comes within `door_trigger_range` of them, stay open while anyone is near
+and `door_hold_time` after, and never close on a body. A PLAIN door opens for the player and the monsters. A LOCKED
+door is red, blue or yellow and opens only for the player holding that colour's KEYCARD; walking up to it without the
+key says "YOU NEED THE BLUE KEY" (once a visit, with a sound); monsters never pass it (their walking map has no way
+through). Closed doors are walls to movement, shots, sight and blasts.
+Decided 2026-11-29: keycards are picked up by walking into them and kept until the level ends (a death within the
+level keeps them, as terminals stay on); every level starts with none. The keys held show on the HUD.
+Decided 2026-11-29: for now no locked door stands on the only way to a level's exit: each guards a store room or a
+short cut (the outpost's hut: red; the station's middle cargo door: blue; the forest's vault: yellow), so a level is
+never impossible. Gating the way itself is open.
+
 ## Structure: waves, levels, modes
 Open. For stage 4 (decided 2026-11-29, a test): a death costs one of the engine's lives and the player comes back at
 the start with full health; the game ends when the lives run out.

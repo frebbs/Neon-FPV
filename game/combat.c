@@ -242,6 +242,7 @@ void combat_tick(World *w, const Input *in, float dt)
         pickup_tick(k, dt);
         if (!w->dead && pickup_touch(k, centre, half, &w->vitals, &w->arms)) world_emit(w, EVT_PICKUP, (int)k->type);
     }
+    doors_tick(w, dt);           /* keycards, and the doors opening for whoever is near (game/door.h) */
     objective_tick(w, in, dt);   /* USE on a terminal (game/objective.h) */
     campaign_tick(w, dt);
 }

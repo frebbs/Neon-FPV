@@ -162,6 +162,24 @@ static int next_brush(const BrushSet *s, int from)
     return -1;
 }
 
+Vec3 level_door_offset(const LevelDoor *d)
+{
+    return vec3_scale(d->slide, SDL_clamp(d->open, 0.0f, 1.0f));
+}
+
+int level_hit_material(const Level *l, int hit)
+{
+    if (hit >= LEVEL_DOOR_HIT && hit < LEVEL_DOOR_HIT + l->door_count) return l->doors[hit - LEVEL_DOOR_HIT].slab.material;
+    return (hit >= 0 && hit < l->brush_count && hit < LEVEL_MAX_BRUSHES) ? l->brushes[hit].material : -1;
+}
+
+/* A door fully open is out of the way (its slab tucked into the wall or
+ * the floor beside the doorway), so the traces skip it. */
+static bool door_in_way(const LevelDoor *d)
+{
+    return d->open < 1.0f;
+}
+
 bool level_point_solid(const Level *l, Vec3 p, float margin)
 {
     BrushSet s;
@@ -169,7 +187,25 @@ bool level_point_solid(const Level *l, Vec3 p, float margin)
     for (int i = next_brush(&s, 0); i >= 0; i = next_brush(&s, i + 1)) {
         if (brush3_contains(&l->brushes[i], p, margin)) return true;
     }
+    for (int k = 0; k < l->door_count; k++) {
+        const LevelDoor *d = &l->doors[k];
+        if (door_in_way(d) && brush3_contains(&d->slab, vec3_sub(p, level_door_offset(d)), margin)) return true;
+    }
     return false;
+}
+
+/* The doors, after the brushes: rather than move a slab, the move is
+ * shifted back by the slab's offset (the same thing seen from the slab),
+ * and the share of the move made is the same either way. */
+static void trace_doors(const Level *l, Vec3 start, Vec3 end, Vec3 half, Trace3 *t)
+{
+    for (int k = 0; k < l->door_count && !t->all_solid; k++) {
+        const LevelDoor *d = &l->doors[k];
+        if (!door_in_way(d)) continue;
+        const Vec3 o = level_door_offset(d);
+        const Vec3 s = vec3_sub(start, o), e = vec3_sub(end, o);
+        if (brush3_trace_may_touch(&d->slab, s, e, half)) brush3_trace_clip(t, &d->slab, LEVEL_DOOR_HIT + k, s, e, half);
+    }
 }
 
 void level_trace(const Level *l, Vec3 start, Vec3 end, Vec3 half, Trace3 *t)
@@ -184,6 +220,7 @@ void level_trace(const Level *l, Vec3 start, Vec3 end, Vec3 half, Trace3 *t)
         const Brush3 *b = &l->brushes[i];
         if (brush3_trace_may_touch(b, start, end, half)) brush3_trace_clip(t, b, i, start, end, half);
     }
+    trace_doors(l, start, end, half, t);
     brush3_trace_finish(t, start, end);
 }
 

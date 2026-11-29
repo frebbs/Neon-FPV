@@ -11,7 +11,9 @@
  * shoulder and elbow, the head's tilt, the jaw, the fall...). The monster's
  * state gives one: walking swings the legs with the walk cycle (m->walk),
  * an attack raises the arms through the wind-up then brings them down, a
- * hurt one is thrown back, a dying one falls on its back and lies there.
+ * hurt one is thrown back, a dying one's knees buckle and it goes over (on
+ * its back, or its face when struck from behind, twisting with a push from
+ * the side: game/monster_draw.c's MonsterView), bounces once and lies there.
  * Two poses can be mixed (pose_mix), so one state flows into the next.
  * Then the body is built as a tree of frames (game/shape3d.h): the root at
  * the feet facing body.yaw, the hips and the torso from it, the shoulders
@@ -53,7 +55,6 @@ static const Color BONE     = { 0.72f, 0.68f, 0.55f, 1 };
 static const Color SOCKET   = { 0.04f, 0.03f, 0.03f, 1 };
 static const Color MOUTH    = { 0.12f, 0.02f, 0.02f, 1 };
 static const Color EYE      = { 1.00f, 0.82f, 0.35f, 1 };
-static const Color HURT     = { 1.00f, 0.22f, 0.15f, 1 };
 
 /* What every part of one zombie is drawn with. */
 typedef struct Body {
@@ -67,7 +68,7 @@ static const float BODY_GLOW = 0.12f;
 
 static Paint paint(const Body *b, Color c, float glow)
 {
-    return (Paint){ color_mix(c, HURT, b->flash * 0.75f), glow + BODY_GLOW + b->flash * 0.5f };
+    return hurt_paint(b->flash, c, glow + BODY_GLOW);   /* white-hot for a moment when hit, then red (game/monster_draw.c) */
 }
 
 static Pose pose_mix(const Pose *a, const Pose *b, float t)
@@ -125,10 +126,37 @@ static Pose pose_dead(void)
     return p;
 }
 
-/* The pose of its state, 't' seconds into it. */
-static Pose pose_for(const Monster *m, float ph, float t)
+/* Going down (v->fall 0..1): the knees buckle first and it sinks, the
+ * arms dropping, then it goes over (on its back or its face: the root,
+ * monster_tipped) into the dead pose; after it lands the limbs flop. */
+static Pose pose_dying(const Pose *walk, const MonsterView *v)
 {
-    const Pose walk = pose_walk(ph);
+    const Pose dead = pose_dead();
+    Pose crumple = pose_mix(walk, &dead, 0.25f);
+    crumple.v[P_KNEE_L] = 1.15f;
+    crumple.v[P_KNEE_R] = 0.9f;
+    crumple.v[P_LEG_L] = -0.65f;
+    crumple.v[P_LEG_R] = -0.4f;
+    crumple.v[P_BOB] = -0.3f;
+    crumple.v[P_HUNCH] = 0.75f;
+    crumple.v[P_ARM_L] = -0.35f;
+    crumple.v[P_ARM_R] = 0.15f;
+    crumple.v[P_HEAD_PITCH] = 0.6f;
+    crumple.v[P_FALL] = 0.2f;
+    const float k = v->fall, buckle = 0.35f;
+    Pose p = k < buckle ? pose_mix(walk, &crumple, smooth(k / buckle)) : pose_mix(&crumple, &dead, smooth((k - buckle) / (1.0f - buckle)));
+    p.v[P_ARM_L] += 0.4f * v->flop;
+    p.v[P_ARM_R] -= 0.3f * v->flop;
+    p.v[P_KNEE_R] += 0.25f * v->flop;
+    p.v[P_HEAD_ROLL] += 0.3f * v->flop;
+    return p;
+}
+
+/* The pose of its state, 't' seconds into it. */
+static Pose pose_for(const Monster *m, const MonsterView *v)
+{
+    const float t = v->t;
+    const Pose walk = pose_walk(v->ph);
     switch (m->state) {
     case MONSTER_ATTACK: {
         Pose up = walk, down = walk;   /* arms raised high, then brought down hard */
@@ -157,17 +185,9 @@ static Pose pose_for(const Monster *m, float ph, float t)
         const float k = SDL_sinf(SDL_PI_F * SDL_clamp(t / SDL_max(tune.zombie_pain_time, 0.01f), 0.0f, 1.0f));
         return pose_mix(&walk, &hit, k);
     }
-    case MONSTER_DYING: {
-        const Pose dead = pose_dead();
-        Pose crumple = pose_mix(&walk, &dead, 0.3f);   /* the knees go first */
-        crumple.v[P_KNEE_L] = crumple.v[P_KNEE_R] = 0.9f;
-        crumple.v[P_FALL] = 0.25f;
-        const float u = t / SDL_max(tune.zombie_dying_time, 0.01f);
-        if (u < 0.3f) return pose_mix(&walk, &crumple, smooth(u / 0.3f));
-        return pose_mix(&crumple, &dead, smooth((u - 0.3f) / 0.7f));
-    }
+    case MONSTER_DYING:
     case MONSTER_DEAD:
-        return pose_dead();
+        return pose_dying(&walk, v);
     case MONSTER_CHASE:
     default:
         return walk;
@@ -261,18 +281,11 @@ static void draw_trunk(const Body *b, const Frame3 *root, const Pose *p)
 
 void zombie_draw(Depth3 *d, const Monster *m, float alpha)
 {
-    if (!m->active) return;
-    const Player *body = &m->body;
-    const Vec3 feet = vec3_lerp(body->prev_pos, body->pos, alpha);
-    const float yaw = body->prev_yaw + angle_delta(body->prev_yaw, body->yaw) * alpha;
-    const float ph = m->prev_walk + (m->walk - m->prev_walk) * alpha;
-    /* state_time between ticks too, unless the state has just changed (it was reset to 0). */
-    const float t = m->state_time + alpha * GAME_TICK_DT;
-    const Pose p = pose_for(m, ph, t);
-    Frame3 root = frame3_yaw(feet, yaw);
-    /* Falling back about the heels, lifted by the thickness of the back as it goes down. */
-    root = frame3_move(root, vec3(0, 0.12f * SDL_sinf(p.v[P_FALL]), 0));
-    root = frame3_turn(root, -p.v[P_FALL], 0, 0);
-    const Body b = { d, SDL_clamp(m->hurt_flash, 0.0f, 1.0f) };
+    if (!m->active || m->gibbed) return;
+    const MonsterView v = monster_view(d, m, alpha);   /* where, how far into its state, how it falls */
+    const Pose p = pose_for(m, &v);
+    /* Falling about the heels (back, or on its face), lifted by the thickness of the back as it goes down. */
+    const Frame3 root = monster_tipped(&v, p.v[P_FALL], 0.12f);
+    const Body b = { d, v.flash };
     draw_trunk(&b, &root, &p);
 }

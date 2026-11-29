@@ -17,3 +17,21 @@ GAME_EVENT(HURT, "hurt")                   /* the player took damage; value = th
 GAME_EVENT(PICKUP, "pickup")               /* the player took a pickup; value = its PickupType */
 GAME_EVENT(MONSTER_PAIN, "monster_pain")   /* a monster was hit and lives; value = the damage */
 GAME_EVENT(MONSTER_SWING, "monster_swing") /* a monster began an attack */
+GAME_EVENT(MONSTER_FIRE, "monster_fire")   /* a spitter or a drone shot; value = its ProjectileKind */
+GAME_EVENT(MONSTER_LEAP, "monster_leap")   /* a stalker leapt */
+GAME_EVENT(MONSTER_CHARGE, "monster_charge") /* a brute began a charge */
+GAME_EVENT(PROJECTILE_HIT, "projectile_hit") /* a monster's shot struck; value = 1 if it struck the player */
+GAME_EVENT(LEVEL_EXIT, "level_exit")       /* the player reached a level's exit; value = the level's number */
+GAME_EVENT(CAMPAIGN_WON, "campaign_won")   /* the last level's exit */
+
+/* The objective (game/objective.h) */
+GAME_EVENT(OBJECTIVE_STEP, "objective_step") /* a terminal was switched on; value = how many are on now */
+GAME_EVENT(OBJECTIVE_DONE, "objective_done") /* the level's last terminal: its exit opens; value = the level's number */
+GAME_EVENT(EXIT_LOCKED, "exit_locked")       /* the player stepped onto a locked exit; value = terminals still off */
+GAME_EVENT(EXPLOSION, "explosion")         /* a blast (a barrel, a rocket); value = its distance from the player, metres */
+/* Deaths and gore (game/gore.c): */
+GAME_EVENT(GIB_BURST, "gib_burst")         /* a body burst apart (a drone broke up); value = its MonsterKind */
+GAME_EVENT(BODY_THUD, "body_thud")         /* a dead body struck the floor; value = its MonsterKind */
+GAME_EVENT(WEAPON_SWITCH, "weapon_switch") /* a weapon was asked for and goes up; value = its WeaponId (game/weapons.h) */
+GAME_EVENT(WEAPON_EMPTY, "weapon_empty")   /* FIRE with no ammo: a click; value = the WeaponId */
+GAME_EVENT(PLASMA_HIT, "plasma_hit")       /* a plasma bolt struck; value = 1 if it struck a monster */

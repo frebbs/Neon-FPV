@@ -14,6 +14,7 @@
 #include "core/tuning.h"
 #include "game/actor_parts.h"
 #include "game/shape3d.h"
+#include "game/arms_draw.h"   /* the weapon and ammo pickups, the player's rockets and bolts */
 
 /* ---- Pickups ------------------------------------------------------------------ */
 
@@ -68,7 +69,7 @@ static void draw_pickup(Depth3 *d, const Pickup *p, int index, float time)
     case PICKUP_ARMOUR_GREEN: draw_armour(d, &f, VEST_GREEN); break;
     case PICKUP_ARMOUR_YELLOW: draw_armour(d, &f, VEST_YELLOW); break;
     case PICKUP_TYPE_COUNT:
-    default: break;
+    default: pickup_arms_draw(d, &f, p->type, time); break;   /* the weapons and ammo */
     }
 }
 
@@ -89,9 +90,11 @@ static void draw_effect(Depth3 *d, const Effect *e, float alpha, Vec3 eye, Vec3 
         break;
     }
     case EFFECT_PUFF: {
-        /* Grey dust growing, then shrinking away (there is no see-through). */
-        const float s = e->size * (0.5f + 1.5f * t) * (1.0f - t * t);
-        shape_quad_facing(d, pos, right, up, s, (Paint){ { 0.42f, 0.42f, 0.44f, 1 }, 0.05f });
+        /* Grey dust growing and thinning away (screen-door see-through: depth3_set_see_through). */
+        const float s = e->size * (0.5f + 1.5f * t);
+        depth3_set_see_through(d, 1.0f - tune.dust_opacity * (1.0f - t));
+        shape_quad_facing(d, pos, right, up, s, (Paint){ { 0.48f, 0.46f, 0.44f, 1 }, 0.05f });
+        depth3_set_see_through(d, 0.0f);
         break;
     }
     case EFFECT_BLOOD:
@@ -128,7 +131,10 @@ static void draw_tracers(Depth3 *d, const World *w, float alpha, Vec3 eye)
 
 void actors_draw(Depth3 *d, const World *w, float alpha)
 {
-    for (int i = 0; i < MONSTER_MAX; i++) zombie_draw(d, &w->monsters[i], alpha);
+    for (int i = 0; i < MONSTER_MAX; i++) monster_draw(d, &w->monsters[i], alpha);
+    projectiles_draw(d, w, alpha);
+    player_shots_draw(d, w, alpha);
+    exits_draw(d, w, alpha);
     const float time = w->time + alpha * GAME_TICK_DT;
     for (int i = 0; i < PICKUP_MAX; i++) {
         if (w->pickups[i].active) draw_pickup(d, &w->pickups[i], i, time);
@@ -136,6 +142,7 @@ void actors_draw(Depth3 *d, const World *w, float alpha)
     const Vec3 eye = world_eye(w, alpha);
     Vec3 right, up;
     depth3_camera_axes(world_yaw(w, alpha), world_pitch(w, alpha), NULL, &right, &up);
+    gore_draw(d, w, alpha, right, up);
     for (int i = 0; i < EFFECT_MAX; i++) draw_effect(d, &w->effects.items[i], alpha, eye, right, up);
     draw_tracers(d, w, alpha, eye);
 }

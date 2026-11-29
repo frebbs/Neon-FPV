@@ -6,14 +6,25 @@
 // detail drawn here per pixel (no texture): panel seams, floor grating,
 // flowing lava, rock, dust, hull plating, glowing glass, or the sky (the
 // starry one of space, or a planet's: a gradient from the horizon to the
-// zenith, the sun and a ringed planet). Output: HDR, not premultiplied
-// (alpha is always 1: the pass is opaque).
+// zenith, the sun and a ringed planet, drifting clouds). The SUN's light
+// is taken away where the shadow map (depth3d_shadow.c) says something
+// stands between the point and the sun, and where a cloud's shadow passes;
+// the lamps and the ambient light stay. The fog is thicker low down (height
+// fog) and glows with the sun's colour looking towards it. Output: HDR, not
+// premultiplied (alpha is always 1: the pass is opaque).
 #version 450
 
 layout(location = 0) in vec3 v_world;
 layout(location = 1) in vec3 v_normal;
 layout(location = 2) in vec3 v_albedo;
-layout(location = 3) in vec2 v_material;   // x: emissive strength, y: pattern
+layout(location = 3) in vec3 v_material;   // x: emissive strength, y: pattern, z: see-through 0..1
+layout(location = 4) in vec3 v_shadow;     // the point on the sun's NEAR shadow map (depth3d.vert)
+layout(location = 5) in vec3 v_shadow_far; // ... and on the FAR one
+
+// SDL_GPU's rule for SPIR-V: fragment-shader samplers live in set 2. A
+// sampler2DShadow is read with a depth to compare: the answer is how lit
+// (0..1), the GPU blending four texels' answers.
+layout(set = 2, binding = 0) uniform sampler2DShadow shadow_map;
 
 layout(location = 0) out vec4 out_color;
 
@@ -31,6 +42,8 @@ layout(set = 3, binding = 0) uniform Scene {
     vec4 planet;           // xyz: direction of the planet in the sky, w: its angular radius (radians)
     vec4 planet_color;     // rgb
     vec4 sky_kind;         // rgb: the zenith's colour (SKY_ATMOSPHERE), a: which sky (SKY_ constants)
+    vec4 shadow;           // x: one shadow-map texel's height (v; the texture is two maps wide), y: the shadow's strength (0: none)
+    vec4 atmos;            // x: cloud speed (m/s), y: cloud cover 0..1, z: fog falloff per metre up, w: sun scatter
     vec4 light_pos[MAX_LIGHTS];     // xyz, w: radius (metres)
     vec4 light_color[MAX_LIGHTS];   // rgb, a: unused
 };
@@ -59,6 +72,94 @@ float noise2(vec2 p)
     vec2 i = floor(p), f = fract(p);
     vec2 u = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash2(i), hash2(i + vec2(1, 0)), u.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), u.x), u.y);
+}
+
+// Fractal noise: five octaves of noise2, each twice as fine and half as
+// strong (clouds). About 0..1, mostly near 0.5.
+float fbm(vec2 p)
+{
+    float sum = 0.0, amp = 0.5;
+    for (int i = 0; i < 5; i++) {
+        sum += amp * noise2(p);
+        p = p * 2.03 + vec2(17.1, 9.3);
+        amp *= 0.5;
+    }
+    return sum / 0.96875;
+}
+
+const float CLOUD_HEIGHT = 600.0;   // metres: the cloud layer's plane
+
+// How cloudy the cloud layer is (0 clear .. 1 thick) above the world
+// point 'xz' (metres), drifting with the wind.
+float cloud_density(vec2 xz)
+{
+    vec2 wind = vec2(1.0, 0.35) * eye_time.w * atmos.x;
+    float f = fbm((xz + wind) * 0.0035);
+    float cover = atmos.y;
+    return smoothstep(1.0 - cover - 0.08, 1.0 - cover + 0.22, f);
+}
+
+// The fog's colour looking along 'dir': on a planet, warmer and brighter
+// towards the sun (light scattered by the air); the sky's horizon uses the
+// same colour, so far things and the sky still meet without a seam.
+vec3 fog_tint(vec3 dir)
+{
+    float toward = max(dot(dir, sun_dir.xyz), 0.0);
+    float glow = pow(toward, 6.0) * 0.35 + pow(toward, 32.0) * 0.4;
+    return fog.rgb + sun_color.rgb * atmos.w * glow * sky_kind.a;
+}
+
+// How much of the air between the eye (height y0) and a point 'dist' away
+// at height y1 is clear (1: none of the fog). The fog's density is
+// fog.a at height 0, thinning as exp(-falloff * height): the integral of
+// that along the straight line, done exactly.
+float fog_clear(float dist, float y0, float y1)
+{
+    float k = atmos.z;
+    float base = fog.a * exp(-k * clamp(y0, -50.0, 500.0));
+    float x = k * (y1 - y0);
+    float along = abs(x) > 1e-3 ? (1.0 - exp(-x)) / x : 1.0;
+    return exp(-base * dist * along);
+}
+
+// The shadow map's answer at 's' on one cascade (0 near, 1 far: the
+// left and right halves of the texture): nine filtered samples round the
+// point (PCF: soft edges), kept inside the cascade's half. 0 shadow .. 1 lit.
+float shadow_lookup(vec3 s, float cascade)
+{
+    vec2 texel = vec2(0.5, 1.0) * shadow.x;   // the texture is two maps wide
+    vec2 uv = vec2((s.x * 0.5 + 0.5 + cascade) * 0.5, 0.5 - s.y * 0.5);   // the map's v runs down
+    float lo = cascade * 0.5 + texel.x * 2.0, hi = cascade * 0.5 + 0.5 - texel.x * 2.0;
+    float lit = 0.0;
+    for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+            vec2 p = uv + vec2(x, y) * texel * 1.2;
+            p.x = clamp(p.x, lo, hi);
+            lit += textureLod(shadow_map, vec3(p, s.z), 0.0);
+        }
+    }
+    return lit / 9.0;
+}
+
+// How much of the sun reaches this point (0..1): the near map where it
+// reaches, blending into the far map towards its edge, and the far map
+// fading out towards its own edge, beyond which nothing is shadowed.
+float sun_visible()
+{
+    if (shadow.y <= 0.0) return 1.0;
+    float near_edge = max(abs(v_shadow.x), abs(v_shadow.y));
+    float far_edge = max(abs(v_shadow_far.x), abs(v_shadow_far.y));
+    float lit;
+    if (near_edge < 0.9 && v_shadow.z < 1.0) {
+        lit = shadow_lookup(v_shadow, 0.0);
+    } else if (far_edge < 1.0 && v_shadow_far.z < 1.0) {
+        lit = shadow_lookup(v_shadow_far, 1.0);
+        if (near_edge < 1.0 && v_shadow.z < 1.0) lit = mix(shadow_lookup(v_shadow, 0.0), lit, smoothstep(0.9, 1.0, near_edge));
+        lit = mix(lit, 1.0, smoothstep(0.85, 1.0, far_edge));
+    } else {
+        return 1.0;
+    }
+    return mix(1.0, lit, shadow.y);
 }
 
 // The face's two surface coordinates: the world position seen along the
@@ -121,7 +222,7 @@ vec3 sky(vec3 dir)
 // so far things, fogged to the same colour, meet the sky without a seam.
 vec3 sky_atmosphere(vec3 dir)
 {
-    vec3 horizon = fog.rgb;
+    vec3 horizon = fog_tint(dir);
     float up = clamp(dir.y, 0.0, 1.0);
     vec3 color = mix(horizon, sky_kind.rgb, pow(up, 0.55));
     vec3 sun = sun_dir.xyz;
@@ -163,17 +264,45 @@ vec3 sky_atmosphere(vec3 dir)
             color = mix(color, color * 0.8 + ring * air, density * 0.7);
         }
     }
-    // The sun's disc, bright enough to bloom.
+    // The sun's disc, bright enough to bloom, in a tight glowing halo.
     float sun_angle = acos(clamp(dot(dir, sun), -1.0, 1.0));
     float sun_disc = 1.0 - smoothstep(0.018, 0.024, sun_angle);
+    color += sun_color.rgb * (exp(-sun_angle * 22.0) * 0.45 + exp(-sun_angle * 70.0) * 0.8);
     color = mix(color, sun_color.rgb * vec3(1.0, 0.9, 0.7) * 5.0, sun_disc);
+    // The clouds: where the ray meets the cloud layer's plane. Lit by the
+    // sun on top, darker where the layer is thick towards the sun, with a
+    // bright rim looking towards it; thinning into the haze at the horizon.
+    if (dir.y > 0.0 && atmos.y > 0.0) {
+        vec2 xz = eye_time.xz + dir.xz / max(dir.y, 0.03) * (CLOUD_HEIGHT - eye_time.y);
+        float c = cloud_density(xz) * smoothstep(0.02, 0.25, dir.y);
+        float thick = cloud_density(xz + sun.xz * 60.0);
+        vec3 shade = fog.rgb * 0.75 + sky_kind.rgb * 0.25;
+        vec3 cloud = shade + sun_color.rgb * (0.30 * (1.0 - 0.6 * thick) + pow(to_sun, 8.0) * 0.9 * (1.0 - c));
+        color = mix(color, cloud, c * 0.9 * (1.0 - sun_disc));
+    }
     // Haze along the horizon; below it, the horizon colour.
     color = mix(horizon, color, smoothstep(-0.01, 0.12, dir.y));
     return color;
 }
 
+// SCREEN-DOOR see-through: a 4 x 4 ordered ("Bayer") dither. Each pixel of
+// a 4 x 4 block gets its own threshold, 16 steps from 0 to 1, spread so
+// that any share of them is evenly scattered; a pixel whose threshold is
+// below the see-through is left out (discard: no colour, no depth). With
+// the bloom over it, the holes blur into a soft veil.
+float bayer4(vec2 pixel)
+{
+    const float M[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+    ivec2 p = ivec2(mod(pixel, 4.0));
+    return (M[p.y * 4 + p.x] + 0.5) / 16.0;
+}
+
 void main()
 {
+    // The pattern is shifted by the see-through itself, so two veils at different
+    // stages (smoke puffs of different ages) leave out different pixels and
+    // thicken where they overlap, as real smoke does.
+    if (v_material.z > 0.0 && bayer4(gl_FragCoord.xy + floor(v_material.z * 61.0) * vec2(1.0, 3.0)) < v_material.z) discard;
     vec3 n = normalize(v_normal);
     vec3 albedo = v_albedo;
     float emissive = v_material.x;
@@ -242,7 +371,16 @@ void main()
 
     // Light: ambient (more on faces that look up), the sun, the point lights.
     vec3 light = ambient.rgb + sky_up.rgb * clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
-    light += sun_color.rgb * max(dot(n, sun_dir.xyz), 0.0);
+    float sun_facing = max(dot(n, sun_dir.xyz), 0.0);
+    if (sun_facing > 0.0) {
+        float sun_in = sun_visible();
+        if (sky_kind.a > 0.5 && atmos.y > 0.0) {
+            // A cloud between this point and the sun: its shadow drifts over the ground.
+            vec2 above = v_world.xz + sun_dir.xz / max(sun_dir.y, 0.1) * (CLOUD_HEIGHT - v_world.y);
+            sun_in *= 1.0 - 0.55 * cloud_density(above);
+        }
+        light += sun_color.rgb * sun_facing * sun_in;
+    }
     int count = int(ambient.a + 0.5);
     for (int i = 0; i < MAX_LIGHTS; i++) {
         if (i >= count) break;
@@ -253,8 +391,9 @@ void main()
     }
     vec3 color = albedo * light + albedo * emissive * glow_mod;
 
-    // Fog: what is far away fades into the fog's colour (exponential).
-    float clear = exp(-fog.a * dist);
-    color = mix(fog.rgb, color, clear);
+    // Fog: what is far away fades into the fog's colour, thicker low down,
+    // glowing with the sun's colour looking towards it.
+    float clear = fog_clear(dist, eye_time.y, v_world.y);
+    color = mix(fog_tint(-to_eye / max(dist, 1e-4)), color, clear);
     out_color = vec4(color, 1.0);
 }

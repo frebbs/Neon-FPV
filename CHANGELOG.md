@@ -4,6 +4,82 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: weapons, objectives, blasts, shadows, the forest
+**For a player:** the campaign has a story and a goal: you are the last technician of Relay Seven, and each level
+opens with a briefing and has an OBJECTIVE. Switch on its terminals with E (three power relays on the outpost, two
+coolant valves on the station) and its exit unlocks; until then a red force field holds it shut. A third level, THE
+FOREST, an alien jungle of fronds, giant glowing fungi and crystal coral round ancient ruins and a toxic pool, ends the
+campaign. Two new weapons with their own ammunition: a ROCKET LAUNCHER (blasts that throw, burn and rocket-jump) and a
+PLASMA RIFLE (rapid glowing bolts), switched with 1 2 3 or the wheel; shells, rockets and cells lie about the levels.
+Explosive red barrels go off in chains; braziers and the lava burn with flames and smoke. Monsters flinch and flash
+when hit, fall by how they were struck (the brute topples, the drone spins down and breaks up), and a big enough blow
+bursts them apart, leaving splats. The sun casts real shadows; planet skies have drifting clouds, a glowing sun and
+fog that is thicker low down and glows towards the sun. Alien trees and rocks stand round the outpost and sway in the
+wind. Smoke is a grey-brown veil that grows and thins away; fireballs and dust fade out at their end.
+
+**For a developer:**
+- `game/weapons.c`, `viewmodel_arms.c`, `arms_draw.c`, `hud_weapons.c`: the `Arsenal` (weapons owned, ammo,
+  switching, the player's rockets and bolts in their own pool); `pickup_type_of_thing` maps things to pickups, so
+  new thing types never become pickups by accident.
+- `game/objective.c`, `objective_draw.c`, `hud_objective.c`, `story.c`: terminals (`THING_TERMINAL`), the
+  beacon, the locked exit, briefings and messages; `EVT_OBJECTIVE_STEP`, `EVT_OBJECTIVE_DONE`, `EVT_EXIT_LOCKED`.
+- `game/explosion.c` (`explosion_blast`: damage falling off with distance and sheltered by walls, a push, chained
+  barrels), `barrel.c` (barrels, braziers, lava fires, short-lived lights), `effects_draw.c` and new effect kinds
+  (fireball, smoke, flame, debris, shock ring).
+- `game/gore.c`, `gibs.c`, `decals.c`, `gore_draw.c`: the killing blow recorded by `monster_hurt`, falls by
+  kind and blow, gibs, splats.
+- `game/depth3d/depth3d_shadow.c`, `shaders/shadow3d.*`: a sun shadow map in two cascades (texel-snapped, filtered);
+  `depth3_end_casters` marks what is drawn after it (the gun in hand) as casting none. Clouds, height fog and sun
+  scatter in `depth3d.frag`.
+- `game/flora.c`, `flora_draw.c`, `level_forest.c`: props (`LevelProp`: trees, plants, rocks) drawn from their
+  seed with detail by distance; `flora_scatter`; the forest as the campaign's level 3.
+- Debug scene variables in one place, `game/dev_scene.c`: `NEON_FPV_LEVEL` (from 1), `NEON_FPV_WEAPON`,
+  `NEON_OBJECTIVE=done`, `NEON_SPOT`, `NEON_FPV_KILLCAM`, `NEON_FPV_FX`.
+- `game/depth3d`: SCREEN-DOOR see-through. `Depth3Vertex.see_through` (0 solid .. 1 gone; 48 bytes a vertex now),
+  set for the polygons that follow by `depth3_set_see_through`; `depth3d.frag` leaves out that share of the pixels in
+  a 4 x 4 Bayer dither. Faces more than half see-through cast no shadow. Tuning: `smoke_opacity`, `dust_opacity`.
+- Tests: `objective`, `render`, `fx`, `flora`, `gore`, `weapons` (31 in all).
+
+## Unreleased: performance
+**For a player:** smooth play. The outpost's fights stuttered: every monster that could not reach the player searched
+the whole walking map again every tick. The view now turns with the mouse between game ticks: no tick of lag, no uneven
+turning.
+
+**For a developer:**
+- `game/nav.c`: six flow fields kept at once, each searched only as far as the furthest monster that asks
+  (`nav_select`, `nav_reach`) and resumed later; `zombie_goal_slack`: a far monster keeps its goal while the player
+  is near it. `game/level_grid.c`: traces test only the brushes near their move. `level_draw.c`: the level's faces made
+  once per level and copied each frame (`depth3_vertices`).
+- Mouse-look between ticks through the engine's new `GAME_FRAME_INPUT` hook (engine branch `feature/frame-input`;
+  without it the game builds and plays as before, a tick behind the mouse).
+- `NEON_FPV_FAST_DEBUG` (on): a Debug build compiles the method files at `-O2`, sanitizers kept.
+- `tools/tick_profile.c` (`neon_neon_fpv_tick_profile [seconds]`): the rules' tick times on every level, headless.
+- Measured (outpost, the bot playing): Release, rules tick 0.81 -> 0.033 ms on average, worst 10 -> 2.9 ms; Debug,
+  10.5 -> 0.17 ms on average, worst 71 -> 11 ms; Debug frames 125 -> 1541 fps (draw 7.4 -> 0.6 ms).
+
+## Unreleased: a campaign and four new monsters
+**For a player:** the game is a campaign now: THE OUTPOST, then the ORBITAL STATION (corridors, a reactor room with a
+lava pit and catwalks, a cargo bay, a window on space). Each level has its monsters placed and an exit pad, a
+glowing teleporter: stepping on it scores a bonus and starts the next level; after the last the campaign is won. Four
+monsters join the zombie: the STALKER (pale and quick, leaps at the player), the SPITTER (squat, keeps its distance
+and spits acid in an arc), the BRUTE (huge and armoured, charges and throws the player back) and the DRONE (flies,
+strafes and fires bolts). Their shots can be seen coming and dodged. The HUD shows the level and the monsters left;
+each monster and shot has its own synth sound, and the shotgun its own boom.
+
+**For a developer:**
+- `game/campaign.c`: the levels' table, building a level, placing its monsters (`THING_MONSTER` with a kind), the
+  exit (`THING_EXIT`, `exit_radius`, `level_bonus`), the next level (`combat_level_start`), the win. A level with
+  no placed monsters (the hangar of the tests) keeps the one-zombie loop.
+- `game/monster.c`, `monster_kinds.c`, `monster_drone.c`: `MonsterKind`, `monster_stats` (the zombie's own numbers or
+  the `kind_*` rows), the leap, the shot, the charge (with a push on the player, a stun against a wall) and the
+  drone's own flight through the brushes. `game/projectile.c`: acid (falls) and bolts, traced through the brushes and
+  against the player's box.
+- `game/level_station.c`, `level_monster`, `level_exit`; monsters placed in the outpost.
+- Drawing: `game/monster_draw.c` (a `MonsterView` per monster, the shots, the exits), `alien_draw.c` (the stalker,
+  the spitter), `brute_draw.c`, `drone_draw.c`. Sounds: `game/sfx.def` (12 synth sounds), `game/sound_pick.c`
+  (`GAME_SOUND_FOR_EVENT`: the shotgun's boom, a bolt's zap).
+- Tests: `test_kinds.c`, `test_campaign.c`, `test_draw.c` (25 in all).
+
 ## Unreleased: stage 4, the shotgun and the zombie, on a planet
 **For a player:** the game is played on the surface of an alien planet now: an outpost of a hall, a tower, a
 walkway, a landing pad with a shuttle, a mesa with antenna masts and a lava fissure with a bridge, under a dusk sky with

@@ -16,6 +16,10 @@
  * ============================================================================= */
 #pragma once
 
+#include <stdbool.h>
+#include "audio/sfx.h"         /* SfxId: the sound hook below */
+#include "core/events.h"       /* GameEvent */
+
 #define GAME_NAME         "NEON FPV"             /* the logo on the title screen (the vector font: A-Z 0-9 and a few signs) */
 #define GAME_TAGLINE      "INTO THE DARK"        /* the line under it */
 #define GAME_WINDOW_NAME  "Neon FPV"             /* the window's title */
@@ -37,5 +41,20 @@ void fpv_gpu_shutdown(struct SDL_GPUDevice *gpu);
 struct World;
 struct Input;
 void fpv_dev_keys(struct World *w, const struct Input *in);
+/* The sound of an event by its value (a drone's bolt), and the game's own
+ * sound for an engine event (the shotgun's boom): game/sound_pick.c. */
+bool fpv_sound_for_event(const GameEvent *e, SfxId *id, float *volume);
+#define GAME_SOUND_FOR_EVENT fpv_sound_for_event
+
 #define GAME_DEV_KEYS(w, in) fpv_dev_keys((w), (in))
+/* Debug builds: the game's own scene variables (NEON_FPV_LEVEL, NEON_OBJECTIVE, NEON_SPOT, NEON_FPV_KILLCAM: game/dev_scene.c). */
+void fpv_dev_scene(struct World *w, int stage);
+#define GAME_DEV_SCENE(w, stage) fpv_dev_scene((w), (stage))
+
+/* Every drawn frame of play: the mouse's motion since the last tick, kept
+ * for the drawing (the view turns with it between ticks: world_yaw). */
+void fpv_frame_input(struct World *w, const struct Input *in);
+#define GAME_FRAME_INPUT fpv_frame_input
+
 #define GAME_DEV_HELP "F2  NOCLIP: FLY THROUGH WALLS"
+

@@ -61,16 +61,57 @@ Decided 2026-11-29: the zombie finds its way with a walking map built from the l
 walls, up stairs and ramps, over bridges, never into lava; it walks straight at the player when the map says that line
 is safe; it always knows where the player is, but a blow needs the player in reach and in sight.
 
+Decided 2026-11-29: deaths and gore. Every hit rocks a monster away from the shot and flashes it white-hot, then red,
+and throws drops of its own blood (red for the zombie and the brute, glowing acid for the stalker and the spitter, oil
+for the drone) with a splat on the wall behind. The killing blow decides the fall: on its back, or on its face when
+struck from behind, twisting with a push from the side; the knees buckle first, the body lands, bounces once and
+settles in a splat; the brute topples slowly, then all at once, and its landing shakes the view; a stalker killed
+mid-leap curls up and tumbles; a drone spins down trailing sparks and smoke and breaks apart on the floor. A killing
+blow at or above the kind's `gib_damage` (the zombie: a point-blank shotgun blast, all eight pellets) bursts the body
+into its head, limbs, torso and chunks, which fly, tumble, bounce and lie a few seconds. All of it is look only: it
+never changes how the game plays.
+
 ## Weapons and pickups
 Decided 2026-11-29: the first weapon is a shotgun (a spread of pellets that hit at once). Pickups for health and
 armour. More weapons are open.
 Decided 2026-11-29: no ammunition yet. The pellets that hit one monster add up before it takes them (as in Quake).
 Armour as in Quake: green takes 30% of each blow, yellow 60%, red 80% (none placed yet); a new armour is taken only if
 it protects more than what is worn. Pickups come back 20 s after they are taken.
+Decided 2026-11-29: three weapons, each with its own ammunition (game/weapons.h): the SHOTGUN (shells), the ROCKET
+LAUNCHER (rockets: a slow rocket trailing smoke, a blast where it strikes, through game/explosion.h; the player's own
+blast hurts them too, less, as in Quake) and the PLASMA RIFLE (cells: rapid fire, fast blue-violet bolts, small
+damage). A game, and every life, starts with the shotgun and 25 shells; the other two are found in the levels (the
+rocket launcher on the outpost's tower deck, the plasma rifle on the station's west catwalk), with ammo pickups for
+all three. Keys 1 2 3 or the mouse wheel change weapons: the one in hand goes down, the next comes up, and nothing
+fires meanwhile. Firing with no ammo clicks and changes to the best weapon that has some (plasma, then the shotgun,
+the rocket launcher last). A new weapon better than the one in hand is switched to when picked up. The demo's bot
+never runs out.
 
 ## Structure: waves, levels, modes
 Open. For stage 4 (decided 2026-11-29, a test): a death costs one of the engine's lives and the player comes back at
 the start with full health; the game ends when the lives run out.
+
+## The story and the objectives
+Decided 2026-11-29: the story. The player is the last technician of RELAY SEVEN, a signal outpost on Ossery, a dusk
+world under a ringed gas giant. Spores came up out of the deep forest; the colonists who breathed them turned. The
+outpost has been dark for nine days and nobody beyond the sky knows. Each level is a step:
+1. **The outpost:** restore the three power relays (round the landing field, in the hall, on the tower) so the beacon on
+   the tower's mast lights and calls the station in orbit.
+2. **The orbital station:** it answers with silence; its reactor runs hot and the cargo bay is sealed. Open the two
+   coolant valves to vent the core; the station's logs say the spores came from below.
+3. **The forest:** go down to where it began. Under the ruins of an older people three SPORE VENTS breathe spores
+   into the dusk (one by the path in the south, one in the clearing by the stepped platform, one on the north path).
+   Seal all three and the beacon on the altar wakes and the exit's dais opens.
+The ending: the signal carries beyond the sky; someone is coming. The words are data (`game/story.c`), written in the
+HUD's font (capitals, no commas).
+Decided 2026-11-29: each level has an OBJECTIVE, data-driven (`game/objective.h`): it places TERMINALS (a console with
+a screen, red while off, green once on), switched on with USE (E) when near (2.4 m from the screen), in front and
+looking at it. The exit is LOCKED until every terminal of the level is on: a red cage of light stands over its pad, and
+stepping on it only says so. Then the exit opens and the level's BEACON (if it has one) lights. A level with no
+terminals has its exit open from the start. The HUD shows the count ("POWER RELAYS 1 / 3"), a USE prompt at a
+terminal, short messages ("RELAY ONLINE", "PAD LOCKED"), and the level's briefing under its name at its start.
+Decided 2026-11-29: a terminal switched on stays on after a death within the level (the player comes back at the start
+with the work kept); a new level starts its own objective from nothing.
 
 ## Scoring and progression
 Open.
@@ -80,6 +121,21 @@ Decided 2026-11-29: solid, lit faces in the manner of the low-polygon 3D games, 
 sun, the level's point lights and distance fog; fine seams and panel lines drawn per pixel on the surfaces;
 glowing materials (lava, light strips) that bloom through the engine's post-processing. A colour palette of a
 science-fiction setting rather than pure neon. The picture is drawn at the window's full resolution (up to 4K).
+Decided 2026-11-29: the sun casts real shadows: a shadow map in two cascades round the player (sharp to 45 m, softer
+to 140 m, tuned in `data/tuning.cfg`), soft-edged, taking away the sun's light only (the lamps and the ambient light
+stay, glowing surfaces do not darken). The sky, the lamps, flames and shots cast none; nor does the gun in the
+player's hands. A planet's sky has slowly drifting clouds whose shadows pass over the ground, a sun with a glowing
+halo, fog that is thicker low down and glows with the sun's colour looking towards it. The space skies stay as they
+were; indoors the sun stays weak.
+
+Decided 2026-11-29: blasts, fire and hit feedback (game/explosion.c, game/barrel.c, game/effects_draw.c). A blast's
+damage falls off in a straight line to nothing at its radius, measured to the nearest point of a box; a wall between
+the heart and a thing shelters it. The player takes half of their own blast and is thrown by any (a rocket jump).
+Explosive barrels (red, a hazard band) stand by the monsters; shot until their health runs out they go off a moment
+later, and a blast lights the barrels in its reach, so a row goes off one by one. Braziers and vents along the lava
+burn with flames, smoke and a flickering light. With no see-through in the 3D pass, every effect is a solid shape that
+shrinks as it fades: bright fireballs (they bloom), dark smoke, tumbling debris that bounces, a shock ring on the
+floor; a white glint where a pellet strikes.
 
 ## Sound and music
 Open.
@@ -98,6 +154,32 @@ Decided 2026-11-29: collision is Quake's: an axis-aligned box swept through the 
 by the box's size and the box's own planes tested as bevels (`game/brush3d/`). Solids the player meets but never
 sees, such as the pane of a window, are brushes of an invisible material (`MAT_CLIP`).
 
+## Decided 2026-11-29: structure, monsters, sound
+- **Structure: a campaign** of hand-built levels played in order. Each level places its monsters (`THING_MONSTER`,
+  each of a kind) and has an exit (`THING_EXIT`); reaching it builds the next level; after the last the campaign is
+  won. The level's number is the kit's `wave`. Lives stay (the difficulty's count): dying respawns at the level's start.
+- **Scoring:** points per kill by kind (x the difficulty's multiplier), a bonus for each level finished; the score
+  table is the kit's.
+- **Monsters:** four kinds beside the zombie, each a test of a different behaviour:
+  the STALKER (quick and thin, runs in and leaps), the SPITTER (keeps its distance, throws acid globs in an arc),
+  the BRUTE (slow and very tough, charges in a straight line), the DRONE (flies at eye height, strafes, shoots bolts).
+  Monster shots are projectiles the player can see and dodge, never instant.
+- **Sound:** the engine's synth, with the game's own sounds (`game/sfx.def`) for each monster and weapon.
+- **The craft of the launch screen and the name:** unchanged for now.
+
+## Decided 2026-11-29: alien flora and the forest
+- **Props:** trees, plants and rocks are PROPS in the level (`game/flora.h`), each shaped wholly by a seed, drawn as
+  solid lit low-polygon shapes in the depth pass (`game/flora_draw.c`) and swaying with a wind in the World's time
+  (drawing only). Three trees: a twisted trunk under drooping fronds, a fungus with a wide cap, glowing gills and
+  hanging pods, a crystal coral branching into glowing tips. Three plants: glowing bulbs, ferns, grass. A tree has an
+  invisible trunk brush (it blocks the player, monsters and shots); a rock is a solid rock brush, with stones round it.
+- **Scatter:** levels fill open ground with `flora_scatter`, which keeps props off the demo route, the things and
+  chosen circles; the route is the path, so it always stays walkable.
+- **THE FOREST** is the campaign's third level: an alien jungle under a violet dusk, thick fog and a great ringed
+  moon; a winding path, a clearing of ruins (an arch, a stepped platform, broken pillars), a glowing toxic pool (it
+  hurts as lava does), the exit on a ruined dais; 18 monsters of every kind. The outpost has a sparse scatter of the
+  same flora.
+
 ## Build order (milestones)
 1. **The depth renderer** (decided 2026-11-29): the game's GPU pass and lighting shader; brushes and their faces; a
    test level built in code (a hangar on a space station, with stairs, a ramp, a lava pit and a window on space);
@@ -107,6 +189,12 @@ sees, such as the pane of a window, are brushes of an invisible material (`MAT_C
    (2026-11-29): box traces, `game/pmove.c`, crouching, the bot's tour on foot, the tests in `tests/test_move.c`.
 4. **The shotgun and the zombie:** the pellets, the gun in view, the zombie's walking and attack, health, armour,
    lava damage. Built (2026-11-29), with the outdoor outpost as the level played.
+4b. **More monsters and the campaign** (2026-11-29): the stalker, the spitter, the brute and the drone; monster
+   projectiles; the campaign of two levels (the outpost, the orbital station) with placed monsters and exits; synth
+   sounds for each.
+4c. **Content** (2026-11-29): the weapons and ammunition (rocket launcher, plasma rifle), objectives and the story,
+   blasts, fire, explosive barrels, deaths and gore, sun shadows and a planet's sky, alien flora, a third level (the
+   forest).
 5. **The game round it:** the bot, the HUD, how to play, achievements, the README's media.
 
 ## Open questions

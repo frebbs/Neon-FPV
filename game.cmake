@@ -22,7 +22,7 @@ set(NEON_GAME_EXE neon_fpv)
 # The oldest engine version this game builds with. The build stops with a
 # clear message on an older engine; the engine's CHANGELOG.md says what each
 # version changed for a game.
-set(NEON_GAME_NEEDS_KIT 0.26)   # NEON_GAME_SHADERS, GAME_GPU_SHUTDOWN
+set(NEON_GAME_NEEDS_KIT 0.26)   # NEON_GAME_SHADERS, GAME_GPU_SHUTDOWN; GAME_FRAME_INPUT (engine branch feature/frame-input, unreleased)
 
 # The game's own files in its release folder (the engine's
 # tools/release/package.sh), each at its path in this repository.
@@ -36,13 +36,42 @@ set(NEON_GAME_SOURCES
         game/pmove.c
         game/vitals.c
         game/shotgun.c
+        game/weapons.c
+        game/viewmodel_arms.c
+        game/arms_draw.c
+        game/hud_weapons.c
+        game/dev_scene.c
         game/pickup.c
         game/monster.c
+        game/monster_kinds.c
+        game/monster_drone.c
         game/nav.c
         game/effects.c
+        game/gibs.c
+        game/decals.c
+        game/gore.c
+        game/gore_draw.c
+        game/explosion.c
+        game/barrel.c
+        game/effects_draw.c
+        game/fx_dev.c
+        game/flora.c
+        game/flora_draw.c
         game/combat.c
+        game/campaign.c
+        game/objective.c
+        game/objective_draw.c
+        game/hud_objective.c
+        game/story.c
+        game/dev_scene.c
+        game/projectile.c
+        game/monster_draw.c
         game/actor_draw.c
         game/zombie_draw.c
+        game/alien_draw.c
+        game/brute_draw.c
+        game/drone_draw.c
+        game/sound_pick.c
         game/viewmodel.c
         game/shape3d.c
         game/demo_bot.c
@@ -50,19 +79,49 @@ set(NEON_GAME_SOURCES
         game/ship.c
         game/howto_pages.c
         game/level.c
+        game/level_grid.c
         game/level_hangar.c
         game/level_outpost.c
+        game/level_station.c
+        game/level_forest.c
         game/level_draw.c
         game/depth3d/depth3d.c
+        game/depth3d/depth3d_shadow.c
         game/brush3d/brush3d.c
 )
+
+# A Debug build optimises the game's few heavy METHOD files (the brushes'
+# traces, the level's grid, the walking map, the 3D pass and its shapes):
+# without it a Debug build plays at a fraction of the speed (the sanitizers
+# and -O0 together), and a played Debug build stutters. The sanitizers stay
+# on; the game's rules (world, combat, monsters, pmove) stay at -O0, to step
+# through. -DNEON_FPV_FAST_DEBUG=OFF puts these back to -O0 too.
+option(NEON_FPV_FAST_DEBUG "Optimise the game's heavy method files in a Debug build" ON)
+if(NEON_FPV_FAST_DEBUG)
+    set_source_files_properties(
+            ${NEON_GAME_DIR}/game/brush3d/brush3d.c
+            ${NEON_GAME_DIR}/game/level.c
+            ${NEON_GAME_DIR}/game/level_grid.c
+            ${NEON_GAME_DIR}/game/level_draw.c
+            ${NEON_GAME_DIR}/game/nav.c
+            ${NEON_GAME_DIR}/game/depth3d/depth3d.c
+            ${NEON_GAME_DIR}/game/shape3d.c
+            ${NEON_GAME_DIR}/game/flora_draw.c
+            PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
+endif()
 
 # The game's own GPU shaders, compiled by the engine into the game's shaders/
 # folder beside the engine's (render/shader.h loads them by name).
 set(NEON_GAME_SHADERS
         game/shaders/depth3d.vert
         game/shaders/depth3d.frag
+        game/shaders/shadow3d.vert
+        game/shaders/shadow3d.frag
 )
 
+# The game's own command-line tools (tools/<name>.c), built on request as
+# neon_<id>_<name>: tick_profile times the rules on every level.
+set(NEON_GAME_TOOLS tick_profile)
+
 # The game's own tests (tests/test_<name>.c in this folder).
-set(NEON_GAME_TESTS fpv move combat monster level)
+set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw objective render fx flora gore weapons)

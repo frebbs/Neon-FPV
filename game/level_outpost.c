@@ -26,6 +26,9 @@
  * triangles, far inside the 3D pass's budget (tests/test_level.c counts).
  * ============================================================================= */
 #include "game/level.h"
+#include "game/monster.h"   /* MonsterKind: the placed monsters */
+#include "game/objective.h" /* level_terminal, level_beacon */
+#include "game/flora.h"     /* the alien plants on the open ground */
 
 #include <SDL3/SDL.h>
 
@@ -525,6 +528,21 @@ static void build_horizon(Level *l)
     }
 }
 
+/* ---- Flora ------------------------------------------------------------------------ */
+
+/* A sparse scatter of alien trees, plants and rocks over the open dust
+ * (flora_scatter keeps them off the bot's route, the things, the buildings
+ * and the lava), clear of the landing pad and the hall's front. */
+static void build_flora(Level *l)
+{
+    static const FloraKeep KEEP[] = {
+        { 30.0f, -32.0f, 14.0f },   /* the landing pad and the shuttle */
+        { 0.0f, 6.0f, 8.0f },       /* the hall's airlock */
+        { -30.0f, -40.0f, 5.0f },   /* the start */
+    };
+    flora_scatter(l, vec3(-50, 0, -50), vec3(50, 0, 50), 11.0f, 3.0f, KEEP, (int)(sizeof KEEP / sizeof KEEP[0]), 0x0D057u);
+}
+
 /* ---- Things, the look, the whole level ---------------------------------------- */
 
 /* Where the zombie may rise (far corners, the mesa, the hall, the tower)
@@ -545,6 +563,52 @@ static void build_things(Level *l)
     level_thing(l, THING_HEALTH, vec3(-46, 2.2f, 0), 0);
     level_thing(l, THING_ARMOUR_GREEN, vec3(28, 0.42f, -23), 0);
     level_thing(l, THING_ARMOUR_YELLOW, vec3(6, DECK_TOP, 29), 0);
+    /* The weapons (game/weapons.h): the rocket launcher waits up on the
+     * tower's deck, the reward for the climb; its rockets on the walkway and
+     * the mesa; shells in the hall and by the pad. */
+    level_thing(l, THING_WEAPON_ROCKETS, vec3(-31.5f, DECK_TOP, 12), 0);
+    level_thing(l, THING_ROCKETS, vec3(-21, DECK_TOP, 19.5f), 0);
+    level_thing(l, THING_ROCKETS, vec3(42.5f, MESA_TOP, 36), 0);
+    level_thing(l, THING_SHELLS, vec3(-4.5f, FLOOR_TOP, 30), 0);
+    level_thing(l, THING_SHELLS, vec3(29.5f, 0.42f, -23), 0);
+    /* The campaign's monsters: zombies and stalkers first on the way in,
+     * then the hall, the tower and its walkway, a brute by the fissure,
+     * drones over the pad and the mesa, spitters holding the mesa round
+     * the exit among the masts. */
+    level_monster(l, MONSTER_ZOMBIE, vec3(-14, 0, -14), PI * 0.75f);
+    level_monster(l, MONSTER_STALKER, vec3(8, 0, -20), -PI * 0.5f);
+    level_monster(l, MONSTER_ZOMBIE, vec3(-6, 0, -16), PI);
+    level_monster(l, MONSTER_ZOMBIE, vec3(0, FLOOR_TOP, 28), PI);
+    level_monster(l, MONSTER_STALKER, vec3(8, FLOOR_TOP, 21.5f), PI);
+    level_monster(l, MONSTER_DRONE, vec3(-20, DECK_TOP, 19.5f), PI * 0.5f);
+    level_monster(l, MONSTER_ZOMBIE, vec3(-33, DECK_TOP, 16), PI);
+    level_monster(l, MONSTER_STALKER, vec3(20, 0, 12), -PI * 0.5f);
+    level_monster(l, MONSTER_BRUTE, vec3(20, 0, 2.5f), -PI * 0.5f);
+    level_monster(l, MONSTER_DRONE, vec3(16, 0, -26), PI);
+    level_monster(l, MONSTER_BRUTE, vec3(42, 0, -38), -PI * 0.5f);
+    level_monster(l, MONSTER_SPITTER, vec3(37, MESA_TOP, 47), -PI * 0.75f);
+    level_monster(l, MONSTER_SPITTER, vec3(44, MESA_TOP, 40), -PI * 0.75f);
+    level_monster(l, MONSTER_DRONE, vec3(40, MESA_TOP, 38), PI);
+    level_exit(l, vec3(40, MESA_TOP, 44));
+    /* The objective (game/objective.h): three power relays (one by the
+     * landing field, one in the hall, one on the tower beside the beacon's
+     * mast); the beacon on the mast's top lights when all three are on. */
+    level_terminal(l, vec3(-15.2f, 0, -13.3f), 2.12f);
+    level_terminal(l, vec3(-1.6f, FLOOR_TOP, 16.0f), PI * 0.5f);
+    level_terminal(l, vec3(-31.0f, DECK_TOP, 21.2f), PI);
+    level_beacon(l, vec3(-36.8f, DECK_TOP + 9.45f, 20.8f));
+
+    /* Explosive barrels by the monsters (game/barrel.h): a stack on the way
+     * in, by the fissure's brute, by the drone's pad, by the far brute;
+     * braziers burning along the way. */
+    static const float BARRELS[][2] = {
+        { -11.0f, -18.0f }, { -10.2f, -18.6f }, { -9.5f, -17.7f }, { -16.0f, -10.0f }, { 24.0f, 4.0f },
+        { 24.8f, 4.6f }, { 12.0f, -23.0f }, { 12.8f, -22.4f }, { 39.0f, -34.0f }, { 39.8f, -34.7f },
+    };
+    for (int i = 0; i < (int)SDL_arraysize(BARRELS); i++) level_thing(l, THING_BARREL, vec3(BARRELS[i][0], 0, BARRELS[i][1]), 0);
+    level_thing(l, THING_FIRE, vec3(-18, 0, -30), 0);
+    level_thing(l, THING_FIRE, vec3(14, 0, -11), 0);
+    level_thing(l, THING_FIRE, vec3(28, 0, 6), 0);
 }
 
 /* The bot's walk: to the airlock, through the hall and out of its east
@@ -606,6 +670,7 @@ void level_build_outpost(Level *l)
     build_things(l);
     build_route(l);
     l->spawn = vec3(-30.0f, 0.05f, -40.0f);   /* just above the dust: the player settles onto it */
+    build_flora(l);
     l->spawn_yaw = 0.6f;                       /* north-east: the hall, the tower, the gas giant */
     /* Dusk: an amber haze at the horizon under a violet zenith, a low warm
      * sun in the west, a pale blue ringed gas giant up in the north-east. */

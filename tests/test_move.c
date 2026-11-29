@@ -117,6 +117,7 @@ static void start_in_hangar(World *w, Uint64 seed)
     start_game(w, seed, DIFFICULTY_NORMAL);
     level_build_hangar(&w->level);
     pmove_spawn(&w->player, w->level.spawn, w->level.spawn_yaw);
+    campaign_populate(w);   /* the hangar places no monsters: the campaign's are cleared away */
 }
 
 static void step(Player *p, const Level *l, const MoveCmd *cmd, int ticks)

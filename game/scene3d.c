@@ -44,6 +44,18 @@ void scene3d_fill(Depth3Scene *s, const Level *level, Vec3 eye, float yaw, float
     s->sky = k->sky;   /* LevelSky and Depth3Sky share their numbers */
     s->sky_zenith = k->zenith;
     s->light_count = level_pick_lights(level, eye, s->lights, DEPTH3_MAX_LIGHTS);
+    /* The sun's shadows and the air: tuned (data/tuning.cfg), the same on every level. */
+    s->shadow_map_size = tune.shadow_map_size;
+    s->shadow_range = tune.shadow_range;
+    s->shadow_far_range = tune.shadow_far_range;
+    s->shadow_depth = tune.shadow_depth;
+    s->shadow_normal_bias = tune.shadow_normal_bias;
+    s->shadow_slope_bias = tune.shadow_slope_bias;
+    s->shadow_strength = tune.shadow_strength;
+    s->cloud_speed = tune.cloud_speed;
+    s->cloud_cover = tune.cloud_cover;
+    s->fog_falloff = tune.fog_falloff;
+    s->sun_scatter = tune.sun_scatter;
 }
 
 void scene3d_draw(Renderer *r, const Level *level, const Depth3Scene *scene, Scene3Extra extra, const void *ctx)

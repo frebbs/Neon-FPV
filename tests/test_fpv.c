@@ -231,10 +231,45 @@ static void test_look(void)
     in.mouse_dy = 100000.0f;
     world_update(&w, &in, GAME_TICK_DT);
     CHECK(near_f(w.player.pitch, tune.pitch_limit, 1e-5f));
-    /* Between ticks the view goes the short way round, even across the wrap at pi. */
+    /* Turned by the keys or the stick (not the mouse), the view is blended
+     * between ticks, the short way round, even across the wrap at pi. */
+    in.mouse_dy = 0.0f;
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(!w.mouse_turned);
     w.player.prev_yaw = SDL_PI_F - 0.1f;
     w.player.yaw = -SDL_PI_F + 0.1f;
     CHECK(near_f(SDL_fabsf(world_yaw(&w, 0.5f)), SDL_PI_F, 1e-4f));
+}
+
+/* Turned by the mouse, the view is drawn at the last tick's direction plus
+ * the motion since (GAME_FRAME_INPUT), not blended: with no tick of lag.
+ * The pitch drawn stops at its limit too; the next tick takes the motion in
+ * and clears it, so the view does not jump; down, the mouse turns nothing. */
+static void test_look_between_ticks(void)
+{
+    static World w;
+    start_game(&w, 1, DIFFICULTY_NORMAL);
+    w.player.yaw = w.player.prev_yaw = 0.0f;
+    Input in;
+    SDL_memset(&in, 0, sizeof in);
+    in.mouse_dx = 40.0f;
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.mouse_turned);
+    const float yaw = w.player.yaw;
+    in.mouse_dx_pending = 25.0f;
+    in.mouse_dy_pending = 1.0e6f;
+    fpv_frame_input(&w, &in);
+    CHECK(near_f(world_yaw(&w, 0.1f), yaw + 25.0f * tune.mouse_sensitivity, 1e-5f));
+    CHECK(near_f(world_yaw(&w, 0.9f), yaw + 25.0f * tune.mouse_sensitivity, 1e-5f));   /* not blended */
+    CHECK(near_f(world_pitch(&w, 0.5f), tune.pitch_limit, 1e-5f));
+    /* The tick uses the motion: the drawn view stays where it was. */
+    in.mouse_dx = 25.0f;
+    in.mouse_dy = 0.0f;
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.look_dx == 0.0f && near_f(world_yaw(&w, 0.0f), yaw + 25.0f * tune.mouse_sensitivity, 1e-5f));
+    w.dead = true;
+    fpv_frame_input(&w, &in);
+    CHECK(w.look_dx == 0.0f && w.look_dy == 0.0f);
 }
 
 /* The same seed and the same inputs play the same game; the bot flies. */
@@ -301,6 +336,13 @@ static void empty_fight(World *w)
     start_game(w, 7, DIFFICULTY_NORMAL);
     SDL_memset(w->monsters, 0, sizeof w->monsters);
     SDL_memset(w->pickups, 0, sizeof w->pickups);
+    SDL_memset(w->projectiles, 0, sizeof w->projectiles);
+    /* No exit pads either (actors_draw draws them): only what a test places. */
+    int kept = 0;
+    for (int i = 0; i < w->level.thing_count; i++) {
+        if (w->level.things[i].type != THING_EXIT) w->level.things[kept++] = w->level.things[i];
+    }
+    w->level.thing_count = kept;
     effects_clear(&w->effects);
     w->last_volley.count = 0;
 }
@@ -314,7 +356,7 @@ static void test_zombie_draws(void)
     empty_fight(&w);
     Monster *m = &w.monsters[0];
     const Vec3 feet = vec3_add(w.level.spawn, vec3(0, 0, 4));
-    monster_spawn(m, feet, 1.0f);
+    monster_spawn(m, MONSTER_ZOMBIE, feet, 1.0f);
     static const MonsterState STATES[] = { MONSTER_CHASE, MONSTER_ATTACK, MONSTER_PAIN, MONSTER_DYING, MONSTER_DEAD };
     for (int s = 0; s < 5; s++) {
         for (int k = 0; k < 4; k++) {
@@ -445,6 +487,7 @@ int main(void)
     test_start();
     test_fly();
     test_look();
+    test_look_between_ticks();
     test_deterministic();
     test_words();
     test_zombie_draws();

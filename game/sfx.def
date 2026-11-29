@@ -1,0 +1,161 @@
+/* =============================================================================
+ * game/sfx.def: Neon FPV's own sounds, designed for the engine's synth (game
+ * manifest)
+ *
+ * GAME_SFX(ID, "name", { design }): SFX_ID in the code, "name" for the tools
+ * (the engine's tools/sfx_dump.c writes <name>.wav to listen to), and the
+ * design: one or two LAYERS of a wave whose pitch slides from freq_start to
+ * freq_end (or steps through 'steps' notes, each step_ratio above the last),
+ * with an attack, a decay (decay_power: above 1 falls fast then tails off),
+ * and a low-pass filter (1 open, 0.05 very muffled). What each number of a
+ * layer is: the engine's audio/sfx_internal.h. step_ratio 1.26 is a major
+ * third, 1.498 a fifth.
+ * GAME_SFX_IMPORTANT(ID): never dropped when many sounds play at once.
+ *
+ * The mood: heavy and physical for the gun and the bodies (noise closing
+ * down over a deep sine), shrill or rough for the monsters, clean bright
+ * notes only for the way out. Which event plays which: game/sounds.def and
+ * the hook fpv_sound_for_event (game/sound_pick.c).
+ * An X-macro list, like game/events.def: no #pragma once on purpose.
+ * ============================================================================= */
+
+/* The shotgun: a hard crack of noise closing down over a deep falling thump. */
+GAME_SFX(SHOTGUN, "shotgun", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 6000, .freq_end = 400, .duration = 0.38f, .attack = 0.001f, .decay_power = 1.8f, .volume = 0.5f, .filter_start = 0.9f, .filter_end = 0.06f },
+        { .wave = WAVE_SINE, .freq_start = 150, .freq_end = 38, .duration = 0.3f, .attack = 0.001f, .decay_power = 1.3f, .volume = 0.6f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+
+/* A pellet into a monster: a wet slap, muffled noise over a low knock. */
+GAME_SFX(FLESH_HIT, "flesh_hit", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 1800, .freq_end = 300, .duration = 0.12f, .attack = 0.001f, .decay_power = 1.5f, .volume = 0.35f, .filter_start = 0.35f, .filter_end = 0.08f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 220, .freq_end = 90, .duration = 0.09f, .attack = 0.001f, .decay_power = 1.4f, .volume = 0.3f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+
+/* A monster swings: a breathy whoosh rising then falling away. */
+GAME_SFX(CLAW_SWING, "claw_swing", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 700, .freq_end = 2600, .duration = 0.24f, .attack = 0.06f, .decay_power = 1.2f, .volume = 0.3f, .filter_start = 0.08f, .filter_end = 0.3f },
+        { .wave = WAVE_SAW, .freq_start = 110, .freq_end = 70, .duration = 0.2f, .attack = 0.03f, .decay_power = 1.0f, .volume = 0.1f, .filter_start = 0.1f, .filter_end = 0.05f } } })
+
+/* A monster killed: a heavy wet crunch, a deep thud with a gritty tail. */
+GAME_SFX(GIB, "gib", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 2500, .freq_end = 180, .duration = 0.45f, .attack = 0.001f, .decay_power = 1.6f, .volume = 0.45f, .filter_start = 0.5f, .filter_end = 0.04f },
+        { .wave = WAVE_SINE, .freq_start = 110, .freq_end = 32, .duration = 0.4f, .attack = 0.002f, .decay_power = 1.2f, .volume = 0.55f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+
+/* The player hurt: a dull body blow and a short low buzz. */
+GAME_SFX(PLAYER_HURT, "player_hurt", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 180, .freq_end = 60, .duration = 0.18f, .attack = 0.001f, .decay_power = 1.4f, .volume = 0.55f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_SQUARE, .freq_start = 95, .freq_end = 80, .duration = 0.14f, .attack = 0.002f, .decay_power = 1.2f, .volume = 0.15f, .duty = 0.3f, .filter_start = 0.2f, .filter_end = 0.08f } } })
+
+
+/* The spitter spits: a wet gurgle, then a hiss of bright noise. */
+GAME_SFX(ACID_SPIT, "acid_spit", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 4000, .freq_end = 7000, .duration = 0.32f, .attack = 0.02f, .decay_power = 1.5f, .volume = 0.3f, .filter_start = 0.5f, .filter_end = 0.9f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 160, .freq_end = 340, .duration = 0.14f, .attack = 0.005f, .decay_power = 1.2f, .volume = 0.3f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+
+/* The drone fires: an electric zap, a buzzing square falling fast over a high whine. */
+GAME_SFX(BOLT_ZAP, "bolt_zap", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 1400, .freq_end = 180, .duration = 0.2f, .attack = 0.001f, .decay_power = 1.4f, .volume = 0.22f, .duty = 0.2f, .filter_start = 0.8f, .filter_end = 0.2f },
+        { .wave = WAVE_SAW, .freq_start = 2400, .freq_end = 1900, .duration = 0.12f, .attack = 0.001f, .decay_power = 2.0f, .volume = 0.1f, .filter_start = 0.6f, .filter_end = 0.3f } } })
+
+/* The stalker leaps: a shrill screech, two saws a semitone apart sliding up. */
+GAME_SFX(LEAP_SCREECH, "leap_screech", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 700, .freq_end = 1500, .duration = 0.4f, .attack = 0.02f, .decay_power = 1.1f, .volume = 0.2f, .filter_start = 0.4f, .filter_end = 0.7f },
+        { .wave = WAVE_SAW, .freq_start = 742, .freq_end = 1590, .duration = 0.36f, .attack = 0.03f, .decay_power = 1.3f, .volume = 0.16f, .filter_start = 0.4f, .filter_end = 0.6f } } })
+
+/* The brute charges: a deep rough roar, a muffled saw and rumbling noise. */
+GAME_SFX(CHARGE_ROAR, "charge_roar", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 85, .freq_end = 60, .duration = 0.9f, .attack = 0.06f, .decay_power = 1.0f, .volume = 0.4f, .filter_start = 0.18f, .filter_end = 0.07f },
+        { .wave = WAVE_NOISE, .freq_start = 900, .freq_end = 300, .duration = 0.8f, .attack = 0.05f, .decay_power = 1.1f, .volume = 0.25f, .filter_start = 0.15f, .filter_end = 0.05f } } })
+
+/* A monster's shot strikes: a short sizzle over a soft pop. */
+GAME_SFX(SPLASH, "splash", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 5000, .freq_end = 1500, .duration = 0.22f, .attack = 0.001f, .decay_power = 1.6f, .volume = 0.28f, .filter_start = 0.7f, .filter_end = 0.25f },
+        { .wave = WAVE_SINE, .freq_start = 400, .freq_end = 120, .duration = 0.08f, .attack = 0.001f, .decay_power = 1.4f, .volume = 0.3f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+
+/* The way out reached: a rising chime of fifths over a soft low hum. */
+GAME_SFX(EXIT_CHIME, "exit_chime", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 523, .freq_end = 523, .duration = 0.9f, .attack = 0.005f, .decay_power = 1.2f, .volume = 0.35f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 4, .step_ratio = 1.498f },
+        { .wave = WAVE_SINE, .freq_start = 131, .freq_end = 131, .duration = 1.0f, .attack = 0.05f, .decay_power = 1.0f, .volume = 0.3f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+
+/* The last exit: a long bright fanfare climbing in major thirds over a held fifth. */
+GAME_SFX(CAMPAIGN_WON, "campaign_won", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 392, .freq_end = 392, .duration = 1.6f, .attack = 0.005f, .decay_power = 0.8f, .volume = 0.2f, .duty = 0.4f, .filter_start = 0.6f, .filter_end = 0.4f, .steps = 6, .step_ratio = 1.26f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 196, .freq_end = 196, .duration = 1.8f, .attack = 0.02f, .decay_power = 0.9f, .volume = 0.35f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 2, .step_ratio = 1.498f } } })
+
+/* ---- Deaths and gore (game/gore.c) ---- */
+
+/* A body bursts: a wet splattering crunch, bright noise closing fast over a deep falling thump. */
+GAME_SFX(GIB_BURST, "gib_burst", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 3800, .freq_end = 140, .duration = 0.7f, .attack = 0.001f, .decay_power = 2.2f, .volume = 0.55f, .filter_start = 0.7f, .filter_end = 0.03f },
+        { .wave = WAVE_SINE, .freq_start = 95, .freq_end = 28, .duration = 0.55f, .attack = 0.001f, .decay_power = 1.1f, .volume = 0.6f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+
+/* A body hits the floor: a dull low thud with a little grit. */
+GAME_SFX(BODY_THUD, "body_thud", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 72, .freq_end = 30, .duration = 0.4f, .attack = 0.002f, .decay_power = 1.3f, .volume = 0.6f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_NOISE, .freq_start = 900, .freq_end = 120, .duration = 0.22f, .attack = 0.001f, .decay_power = 1.8f, .volume = 0.25f, .filter_start = 0.2f, .filter_end = 0.04f } } })
+
+/* A drone breaks up: a metal crash, a clanging square falling over hissing noise. */
+GAME_SFX(METAL_BREAK, "metal_break", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 620, .freq_end = 210, .duration = 0.5f, .attack = 0.001f, .decay_power = 1.6f, .volume = 0.22f, .duty = 0.35f, .filter_start = 0.7f, .filter_end = 0.15f, .steps = 3, .step_ratio = 0.79f },
+        { .wave = WAVE_NOISE, .freq_start = 7000, .freq_end = 900, .duration = 0.6f, .attack = 0.001f, .decay_power = 1.7f, .volume = 0.4f, .filter_start = 0.9f, .filter_end = 0.1f } } })
+
+GAME_SFX_IMPORTANT(EXIT_CHIME)
+GAME_SFX_IMPORTANT(CAMPAIGN_WON)
+
+/* ---- The objective (game/objective.h) ---- */
+
+/* A terminal comes on: a quick climbing blip of three notes a fifth apart over a soft click. */
+GAME_SFX(TERMINAL_ON, "terminal_on", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 660, .freq_end = 660, .duration = 0.32f, .attack = 0.002f, .decay_power = 1.1f, .volume = 0.18f, .duty = 0.25f, .filter_start = 0.7f, .filter_end = 0.5f, .steps = 3, .step_ratio = 1.498f },
+        { .wave = WAVE_NOISE, .freq_start = 3000, .freq_end = 800, .duration = 0.05f, .attack = 0.001f, .decay_power = 1.5f, .volume = 0.2f, .filter_start = 0.6f, .filter_end = 0.2f } } })
+
+/* The last terminal: the power comes up, a long rising saw hum under a bright climbing chime. */
+GAME_SFX(POWER_UP, "power_up", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 55, .freq_end = 220, .duration = 1.4f, .attack = 0.2f, .decay_power = 0.9f, .volume = 0.35f, .filter_start = 0.08f, .filter_end = 0.45f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 440, .freq_end = 440, .duration = 1.3f, .attack = 0.01f, .decay_power = 1.0f, .volume = 0.3f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 4, .step_ratio = 1.26f } } })
+
+/* A locked exit: two low flat buzzes, a square falling a little under a muffled thud. */
+GAME_SFX(ACCESS_DENIED, "access_denied", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 180, .freq_end = 150, .duration = 0.42f, .attack = 0.003f, .decay_power = 0.7f, .volume = 0.22f, .duty = 0.45f, .filter_start = 0.35f, .filter_end = 0.2f, .steps = 2, .step_ratio = 0.94f },
+        { .wave = WAVE_SINE, .freq_start = 90, .freq_end = 60, .duration = 0.2f, .attack = 0.002f, .decay_power = 1.4f, .volume = 0.35f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+
+GAME_SFX_IMPORTANT(POWER_UP)
+/* A blast: a deep thump falling away under a long roar of noise that starts as a bright crack. */
+GAME_SFX(EXPLOSION, "explosion", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 120, .freq_end = 32, .duration = 0.7f, .attack = 0.002f, .decay_power = 1.3f, .volume = 0.6f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_NOISE, .freq_start = 6000, .freq_end = 120, .duration = 1.3f, .attack = 0.002f, .decay_power = 1.8f, .volume = 0.55f, .filter_start = 0.9f, .filter_end = 0.04f } } })
+GAME_SFX_IMPORTANT(EXPLOSION)
+/* ---- The weapons (game/weapons.h) ---- */
+
+/* The rocket launcher: a breathy whoomp of noise opening up, over a low rising roar. */
+GAME_SFX(ROCKET_LAUNCH, "rocket_launch", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 900, .freq_end = 3500, .duration = 0.55f, .attack = 0.01f, .decay_power = 1.3f, .volume = 0.45f, .filter_start = 0.12f, .filter_end = 0.5f },
+        { .wave = WAVE_SAW, .freq_start = 70, .freq_end = 140, .duration = 0.45f, .attack = 0.005f, .decay_power = 1.2f, .volume = 0.3f, .filter_start = 0.25f, .filter_end = 0.1f } } })
+
+/* The plasma rifle: a short bright zip falling fast over a soft square buzz. */
+GAME_SFX(PLASMA_SHOT, "plasma_shot", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 1900, .freq_end = 620, .duration = 0.1f, .attack = 0.001f, .decay_power = 1.6f, .volume = 0.35f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_SQUARE, .freq_start = 480, .freq_end = 240, .duration = 0.08f, .attack = 0.001f, .decay_power = 1.5f, .volume = 0.12f, .duty = 0.25f, .filter_start = 0.6f, .filter_end = 0.2f } } })
+
+/* A plasma bolt strikes: a crackling fizz. */
+GAME_SFX(PLASMA_HIT, "plasma_hit", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 7000, .freq_end = 2500, .duration = 0.12f, .attack = 0.001f, .decay_power = 1.5f, .volume = 0.22f, .filter_start = 0.8f, .filter_end = 0.4f },
+        { .wave = WAVE_SINE, .freq_start = 900, .freq_end = 300, .duration = 0.06f, .attack = 0.001f, .decay_power = 1.4f, .volume = 0.2f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+
+/* A weapon changed: two metal clacks, the second higher. */
+GAME_SFX(WEAPON_SWITCH, "weapon_switch", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 3000, .freq_end = 1200, .duration = 0.09f, .attack = 0.001f, .decay_power = 2.0f, .volume = 0.3f, .filter_start = 0.5f, .filter_end = 0.2f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 420, .freq_end = 420, .duration = 0.16f, .attack = 0.001f, .decay_power = 2.2f, .volume = 0.22f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 2, .step_ratio = 1.498f } } })
+
+/* Out of ammo: a dry hollow click. */
+GAME_SFX(DRY_CLICK, "dry_click", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 5000, .freq_end = 2000, .duration = 0.04f, .attack = 0.001f, .decay_power = 2.5f, .volume = 0.3f, .filter_start = 0.6f, .filter_end = 0.3f },
+        { .wave = WAVE_SQUARE, .freq_start = 1300, .freq_end = 900, .duration = 0.03f, .attack = 0.001f, .decay_power = 2.0f, .volume = 0.1f, .duty = 0.2f, .filter_start = 0.5f, .filter_end = 0.3f } } })
+
+/* A weapon picked up: a heavy clack and a rising chord of fifths. */
+GAME_SFX(WEAPON_PICKUP, "weapon_pickup", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 2200, .freq_end = 500, .duration = 0.14f, .attack = 0.001f, .decay_power = 1.8f, .volume = 0.35f, .filter_start = 0.5f, .filter_end = 0.1f },
+        { .wave = WAVE_SQUARE, .freq_start = 262, .freq_end = 262, .duration = 0.5f, .attack = 0.005f, .decay_power = 1.2f, .volume = 0.2f, .duty = 0.35f, .filter_start = 0.6f, .filter_end = 0.3f, .steps = 3, .step_ratio = 1.498f } } })
+
+/* Ammo picked up: a short metallic double tick. */
+GAME_SFX(AMMO_PICKUP, "ammo_pickup", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 880, .freq_end = 880, .duration = 0.14f, .attack = 0.001f, .decay_power = 1.8f, .volume = 0.25f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 2, .step_ratio = 1.26f },
+        { .wave = WAVE_NOISE, .freq_start = 4000, .freq_end = 1500, .duration = 0.05f, .attack = 0.001f, .decay_power = 2.0f, .volume = 0.2f, .filter_start = 0.6f, .filter_end = 0.3f } } })

@@ -45,8 +45,15 @@
 #include "game/vitals.h"
 #include "game/shotgun.h"
 #include "game/pickup.h"
+#include "game/weapons.h"
 #include "game/monster.h"
 #include "game/effects.h"
+#include "game/projectile.h"
+#include "game/campaign.h"
+#include "game/barrel.h"
+#include "game/gibs.h"
+#include "game/decals.h"
+#include "game/gore.h"
 
 /* kit: the screens ask for PHASE_PLAYING (play time counts) and
  * PHASE_GAME_OVER (the score tables, "play again"). */
@@ -97,7 +104,8 @@ typedef struct World {
 
     /* Stage 4: the fight (game/combat.c). */
     Vitals     vitals;
-    Shotgun    gun;
+    Shotgun    gun;                 /* the timers of the weapon in hand (all three share them) */
+    Arsenal    arms;                /* the weapons held, their ammo, the rockets and bolts in flight (game/weapons.h) */
     bool       dead;                /* the player is down: the view sinks, then a respawn or the end */
     float      dead_time;           /* seconds since dying */
     float      protect_time;        /* seconds left of the protection after a respawn */
@@ -109,7 +117,21 @@ typedef struct World {
     Volley     last_volley;         /* the last shot's pellets (drawing shows their tracers briefly) */
     float      volley_age;          /* seconds since that shot */
     Effects    effects;
+    Projectile projectiles[PROJECTILE_MAX];   /* the monsters' shots in flight */
+    Campaign   campaign;            /* which level, and how it goes (game/campaign.h) */
     Rng        fx_rng;              /* the effects' own randomness: never changes how the game plays */
+    Hazards    hazards;             /* explosive barrels, fires, blast flashes (game/barrel.h) */
+    Gibs       gibs;                /* flying body parts and drops (game/gibs.h, moved by game/gore.c) */
+    Decals     decals;              /* splats on floors and walls (game/decals.h) */
+    GoreDev    gore_dev;            /* Debug: NEON_FPV_KILLCAM's blow (game/gore.h); 0 in a game */
+
+    /* For the DRAWING only (the rules never read them): the mouse's motion
+     * since the last tick (fpv_frame_input), and whether the last tick
+     * turned by the mouse. The view is drawn at the last tick's direction
+     * plus that motion, not blended between ticks: it follows the mouse
+     * with no tick of lag and turns evenly. */
+    float      look_dx, look_dy;    /* window pixels, as Input.mouse_dx */
+    bool       mouse_turned;
 
     EventQueue events;          /* kit: this tick's events; the App dispatches them */
 } World;
@@ -149,5 +171,12 @@ void world_cheat_clear_wave(World *w);
 Vec3  world_eye(const World *w, float alpha);
 /* How many monsters are alive. */
 int   world_monsters_alive(const World *w);
+/* The view's direction to draw: blended between the last two ticks, or,
+ * while the mouse turns it, the last tick's plus the mouse's motion since
+ * (look_dx / look_dy). */
 float world_yaw(const World *w, float alpha);
 float world_pitch(const World *w, float alpha);
+
+/* GAME_FRAME_INPUT: keeps the mouse's motion since the last tick for the
+ * drawing (nothing while the player cannot look: down, or the game over). */
+void fpv_frame_input(World *w, const Input *in);

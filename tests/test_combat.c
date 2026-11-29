@@ -21,6 +21,7 @@
 #include "game/shotgun.h"
 #include "game/pickup.h"
 #include "game/monster.h"
+#include "game/combat.h"   /* combat_level_start: a test level's nav, pickups and monsters */
 
 static bool near_f(float a, float b, float eps)
 {
@@ -260,20 +261,20 @@ static void test_pickups(void)
     pickup_place(&p, PICKUP_HEALTH, vec3(0, 0, 0));
     CHECK(pickup_present(&p));
     /* Full health: touched but not taken. */
-    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 0, 0), false), half, &v) && pickup_present(&p));
+    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 0, 0), false), half, &v, NULL) && pickup_present(&p));
     v.health = 50;
     /* Too far sideways, or far above: not touched. */
     const float away = half.x + tune.pickup_radius + 0.1f;
-    CHECK(!pickup_touch(&p, pmove_centre(vec3(away, 0, 0), false), half, &v));
-    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 5, 0), false), half, &v));
+    CHECK(!pickup_touch(&p, pmove_centre(vec3(away, 0, 0), false), half, &v, NULL));
+    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 5, 0), false), half, &v, NULL));
     /* Just within reach: taken. */
     const float near = half.x + tune.pickup_radius - 0.05f;
-    CHECK(pickup_touch(&p, pmove_centre(vec3(near, 0, 0), false), half, &v));
+    CHECK(pickup_touch(&p, pmove_centre(vec3(near, 0, 0), false), half, &v, NULL));
     CHECK(v.health == SDL_min(tune.health_max, 50 + tune.pickup_health) && v.pickup_flash == 1.0f);
     CHECK(!pickup_present(&p));
     /* Gone until it comes back. */
     v.health = 50;
-    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 0, 0), false), half, &v));
+    CHECK(!pickup_touch(&p, pmove_centre(vec3(0, 0, 0), false), half, &v, NULL));
     for (int i = 0; (float)i * GAME_TICK_DT < tune.pickup_respawn + 0.1f; i++) pickup_tick(&p, GAME_TICK_DT);
     CHECK(pickup_present(&p));
     /* Armour: green taken, then a second green refused, a yellow taken. */
@@ -281,10 +282,10 @@ static void test_pickups(void)
     pickup_place(&g, PICKUP_ARMOUR_GREEN, vec3(0, 0, 0));
     pickup_place(&y, PICKUP_ARMOUR_YELLOW, vec3(0, 0, 0));
     const Vec3 c = pmove_centre(vec3(0, 0, 0), false);
-    CHECK(pickup_touch(&g, c, half, &v) && v.armour_type == ARMOUR_GREEN);
+    CHECK(pickup_touch(&g, c, half, &v, NULL) && v.armour_type == ARMOUR_GREEN);
     pickup_place(&g, PICKUP_ARMOUR_GREEN, vec3(0, 0, 0));
-    CHECK(!pickup_touch(&g, c, half, &v));
-    CHECK(pickup_touch(&y, c, half, &v) && v.armour_type == ARMOUR_YELLOW);
+    CHECK(!pickup_touch(&g, c, half, &v, NULL));
+    CHECK(pickup_touch(&y, c, half, &v, NULL) && v.armour_type == ARMOUR_YELLOW);
 }
 
 /* ---- Whole games ------------------------------------------------------------- */
@@ -310,11 +311,15 @@ static void test_shoot_zombie(void)
     World *w = &g_world;
     Input in = { 0 };
     start_game(w, 1, DIFFICULTY_NORMAL);
+    /* The hangar: it places no monsters, so stage 4's one zombie at a time rises there. */
+    level_build_hangar(&w->level);
+    pmove_spawn(&w->player, w->level.spawn, w->level.spawn_yaw);
+    combat_level_start(w);
     run_ticks(w, &in, 30);   /* settle onto the ground */
     w->player.yaw = w->player.prev_yaw = 0.0f;   /* face north (+z), where the zombie stands */
     w->player.pitch = w->player.prev_pitch = 0.0f;
     Monster *m = &w->monsters[0];
-    monster_spawn(m, vec3_add(w->player.pos, vec3(0, 0, 3.5f)), SDL_PI_F);
+    monster_spawn(m, MONSTER_ZOMBIE, vec3_add(w->player.pos, vec3(0, 0, 3.5f)), SDL_PI_F);
     run_ticks(w, &in, 5);    /* the zombie settles too */
 
     fake_input(&in, true, 0.0f);
@@ -356,6 +361,7 @@ static void start_in_lava(World *w)
     l->spawn = vec3(0, 0.05f, 0);
     l->spawn_yaw = 0.0f;
     pmove_spawn(&w->player, l->spawn, l->spawn_yaw);
+    combat_level_start(w);   /* its nav; the campaign's monsters cleared away */
 }
 
 /* The lava hurts at once, then kills; after tune.death_time a life goes and

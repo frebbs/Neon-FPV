@@ -4,12 +4,32 @@
  *
  *     GAME_EVENT_SOUND(EVENT, SOUND, volume)   EVT_<EVENT> plays SFX_<SOUND>
  *
- * The kit's own events have their rows in audio/sound_events.c. An event
- * with no row is silent. An X-macro list, like game/events.def.
+ * The sounds are the engine's (audio/sfx.h) and the game's own
+ * (game/sfx.def). The kit's own events have their rows in
+ * audio/sound_events.c; the game picks its own sound for some of them, and
+ * one by an event's value, in fpv_sound_for_event (game/sound_pick.c). An
+ * event with no row is silent. An X-macro list, like game/events.def.
  * ============================================================================= */
 
-GAME_EVENT_SOUND(KILL, ENEMY_EXPLODE, 0.9f)
-GAME_EVENT_SOUND(HURT, SHIELD_BREAK, 0.7f)
+GAME_EVENT_SOUND(KILL, GIB, 0.9f)
+GAME_EVENT_SOUND(HURT, PLAYER_HURT, 0.8f)
 GAME_EVENT_SOUND(PICKUP, POWERUP, 0.8f)
-GAME_EVENT_SOUND(MONSTER_PAIN, POP, 0.6f)
-GAME_EVENT_SOUND(MONSTER_SWING, BLAST, 0.35f)
+GAME_EVENT_SOUND(MONSTER_PAIN, FLESH_HIT, 0.7f)
+GAME_EVENT_SOUND(MONSTER_SWING, CLAW_SWING, 0.6f)
+GAME_EVENT_SOUND(MONSTER_FIRE, ACID_SPIT, 0.7f)        /* a drone's bolt: BOLT_ZAP (game/sound_pick.c) */
+GAME_EVENT_SOUND(MONSTER_LEAP, LEAP_SCREECH, 0.7f)
+GAME_EVENT_SOUND(MONSTER_CHARGE, CHARGE_ROAR, 0.85f)
+GAME_EVENT_SOUND(PROJECTILE_HIT, SPLASH, 0.5f)          /* louder when it struck the player */
+GAME_EVENT_SOUND(LEVEL_EXIT, EXIT_CHIME, 0.9f)
+GAME_EVENT_SOUND(CAMPAIGN_WON, CAMPAIGN_WON, 1.0f)
+
+/* The objective (game/objective.h) */
+GAME_EVENT_SOUND(OBJECTIVE_STEP, TERMINAL_ON, 0.8f)
+GAME_EVENT_SOUND(OBJECTIVE_DONE, POWER_UP, 1.0f)
+GAME_EVENT_SOUND(EXIT_LOCKED, ACCESS_DENIED, 0.8f)
+GAME_EVENT_SOUND(EXPLOSION, EXPLOSION, 1.0f)            /* quieter far away (game/sound_pick.c) */
+GAME_EVENT_SOUND(GIB_BURST, GIB_BURST, 0.95f)         /* a drone's: METAL_BREAK (game/sound_pick.c) */
+GAME_EVENT_SOUND(BODY_THUD, BODY_THUD, 0.6f)          /* a brute's louder (game/sound_pick.c) */
+GAME_EVENT_SOUND(WEAPON_SWITCH, WEAPON_SWITCH, 0.6f)
+GAME_EVENT_SOUND(WEAPON_EMPTY, DRY_CLICK, 0.7f)
+GAME_EVENT_SOUND(PLASMA_HIT, PLASMA_HIT, 0.45f)

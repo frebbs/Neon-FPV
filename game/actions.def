@@ -25,6 +25,13 @@ GAME_ACTION(TURN_LEFT,     "turn_left",    "TURN LEFT",    INPUT_ACTION_MOVES,  
 GAME_ACTION(TURN_RIGHT,    "turn_right",   "TURN RIGHT",   INPUT_ACTION_MOVES,    SDL_SCANCODE_RIGHT,  SDL_SCANCODE_UNKNOWN,  INPUT_PAD_NONE,                  INPUT_PAD_NONE, INPUT_MOUSE_NONE)
 GAME_ACTION(LOOK_UP,       "look_up",      "LOOK UP",      INPUT_ACTION_MOVES,    SDL_SCANCODE_UP,     SDL_SCANCODE_UNKNOWN,  INPUT_PAD_NONE,                  INPUT_PAD_NONE, INPUT_MOUSE_NONE)
 GAME_ACTION(LOOK_DOWN,     "look_down",    "LOOK DOWN",    INPUT_ACTION_MOVES,    SDL_SCANCODE_DOWN,   SDL_SCANCODE_UNKNOWN,  INPUT_PAD_NONE,                  INPUT_PAD_NONE, INPUT_MOUSE_NONE)
+/* The weapons (game/weapons.h): a number key each, the wheel or the shoulder buttons round them.
+ * Short save names: the engine's save test holds the whole settings file in 2048 bytes (ENGINE_CANDIDATES.md). */
+GAME_ACTION(WEAPON_1,      "w1",           "SHOTGUN",      0,                     SDL_SCANCODE_1,      SDL_SCANCODE_UNKNOWN,  INPUT_PAD_NONE,                  INPUT_PAD_NONE, INPUT_MOUSE_NONE)
+GAME_ACTION(WEAPON_2,      "w2",           "ROCKETS",      0,                     SDL_SCANCODE_2,      SDL_SCANCODE_UNKNOWN,  INPUT_PAD_NONE,                  INPUT_PAD_NONE, INPUT_MOUSE_NONE)
+GAME_ACTION(WEAPON_3,      "w3",           "PLASMA",       0,                     SDL_SCANCODE_3,      SDL_SCANCODE_UNKNOWN,  INPUT_PAD_NONE,                  INPUT_PAD_NONE, INPUT_MOUSE_NONE)
+GAME_ACTION(NEXT_WEAPON,   "wnext",        "NEXT WEAPON",  0,                     SDL_SCANCODE_RIGHTBRACKET, SDL_SCANCODE_UNKNOWN, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, INPUT_PAD_NONE, INPUT_MOUSE_WHEEL_DOWN)
+GAME_ACTION(PREV_WEAPON,   "wprev",        "LAST WEAPON",  0,                     SDL_SCANCODE_LEFTBRACKET,  SDL_SCANCODE_UNKNOWN, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,  INPUT_PAD_NONE, INPUT_MOUSE_WHEEL_UP)
 
 /* The axes. The first two are also Input.move_x / move_y: strafing, and forward (-1) or backward (+1). */
 /*        id      negative       positive       stick */

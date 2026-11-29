@@ -19,7 +19,7 @@ without rewriting.
 ## Next candidates (game code now, generic in idea)
 | Code | Would be in the engine | What it is | Status |
 |---|---|---|---|
-| `game/depth3d/` (`depth3d.h`, `depth3d.c`, `game/shaders/depth3d.*`) | `render3d/depth3d.h`, `assets/shaders/depth3d.*` | A depth-buffered, lit 3D pass beside the 2D batch: its own GPU render pass on the frame's command buffer (reversed infinite depth, 4x MSAA, per-pixel sun, ambient and 16 point lights, fog, surface patterns), drawn into the scene as one HDR picture so bloom and tone mapping still apply. A collecting mode and pure camera maths for headless tests. | Stage 1, in the game |
+| `game/depth3d/` (`depth3d.h`, `depth3d.c`, `depth3d_shadow.c`, `game/shaders/depth3d.*`, `shadow3d.*`) | `render3d/depth3d.h`, `assets/shaders/depth3d.*` | A depth-buffered, lit 3D pass beside the 2D batch: its own GPU render pass on the frame's command buffer (reversed infinite depth, 4x MSAA, per-pixel sun, ambient and 16 point lights, fog, surface patterns), drawn into the scene as one HDR picture so bloom and tone mapping still apply. SUN SHADOWS (2026-11-29): a depth-only pass from the sun before it, two orthographic cascades side by side in one depth texture, snapped to whole texels (no shimmer), slope and normal biases, a compare sampler with 3 x 3 PCF; the glowing and the sky's triangles cast none, and a caller can end the casters (`depth3_end_casters`: a first-person gun). The sky and air: drifting procedural clouds with their shadows, height fog, the sun's glow in the fog. A collecting mode and pure camera and sun maths (`depth3_shadow_matrix`) for headless tests. Generic as it stands; the PATTERN numbers and the sky's planet are this game's look and would become a game's choice in the engine. | Stage 1, shadows 2026-11-29, in the game |
 | `game/brush3d/` | `physics/brush3d.h` | Convex solids made of planes: boxes, cuts (ramps), prisms; faces by clipping; point inside; box traces (`brush3_trace_*`, `Trace3`) by Quake's clip-brush method (planes pushed out by the box's size, the box's planes as bevels, stopping 1/256 m short). The base for drawing and colliding with Quake-style level geometry. No edge bevels yet (TD-006). | Stages 1 and 3, in the game |
 | `game/nav.c` | `systems/nav3d.h` | A walking map for monsters built from brush levels: a grid of standing spots at several heights, links by step and drop swept with the body's box, lava left out, edge costs, a flow field to a target, straight-line checks. Not yet generic: it reads `Level` and the game's tuning. | Stage 4, in the game |
 | `game/shape3d.c` | `render3d/shape3d.h` | Posed solid shapes for the depth pass: frames of a point, three axes and a scale, with limbs hanging off a parent; boxes, tapers, prisms, pyramids, quads facing the eye, streaks. | Stage 4, in the game |
@@ -31,3 +31,38 @@ without rewriting.
 | No depth buffer: the renderer draws 2D triangles in order; a 3D scene is sorted far to near (`painter3d.h`), which fails for rooms seen from inside. | Neon FPV, stage 1 | `game/depth3d/` records its own pass on `Renderer.cmd` between begin and end frame and hands its picture to the batch with `renderer_sprite`. |
 | No contract for a game's own GPU work beyond the recipe: the game reaches into `Renderer` fields (`gpu`, `cmd`, `scene_width`, `collecting`), which the recipe names but no function wraps. | Neon FPV, stage 1 | Reads them directly (TD-002); paid when `depth3d` moves into the engine. |
 | The colours of the menus and screens round a game (the title logo, headings, menu items, the selected item, hints, the achievement toast) are fixed in the engine (`states/*.c`, `ui/menu.c`, `ui/toast.c`): magenta and cyan, whatever the game's look. | Neon FPV, the title screen (2026-11-29) | None yet: the logo and menus stay magenta and cyan over the hangar. The fix found: one theme by role (`ui/theme.h`, defaults as now) and a hook `GAME_UI_THEME` for a game's own colours. Decided 2026-11-29: held for a later engine version. |
+
+## Gap: a game's default controls changing under an old save (found 2026-11-29)
+A save file keeps every action's keys, pad buttons and mouse button. When a game changes its defaults
+(`game/actions.def`), a save written before keeps the old ones: here a save from the template's days kept FIRE on
+Left Ctrl and Z with no mouse button, so the left button did nothing and Left Ctrl both crouched and fired. The engine
+could keep a version of the game's controls (a number in `actions.def`, saved with the bindings) and put back the
+defaults of any action whose default changed, or offer "reset controls" when the version moves. Until then, deleting
+the `key_`, `pad_` and `mouse_` lines of `save.cfg` (the loader fills in the defaults) puts them back.
+
+## Gap: adding an optional list to a game does not rebuild what includes it (found 2026-11-29)
+The optional lists (`game/sfx.def`, `game/music.def`) are found by the include path, with `src/defaults/` after the
+game's folder. A build made before the game had its own `game/sfx.def` recorded the default file as the dependency,
+so adding the game's file rebuilds nothing: `SFX_COUNT` grows where `sfx.h` is compiled again but `SFX_DEFS` in
+`sfx.c` keeps the old size, and ASan reports a global buffer overflow in `sfx_generate`. A clean build fixes it. The
+engine could name each optional list it finds in CMake (`if(EXISTS ...)`) and add it as a configure dependency, so a
+new list re-runs CMake and rebuilds its includers.
+
+## In progress: the input between ticks (engine branch `feature/frame-input`, not merged)
+The hook `GAME_FRAME_INPUT(world, input)`: the game sees the mouse's motion since the last tick each drawn frame, so a
+first-person view turns with the mouse instead of a tick behind it. Neon FPV uses it (`fpv_frame_input`); on an engine
+without it the game builds and plays as before.
+
+## Gap: a snapshot run of NEON_SCENE=play pauses at once (found 2026-11-29)
+A snapshot run's window never takes the focus (core/snap.h), and the engine pauses a game in play when its window
+loses the focus (`app.c`, `SDL_EVENT_WINDOW_FOCUS_LOST`): `NEON_SCENE=play` with `NEON_SNAP` shows only the pause
+menu. Neon FPV looks at its deaths with `NEON_SCENE=bot` instead (`NEON_FPV_KILLCAM`, `game/gore.h`, holds the view on
+the dying monster). The engine could skip that pause while a snapshot run is going (`app->unattended`).
+
+## Gap: the save test's buffer and a game with many actions (found 2026-11-29)
+The engine's `test_systems` (save round trip) formats the whole settings file into a 2048-byte buffer. Every action
+adds five lines (two keys, two pad buttons, a mouse button), about 70 to 110 bytes: with the weapon keys (1 2 3, next,
+last) this game's file passed 2048 bytes and the engine's test failed for it, though the game itself saves fine. The
+weapon actions have short save names (`w1`, `wnext`...) to fit; the file is now about 1930 bytes, so the next few
+actions will not. The test could size its buffer from `ACTION_COUNT` (or format into a larger one), and the engine
+could say in MAKING_A_GAME how long a save file may grow.

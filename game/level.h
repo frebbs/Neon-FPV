@@ -33,6 +33,10 @@ typedef enum Material {
     MAT_SAND,         /* a planet's wind-blown dust: the ground outside */
     MAT_HULL,         /* painted hull plating: the outpost's buildings */
     MAT_GLASS,        /* glowing glass panels, screens, crystals (glow) */
+    /* The forest's (game/level_forest.c): */
+    MAT_MOSS,         /* a jungle's mossy ground */
+    MAT_TOXIC,        /* a glowing green pool: hurts as lava does */
+    MAT_RUIN,         /* old carved stone: the ruins' blocks and pillars */
     MAT_COUNT
 } Material;
 
@@ -51,13 +55,24 @@ const MaterialDef *material_def(int m);
 enum { LEVEL_MAX_BRUSHES = 1024, LEVEL_MAX_LIGHTS = 96, LEVEL_MAX_THINGS = 64 };
 
 /* What stands in a level besides its brushes (stage 4): where monsters come
- * from, and the pickups. The pickups' order is PickupType's (game/pickup.h):
- * a pickup thing's type minus THING_HEALTH is its PickupType. */
+ * from, and the pickups (pickup_type_of_thing, game/pickup.h, says which
+ * things are pickups and of which type). */
 typedef enum ThingType {
     THING_MONSTER_SPAWN,   /* a monster may appear here (pos: its feet; yaw: where it faces) */
+    THING_MONSTER,         /* a monster placed by the level, standing here at the start ('kind': its MonsterKind) */
+    THING_EXIT,            /* the level's way out: reaching it ends the level */
     THING_HEALTH,
     THING_ARMOUR_GREEN,
     THING_ARMOUR_YELLOW,
+    THING_TERMINAL,        /* the objective: a console to switch on with USE (yaw: where its screen faces; game/objective.h) */
+    THING_BEACON,          /* the objective: a lamp that lights once the level's terminals are all on */
+    THING_BARREL,          /* an explosive barrel standing here (game/barrel.h) */
+    THING_FIRE,            /* a burning brazier: flames, smoke, a flickering light (game/barrel.h) */
+    THING_WEAPON_ROCKETS,  /* the rocket launcher (game/weapons.h) */
+    THING_WEAPON_PLASMA,   /* the plasma rifle */
+    THING_SHELLS,          /* ammo: a box of shells */
+    THING_ROCKETS,         /* ammo: rockets */
+    THING_CELLS,           /* ammo: plasma cells */
     THING_TYPE_COUNT
 } ThingType;
 
@@ -76,6 +91,7 @@ typedef struct LevelThing {
     ThingType type;
     Vec3      pos;     /* on the floor */
     float     yaw;
+    int       kind;    /* THING_MONSTER: its MonsterKind (game/monster.h) */
 } LevelThing;
 
 /* The light and air of a level: its sky, sun, fog and ambient light (read by
@@ -100,11 +116,49 @@ typedef enum LevelSky {
     LEVEL_SKY_ATMOSPHERE,   /* a planet's day or dusk sky over a horizon */
 } LevelSky;
 
+/* A PROP (game/flora.h): a tree, a plant or a rock drawn as a posed shape. */
+typedef enum PropKind {
+    PROP_TREE,
+    PROP_PLANT,
+    PROP_ROCK,
+    PROP_KIND_COUNT
+} PropKind;
+
+typedef struct LevelProp {
+    PropKind kind;
+    Vec3     pos;      /* its foot, on the ground */
+    float    size;     /* metres (a tree's height) */
+    Uint32   seed;     /* its shape */
+} LevelProp;
+
+enum { LEVEL_MAX_PROPS = 256 };
+
 typedef struct LevelLight {
     Vec3  pos;
     float radius;
     Color color;
 } LevelLight;
+
+/* A GRID over the level, seen from above, for the traces: each square
+ * lists the brushes over it, so a trace tests only the brushes near its
+ * move instead of every brush (game/level_grid.c). Built by level_index once
+ * a level is whole; brushes added after it are tested one by one, so a
+ * level is always traced right, indexed or not. A brush over very many
+ * squares (the ground, a mountain) is WIDE: listed once, tested always.
+ * The lists are packed one after another ("first" says where each square's
+ * starts: square s's brushes are refs[first[s]] .. refs[first[s + 1] - 1]). */
+enum { LEVEL_GRID_SIDE = 64, LEVEL_GRID_REFS = 32768 };
+
+typedef struct LevelGrid {
+    bool   built;
+    int    brush_count;                 /* the brushes indexed: 0 .. brush_count - 1 */
+    float  x0, z0;                      /* the corner of square (0, 0) */
+    float  cell;                        /* metres a square's side */
+    int    side_x, side_z;              /* squares along x and z */
+    Uint16 first[LEVEL_GRID_SIDE * LEVEL_GRID_SIDE + 1];
+    Uint16 refs[LEVEL_GRID_REFS];       /* brush numbers */
+    Uint64 wide[LEVEL_MAX_BRUSHES / 64];   /* a bit per brush: tested by every trace */
+} LevelGrid;
 
 typedef struct Level {
     Brush3     brushes[LEVEL_MAX_BRUSHES];
@@ -116,9 +170,12 @@ typedef struct Level {
     float      spawn_yaw;      /* and which way it looks (radians, 0 = north) */
     LevelThing things[LEVEL_MAX_THINGS];
     int        thing_count;
+    LevelProp  props[LEVEL_MAX_PROPS];   /* trees, plants, rocks (game/flora.h) */
+    int        prop_count;
     LevelLeg   route[LEVEL_MAX_LEGS];   /* the bot's walk, round and round */
     int        route_count;
     LevelLook  look;
+    LevelGrid  grid;           /* level_index: which brushes are where */
 } Level;
 
 /* ---- Building --------------------------------------------------------------- */
@@ -152,6 +209,24 @@ void level_route(Level *l, float x, float z, float seconds, bool hop);
 /* A thing (a monster's spawn point, a pickup) standing at 'pos'. */
 void level_thing(Level *l, ThingType type, Vec3 pos, float yaw);
 
+/* A monster of 'kind' (a MonsterKind, game/monster.h) standing at 'pos' at
+ * the level's start, facing 'yaw' (a THING_MONSTER). */
+void level_monster(Level *l, int kind, Vec3 pos, float yaw);
+
+/* The level's way out (a THING_EXIT): a pad on the floor at 'pos'. */
+void level_exit(Level *l, Vec3 pos);
+
+/* Indexes the level's brushes for the traces (the grid above). Call it once
+ * the level is built; the campaign does. Without it the traces still work,
+ * only slower. */
+void level_index(Level *l);
+
+/* The brushes that may touch the box from 'lo' to 'hi' (any heights): sets
+ * their bits in 'set' (LEVEL_MAX_BRUSHES / 64 words, cleared here), in
+ * brush order when read lowest bit first. False when the level is not
+ * indexed or the box covers much of it: then the caller tests every brush. */
+bool level_gather(const Level *l, Vec3 lo, Vec3 hi, Uint64 *set);
+
 /* True if 'p' is inside any brush, deeper than 'margin'. */
 bool level_point_solid(const Level *l, Vec3 p, float margin);
 
@@ -178,6 +253,17 @@ void level_build_hangar(Level *l);
  * walk into, a tower and a walkway to its roof, a lava fissure with a
  * bridge, a mesa with antenna masts, mountains on the horizon. */
 void level_build_outpost(Level *l);
+
+/* The station (level_station.c): the campaign's second level, inside a
+ * space station: an airlock, a reactor room round a coolant pit with
+ * catwalks along its walls, and a cargo bay with a window on space. */
+void level_build_station(Level *l);
+
+/* The forest (level_forest.c): the campaign's third level, an alien jungle
+ * under a violet dusk and a great moon: a winding path through dense trees
+ * to a clearing with ruins (an arch, a stepped platform, broken pillars), a
+ * glowing toxic pool ringed by crystals, and the exit on a ruined dais. */
+void level_build_forest(Level *l);
 
 /* The level a game is played in (world_start builds it): the outpost. */
 void level_build_play(Level *l);

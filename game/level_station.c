@@ -20,6 +20,7 @@
 
 #include <SDL3/SDL.h>
 #include "game/monster.h"   /* MonsterKind */
+#include "game/objective.h" /* level_terminal */
 
 /* Light colours (HDR: 1 is bright). */
 static const Color STRIP     = { 0.85f, 0.95f, 1.10f, 1 };
@@ -197,6 +198,10 @@ static void build_things(Level *l)
     level_thing(l, THING_HEALTH, vec3(-12, 0, 18), 0);
     level_thing(l, THING_ARMOUR_YELLOW, vec3(22, PLATFORM, 30), 0);
     level_exit(l, vec3(0, 0.04f, 28.5f));   /* on its pad */
+    /* The objective (game/objective.h): two coolant valves, one each side
+     * of the reactor room, vent the core and unseal the cargo bay. */
+    level_terminal(l, vec3(-12.5f, 0, 8.9f), PI);
+    level_terminal(l, vec3(13.4f, 0, -13.6f), 0.0f);
 }
 
 /* The bot's walk: out of the airlock, up the west side of the reactor room,

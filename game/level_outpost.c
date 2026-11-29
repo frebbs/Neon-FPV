@@ -27,6 +27,7 @@
  * ============================================================================= */
 #include "game/level.h"
 #include "game/monster.h"   /* MonsterKind: the placed monsters */
+#include "game/objective.h" /* level_terminal, level_beacon */
 
 #include <SDL3/SDL.h>
 
@@ -565,6 +566,13 @@ static void build_things(Level *l)
     level_monster(l, MONSTER_SPITTER, vec3(44, MESA_TOP, 40), -PI * 0.75f);
     level_monster(l, MONSTER_DRONE, vec3(40, MESA_TOP, 38), PI);
     level_exit(l, vec3(40, MESA_TOP, 44));
+    /* The objective (game/objective.h): three power relays (one by the
+     * landing field, one in the hall, one on the tower beside the beacon's
+     * mast); the beacon on the mast's top lights when all three are on. */
+    level_terminal(l, vec3(-15.2f, 0, -13.3f), 2.12f);
+    level_terminal(l, vec3(-1.6f, FLOOR_TOP, 16.0f), PI * 0.5f);
+    level_terminal(l, vec3(-31.0f, DECK_TOP, 21.2f), PI);
+    level_beacon(l, vec3(-36.8f, DECK_TOP + 9.45f, 20.8f));
 }
 
 /* The bot's walk: to the airlock, through the hall and out of its east

@@ -60,6 +60,8 @@ typedef enum ThingType {
     THING_HEALTH,
     THING_ARMOUR_GREEN,
     THING_ARMOUR_YELLOW,
+    THING_TERMINAL,        /* the objective: a console to switch on with USE (yaw: where its screen faces; game/objective.h) */
+    THING_BEACON,          /* the objective: a lamp that lights once the level's terminals are all on */
     THING_TYPE_COUNT
 } ThingType;
 

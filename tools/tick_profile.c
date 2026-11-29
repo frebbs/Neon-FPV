@@ -11,11 +11,15 @@
  * a budget: a tick at 60 Hz has 16.7 ms for the rules AND the drawing, so a
  * rules tick over 2 ms is a stutter waiting to happen in a slow build.
  *
- *     neon_neon_fpv_tick_profile [seconds per level] [--mortal] [--tuning FILE]
+ *     neon_neon_fpv_tick_profile [seconds per level] [--mortal] [--seeds N] [--trace] [--tuning FILE]
  *
  * (60 seconds by default.) --mortal: the bot can be hurt and die (with
  * lives without end), and each level's line says how often it died and the
  * health it lost: a rough measure of a level's difficulty, for tuning.
+ * --seeds N: the campaign played N times, with the seeds 1..N (the monsters'
+ * dice differ), for a measure less at the mercy of one game's luck.
+ * --trace: every 5 seconds where the bot is, its health, the terminals on
+ * and the keys held, and where each death happened.
  * --tuning: the numbers of FILE on top of the baked ones (as F7 in a Debug
  * game), to compare a change with the numbers before it.
  *
@@ -32,11 +36,13 @@
 #include "game/combat.h"
 #include "game/campaign.h"
 #include "game/demo_bot.h"
+#include "game/door.h"
 
 enum { MAX_TICKS = 60 * 600 };
 
 static World g_world;
 static bool g_mortal;   /* --mortal */
+static bool g_trace;    /* --trace */
 static double g_ticks_ms[MAX_TICKS];   /* this level's tick times, milliseconds */
 
 static double now_ms(void)
@@ -49,6 +55,21 @@ static int by_value(const void *a, const void *b)
 {
     const double x = *(const double *)a, y = *(const double *)b;
     return (x > y) - (x < y);
+}
+
+/* --trace: tick 't''s line, every 5 seconds, and a death's ('died'). */
+static void trace_tick(const World *w, int t, bool died)
+{
+    const double s = (double)t / (double)GAME_TICK_RATE;
+    const Vec3 p = w->player.pos;
+    if (died) printf("        died at %.1f s at (%.1f, %.1f, %.1f)\n", s, (double)p.x, (double)p.y, (double)p.z);
+    if (t % (GAME_TICK_RATE * 5) != 0) return;
+    printf("        %5.1f s: at (%.1f, %.1f, %.1f), health %d, %d of %d terminals, keys", s, (double)p.x, (double)p.y,
+           (double)p.z, w->vitals.health, w->campaign.objective.done_count, w->campaign.objective.needed);
+    for (int k = KEY_RED; k < KEY_COUNT; k++) {
+        if (w->doors.keys[k]) printf(" %s", door_key_name((KeyColor)k));
+    }
+    printf("\n");
 }
 
 /* Plays the current level for 'ticks' ticks with the bot (or until it
@@ -68,6 +89,7 @@ static void play_level(World *w, int ticks, double build_ms)
         world_update(w, &in, GAME_TICK_DT);
         g_ticks_ms[t] = now_ms() - start;
         deaths += w->dead && !was_dead;
+        if (g_trace) trace_tick(w, t, w->dead && !was_dead);
         if (!was_dead && w->campaign.level == level) lost += SDL_max(0, health - w->vitals.health);
         if (nav_ticks < 0 && w->nav.built) {
             nav_ticks = t + 1;
@@ -99,22 +121,12 @@ static double nav_whole_ms(const World *w)
     return now_ms() - start;
 }
 
-int main(int argc, char **argv)
+/* Every level of the campaign in turn, each from a fresh game with 'seed'. */
+static void play_campaign(int ticks, Uint64 seed)
 {
-    int seconds = 60;
-    for (int i = 1; i < argc; i++) {
-        if (SDL_strcmp(argv[i], "--mortal") == 0) {
-            g_mortal = true;
-        } else if (SDL_strcmp(argv[i], "--tuning") == 0 && i + 1 < argc) {
-            if (!tuning_load_file(&tune, argv[++i])) fprintf(stderr, "could not read %s\n", argv[i]);
-        } else {
-            seconds = SDL_clamp((int)strtol(argv[i], NULL, 10), 1, 600);
-        }
-    }
-    const int ticks = seconds * 60;
     World *w = &g_world;
     for (int level = 0; level < campaign_level_count(); level++) {
-        const GameSetup setup = { .mode = MODE_CLASSIC, .difficulty = DIFFICULTY_NORMAL, .seed = 1 };
+        const GameSetup setup = { .mode = MODE_CLASSIC, .difficulty = DIFFICULTY_NORMAL, .seed = seed };
         double start = now_ms();
         world_start(w, &setup);
         double build_ms = now_ms() - start;
@@ -134,6 +146,30 @@ int main(int argc, char **argv)
                g->first[g->side_x * g->side_z]);
         printf("        walking map in one go: %.1f ms\n", nav_whole_ms(w));
         play_level(w, ticks, build_ms);
+    }
+}
+
+int main(int argc, char **argv)
+{
+    int seconds = 60, seeds = 1;
+    for (int i = 1; i < argc; i++) {
+        if (SDL_strcmp(argv[i], "--mortal") == 0) {
+            g_mortal = true;
+        } else if (SDL_strcmp(argv[i], "--seeds") == 0 && i + 1 < argc) {
+            const int asked = (int)strtol(argv[++i], NULL, 10);   /* apart: SDL_clamp names its value more than once */
+            seeds = SDL_clamp(asked, 1, 100);
+        } else if (SDL_strcmp(argv[i], "--trace") == 0) {
+            g_trace = true;
+        } else if (SDL_strcmp(argv[i], "--tuning") == 0 && i + 1 < argc) {
+            if (!tuning_load_file(&tune, argv[++i])) fprintf(stderr, "could not read %s\n", argv[i]);
+        } else {
+            seconds = SDL_clamp((int)strtol(argv[i], NULL, 10), 1, 600);
+        }
+    }
+    const int ticks = seconds * 60;
+    for (int seed = 1; seed <= seeds; seed++) {
+        if (seeds > 1) printf("seed %d\n", seed);
+        play_campaign(ticks, (Uint64)seed);
     }
     return 0;
 }

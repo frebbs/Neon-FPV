@@ -25,3 +25,9 @@
 /* The mouse looks round while playing (input/input.h: the pointer is
  * captured, Input.mouse_dx / mouse_dy count its motion). */
 #define GAME_MOUSE_LOOK   1
+
+/* The 3D pass's GPU objects (game/depth3d/), released by the engine's
+ * shutdown while the GPU device still exists (game/world_draw.c). */
+struct SDL_GPUDevice;
+void fpv_gpu_shutdown(struct SDL_GPUDevice *gpu);
+#define GAME_GPU_SHUTDOWN fpv_gpu_shutdown

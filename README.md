@@ -45,7 +45,7 @@ Every control can be rebound (Settings > Controls), and HOW TO PLAY explains the
 
 ## ▸ Build from source
 
-It needs **Neon Kit 0.25.1 or later**, in a folder `neon-kit` beside this one (or named with
+It needs **Neon Kit 0.26 or later**, in a folder `neon-kit` beside this one (or named with
 `-DNEON_KIT_DIR=/path/to/neon-kit`). Requirements: Linux, CMake 3.25+, a C17 compiler (GCC or Clang), SDL3, Python 3,
 `glslc` or `glslangValidator`, Ninja.
 

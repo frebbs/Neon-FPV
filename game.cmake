@@ -22,7 +22,7 @@ set(NEON_GAME_EXE neon_fpv)
 # The oldest engine version this game builds with. The build stops with a
 # clear message on an older engine; the engine's CHANGELOG.md says what each
 # version changed for a game.
-set(NEON_GAME_NEEDS_KIT 0.25.1)
+set(NEON_GAME_NEEDS_KIT 0.26)   # NEON_GAME_SHADERS, GAME_GPU_SHUTDOWN
 
 # The game's own files in its release folder (the engine's
 # tools/release/package.sh), each at its path in this repository.
@@ -43,26 +43,12 @@ set(NEON_GAME_SOURCES
         game/brush3d/brush3d.c
 )
 
-# The game's own GPU shaders (game/shaders/), compiled to SPIR-V into the
-# engine's shader folder of the build, which is copied beside the program
-# with the engine's own (render/shader.h loads them by name from there).
-# The engine has no list for a game's shaders yet (ENGINE_CANDIDATES.md):
-# this does what its own shader rule does, and hangs the result on the
-# engine's shader target so the copy step comes after it.
-set(neon_fpv_shader_outputs "")
-foreach(shader game/shaders/depth3d.vert game/shaders/depth3d.frag)
-    get_filename_component(shader_name ${shader} NAME)
-    set(spv ${CMAKE_CURRENT_BINARY_DIR}/shaders/${shader_name}.spv)
-    add_custom_command(
-            OUTPUT ${spv}
-            COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/shaders
-            COMMAND ${NEON_SHADER_COMPILER} ${NEON_GAME_DIR}/${shader} -o ${spv}
-            DEPENDS ${NEON_GAME_DIR}/${shader}
-            COMMENT "Compiling the game's shader ${shader_name}")
-    list(APPEND neon_fpv_shader_outputs ${spv})
-endforeach()
-add_custom_target(neon_fpv_shaders DEPENDS ${neon_fpv_shader_outputs})
-add_dependencies(neon_shaders neon_fpv_shaders)
+# The game's own GPU shaders, compiled by the engine into the game's shaders/
+# folder beside the engine's (render/shader.h loads them by name).
+set(NEON_GAME_SHADERS
+        game/shaders/depth3d.vert
+        game/shaders/depth3d.frag
+)
 
 # The game's own tests (tests/test_<name>.c in this folder).
 set(NEON_GAME_TESTS fpv)

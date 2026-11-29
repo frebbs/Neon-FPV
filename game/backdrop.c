@@ -84,7 +84,7 @@ void backdrop_draw_title(Renderer *r, const Art *art, Uint64 tick, float alpha)
     const float yaw = tune.title_cam_sway * SDL_sinf(t * 2.0f * SDL_PI_F / (tune.title_cam_period * 0.7f));
     Depth3Scene scene;
     scene3d_fill(&scene, &g_title_level, eye, yaw, GLIDE_PITCH, t);
-    scene3d_draw(r, &g_title_level, &scene);
+    scene3d_draw(r, &g_title_level, &scene, NULL, NULL);
     /* Darkened, so the logo and the menu read over it. */
     renderer_rect(r, vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT * 0.5f), (float)GAME_WIDTH, (float)GAME_HEIGHT,
                   (Color){ 0.0f, 0.0f, 0.0f, tune.title_scene_dim });

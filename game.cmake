@@ -34,12 +34,24 @@ set(NEON_GAME_SOURCES
         game/world_draw.c
         game/scene3d.c
         game/pmove.c
+        game/vitals.c
+        game/shotgun.c
+        game/pickup.c
+        game/monster.c
+        game/nav.c
+        game/effects.c
+        game/combat.c
+        game/actor_draw.c
+        game/zombie_draw.c
+        game/viewmodel.c
+        game/shape3d.c
         game/demo_bot.c
         game/backdrop.c
         game/ship.c
         game/howto_pages.c
         game/level.c
         game/level_hangar.c
+        game/level_outpost.c
         game/level_draw.c
         game/depth3d/depth3d.c
         game/brush3d/brush3d.c
@@ -53,4 +65,4 @@ set(NEON_GAME_SHADERS
 )
 
 # The game's own tests (tests/test_<name>.c in this folder).
-set(NEON_GAME_TESTS fpv move)
+set(NEON_GAME_TESTS fpv move combat monster level)

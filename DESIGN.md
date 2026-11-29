@@ -43,6 +43,9 @@ Decided 2026-11-29: mouse and keyboard first: the mouse looks, W A S D move, Spa
 mouse button fires, E uses; the arrow keys and a gamepad's right stick look too. Every control can be rebound.
 
 ## The world
+Decided 2026-11-29: the game is played on an alien planet's surface: a futuristic outpost (a hall, a tower, a
+walkway, a landing pad, a mesa with masts, a lava fissure) under a dusk sky with a ringed gas giant, mountains on the
+horizon (`game/level_outpost.c`). The space-station hangar stays as the title screen's backdrop and a test level.
 Decided 2026-11-29: levels of free-angled solid geometry as in Quake: convex BRUSHES (boxes, wedges, ramps, prisms),
 each a set of planes, with a material (metal floor, wall panels, trim, light strips, lava, alien rock, sky). The same
 brushes give the faces that are drawn and the solids the player collides with. Levels are built in code (C
@@ -51,13 +54,23 @@ functions that place brushes: `box`, `stairs`, `ramp`, `prism`), not read from f
 ## Enemies
 Decided 2026-11-29: the first enemy is a shambling zombie: slow, it walks to the player round the walls and attacks
 up close. More enemies are open.
+Decided 2026-11-29: the zombie is a humanoid that looks dead (rotting skin, torn clothes, a lolling head, arms
+reaching). Stage 4 is a test of ONE monster's mind: one zombie at a time; when its body is cleared away another rises
+at a spawn point away from the player. No waves yet.
+Decided 2026-11-29: the zombie finds its way with a walking map built from the level's brushes (game/nav.c): round
+walls, up stairs and ramps, over bridges, never into lava; it walks straight at the player when the map says that line
+is safe; it always knows where the player is, but a blow needs the player in reach and in sight.
 
 ## Weapons and pickups
 Decided 2026-11-29: the first weapon is a shotgun (a spread of pellets that hit at once). Pickups for health and
 armour. More weapons are open.
+Decided 2026-11-29: no ammunition yet. The pellets that hit one monster add up before it takes them (as in Quake).
+Armour as in Quake: green takes 30% of each blow, yellow 60%, red 80% (none placed yet); a new armour is taken only if
+it protects more than what is worn. Pickups come back 20 s after they are taken.
 
 ## Structure: waves, levels, modes
-Open.
+Open. For stage 4 (decided 2026-11-29, a test): a death costs one of the engine's lives and the player comes back at
+the start with full health; the game ends when the lives run out.
 
 ## Scoring and progression
 Open.
@@ -93,7 +106,7 @@ sees, such as the pane of a window, are brushes of an invisible material (`MAT_C
 3. **Quake movement:** collision with brushes (sweeps, sliding, steps), gravity, jumping, air control. Built
    (2026-11-29): box traces, `game/pmove.c`, crouching, the bot's tour on foot, the tests in `tests/test_move.c`.
 4. **The shotgun and the zombie:** the pellets, the gun in view, the zombie's walking and attack, health, armour,
-   lava damage.
+   lava damage. Built (2026-11-29), with the outdoor outpost as the level played.
 5. **The game round it:** the bot, the HUD, how to play, achievements, the README's media.
 
 ## Open questions

@@ -18,6 +18,8 @@
 #include "game/brush3d/brush3d.h"
 #include "game/game_info.h"   /* fpv_gpu_shutdown */
 #include "game/level_draw.h"
+#include "game/actor_draw.h"
+#include "game/effects.h"
 #include "states/state.h"   /* howto_*: the HOW TO PLAY pages */
 
 static bool near_f(float a, float b, float eps)
@@ -144,9 +146,9 @@ static void test_collect(void)
  * and the whole level and sky fit one frame of the 3D pass. */
 static void test_hangar(void)
 {
-    static World w;
-    start_game(&w, 1, DIFFICULTY_NORMAL);
-    const Level *l = &w.level;
+    static Level hangar;
+    level_build_hangar(&hangar);
+    const Level *l = &hangar;
     CHECK(l->dropped == 0 && l->brush_count > 40 && l->light_count > 4);
     CHECK(l->light_count <= DEPTH3_MAX_LIGHTS);   /* all of them light it at once */
     CHECK(!level_point_solid(l, l->spawn, 0.0f));
@@ -192,6 +194,7 @@ static void test_fly(void)
 {
     static World w;
     start_game(&w, 1, DIFFICULTY_NORMAL);
+    w.player.yaw = w.player.prev_yaw = 0.0f;   /* looking north, whichever way the level starts */
     world_cheat_set_noclip(&w, true);
     Input in;
     SDL_memset(&in, 0, sizeof in);
@@ -218,6 +221,7 @@ static void test_look(void)
 {
     static World w;
     start_game(&w, 1, DIFFICULTY_NORMAL);
+    w.player.yaw = w.player.prev_yaw = 0.0f;   /* looking north, whichever way the level starts */
     Input in;
     SDL_memset(&in, 0, sizeof in);
     in.mouse_dx = 100.0f;
@@ -268,6 +272,167 @@ static void test_words(void)
     }
 }
 
+/* ---- What is seen of the fight (stage 4) ---------------------------------------- */
+
+/* Collects what 'draw' puts in the 3D pass for World 'w'. */
+static Uint32 collect(void (*draw)(Depth3 *, const World *, float), const World *w, Depth3Vertex *buffer, Uint32 cap,
+                      Uint32 *dropped)
+{
+    static Depth3 d;
+    depth3_begin_collect(&d, buffer, cap);
+    CHECK(depth3_begin(&d, NULL));
+    draw(&d, w, 0.5f);
+    *dropped = d.dropped;
+    return d.count;
+}
+
+/* Every normal of the first 'count' vertices has length 1. */
+static bool normals_ok(const Depth3Vertex *v, Uint32 count)
+{
+    for (Uint32 i = 0; i < count; i++) {
+        if (!near_f(v[i].nx * v[i].nx + v[i].ny * v[i].ny + v[i].nz * v[i].nz, 1.0f, 1e-3f)) return false;
+    }
+    return true;
+}
+
+/* A World with nothing in it to draw but what a test puts there. */
+static void empty_fight(World *w)
+{
+    start_game(w, 7, DIFFICULTY_NORMAL);
+    SDL_memset(w->monsters, 0, sizeof w->monsters);
+    SDL_memset(w->pickups, 0, sizeof w->pickups);
+    effects_clear(&w->effects);
+    w->last_volley.count = 0;
+}
+
+/* The zombie draws as whole triangles in every state, standing, swinging,
+ * staggering, falling and lying; it stays near its box until it falls. */
+static void test_zombie_draws(void)
+{
+    static World w;
+    static Depth3Vertex buffer[16384];
+    empty_fight(&w);
+    Monster *m = &w.monsters[0];
+    const Vec3 feet = vec3_add(w.level.spawn, vec3(0, 0, 4));
+    monster_spawn(m, feet, 1.0f);
+    static const MonsterState STATES[] = { MONSTER_CHASE, MONSTER_ATTACK, MONSTER_PAIN, MONSTER_DYING, MONSTER_DEAD };
+    for (int s = 0; s < 5; s++) {
+        for (int k = 0; k < 4; k++) {
+            m->state = STATES[s];
+            m->state_time = 0.3f * (float)k;
+            m->prev_walk = (float)k;
+            m->walk = (float)k + 0.2f;
+            m->hurt_flash = k == 1 ? 1.0f : 0.0f;
+            Uint32 dropped = 0;
+            const Uint32 n = collect(actors_draw, &w, buffer, 16384, &dropped);
+            CHECK(n > 3 * 100 && n % 3 == 0 && dropped == 0 && normals_ok(buffer, n));
+            float top = -1e9f;
+            for (Uint32 i = 0; i < n; i++) {
+                top = SDL_max(top, buffer[i].y - feet.y);
+                /* Lying, with an arm flung over its head, it is longer than it stands tall. */
+                CHECK(SDL_fabsf(buffer[i].x - feet.x) < 2.6f && SDL_fabsf(buffer[i].z - feet.z) < 2.6f);
+            }
+            if (STATES[s] == MONSTER_CHASE) CHECK(top > 1.5f && top < 1.95f);   /* about the height of its box */
+            if (STATES[s] == MONSTER_DEAD) CHECK(top < 0.7f);                  /* lying down */
+        }
+    }
+    m->active = false;   /* a freed place draws nothing */
+    Uint32 dropped = 0;
+    CHECK(collect(actors_draw, &w, buffer, 16384, &dropped) == 0);
+}
+
+/* The gun in view draws, near the eye (inside the player's box); its flash
+ * adds triangles and a light, also in a scene whose lights are full. */
+static void test_viewmodel_draws(void)
+{
+    static World w;
+    static Depth3Vertex buffer[8192];
+    empty_fight(&w);
+    Uint32 dropped = 0;
+    const Uint32 n = collect(viewmodel_draw, &w, buffer, 8192, &dropped);
+    CHECK(n > 3 * 50 && n % 3 == 0 && dropped == 0 && normals_ok(buffer, n));
+    const Vec3 eye = world_eye(&w, 0.5f);
+    for (Uint32 i = 0; i < n; i++) CHECK(vec3_length(vec3_sub(vec3(buffer[i].x, buffer[i].y, buffer[i].z), eye)) < 0.4f);
+    Depth3Scene scene;
+    SDL_memset(&scene, 0, sizeof scene);
+    actors_add_lights(&scene, &w);
+    CHECK(scene.light_count == 0);   /* no flash, no light */
+    w.gun.flash = tune.shotgun_flash_time;
+    w.gun.kick = w.gun.prev_kick = 1.0f;
+    CHECK(collect(viewmodel_draw, &w, buffer, 8192, &dropped) > n);
+    actors_add_lights(&scene, &w);
+    CHECK(scene.light_count == 1 && scene.lights[0].radius == tune.muzzle_light_radius);
+    scene.light_count = DEPTH3_MAX_LIGHTS;
+    for (int i = 0; i < DEPTH3_MAX_LIGHTS; i++) scene.lights[i] = (Depth3Light){ vec3(0, 0, 0), 20.0f, { 1, 1, 1, 1 } };
+    scene.lights[5].radius = 1.0f;   /* the weakest: the flash takes its place */
+    actors_add_lights(&scene, &w);
+    CHECK(scene.light_count == DEPTH3_MAX_LIGHTS && scene.lights[5].radius == tune.muzzle_light_radius);
+}
+
+/* A pickup draws while it is there to take and not while it is away. */
+static void test_pickup_draws(void)
+{
+    static World w;
+    static Depth3Vertex buffer[4096];
+    empty_fight(&w);
+    for (int t = 0; t < PICKUP_TYPE_COUNT; t++) {
+        pickup_place(&w.pickups[0], (PickupType)t, w.level.spawn);
+        Uint32 dropped = 0;
+        const Uint32 n = collect(actors_draw, &w, buffer, 4096, &dropped);
+        CHECK(n > 3 * 20 && dropped == 0 && normals_ok(buffer, n));
+        w.pickups[0].respawn = 5.0f;   /* taken */
+        CHECK(collect(actors_draw, &w, buffer, 4096, &dropped) == 0);
+    }
+}
+
+/* Effects: a burst fills the ring, they fall, they fade out; a full ring
+ * reuses its oldest; each draws, and tracers show only just after a shot. */
+static void test_effects(void)
+{
+    static World w;
+    static Depth3Vertex buffer[16384];
+    empty_fight(&w);
+    Effects *e = &w.effects;
+    Rng rng;
+    rng_seed(&rng, 99, 1);
+    for (int k = 0; k < EFFECT_KIND_COUNT; k++) effects_burst(e, (EffectKind)k, w.level.spawn, vec3(0, 1, 0), 5, &rng);
+    int active = 0;
+    for (int i = 0; i < EFFECT_MAX; i++) active += e->items[i].active ? 1 : 0;
+    CHECK(active == 5 * EFFECT_KIND_COUNT && e->next == 5 * EFFECT_KIND_COUNT);
+    CHECK(e->items[0].vel.y > 0.0f && e->items[0].life > 0.0f);   /* thrown out along the normal */
+    Uint32 dropped = 0;
+    CHECK(collect(actors_draw, &w, buffer, 16384, &dropped) > 0 && dropped == 0);
+    const float vy = e->items[0].vel.y;
+    effects_tick(e, 0.05f);
+    CHECK(e->items[0].vel.y < vy && e->items[0].age > 0.0f);   /* a spark falls */
+    for (int t = 0; t < GAME_TICK_RATE * 12; t++) effects_tick(e, GAME_TICK_DT);
+    active = 0;
+    for (int i = 0; i < EFFECT_MAX; i++) active += e->items[i].active ? 1 : 0;
+    CHECK(active == 0);
+    CHECK(collect(actors_draw, &w, buffer, 16384, &dropped) == 0);
+    effects_clear(e);
+    effects_burst(e, EFFECT_PUFF, w.level.spawn, vec3(0, 0, 0), EFFECT_MAX + 3, &rng);   /* no normal: up */
+    CHECK(e->next == 3 && e->items[2].active);
+    /* Tracers: drawn just after a shot, gone once tune.tracer_time has passed. */
+    effects_clear(e);
+    w.gun.shots = 1;
+    w.last_volley.count = 2;
+    w.last_volley.pellets[0].end = vec3_add(w.level.spawn, vec3(0, 1, 10));
+    w.last_volley.pellets[1].end = vec3_add(w.level.spawn, vec3(1, 1, 10));
+    w.volley_age = 0.0f;
+    CHECK(collect(actors_draw, &w, buffer, 16384, &dropped) == 2 * 6);
+    w.volley_age = tune.tracer_time + 0.01f;
+    CHECK(collect(actors_draw, &w, buffer, 16384, &dropped) == 0);
+}
+
+/* The words of the stage 4 HUD are drawable in the vector font. */
+static void test_hud_words(void)
+{
+    CHECK(drawable("STAGE 4: SHOTGUN AND ZOMBIE") && drawable("YOU DIED") && drawable("HEALTH 100") &&
+          drawable("ARMOUR 200"));
+    CHECK(drawable("MOUSE LOOK   WASD MOVE   LEFT CLICK FIRE   SPACE JUMP   CTRL CROUCH   ESC MENU"));
+}
+
 int main(void)
 {
     printf("test_fpv\n");
@@ -282,5 +447,10 @@ int main(void)
     test_look();
     test_deterministic();
     test_words();
+    test_zombie_draws();
+    test_viewmodel_draws();
+    test_pickup_draws();
+    test_effects();
+    test_hud_words();
     return test_finish();
 }

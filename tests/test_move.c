@@ -110,6 +110,15 @@ static void flat_level(Level *l)
     level_box(l, vec3(-50, -1, -50), vec3(50, 0, 50), MAT_FLOOR);
 }
 
+/* A game started in the hangar (level_build_hangar) rather than the level
+ * a game is played in: these tests walk the hangar's stairs, ramp and pit. */
+static void start_in_hangar(World *w, Uint64 seed)
+{
+    start_game(w, seed, DIFFICULTY_NORMAL);
+    level_build_hangar(&w->level);
+    pmove_spawn(&w->player, w->level.spawn, w->level.spawn_yaw);
+}
+
 static void step(Player *p, const Level *l, const MoveCmd *cmd, int ticks)
 {
     for (int i = 0; i < ticks; i++) {
@@ -209,7 +218,7 @@ static void test_jump(void)
 static void test_stairs_and_ramp(void)
 {
     static World w;
-    start_game(&w, 1, DIFFICULTY_NORMAL);
+    start_in_hangar(&w, 1);
     Player *p = &w.player;
     const MoveCmd ahead = { .forward = 1.0f };
     pmove_spawn(p, vec3(16.5f, 0.01f, -15.5f), 0.0f);
@@ -288,7 +297,7 @@ static void test_strafe_jump(void)
 static void test_lava_and_falling(void)
 {
     static World w;
-    start_game(&w, 1, DIFFICULTY_NORMAL);
+    start_in_hangar(&w, 1);
     Input in;
     SDL_memset(&in, 0, sizeof in);
     pmove_spawn(&w.player, vec3(-3.0f, 0.5f, -12.0f), 0.0f);
@@ -303,7 +312,7 @@ static void test_lava_and_falling(void)
 static void test_noclip(void)
 {
     static World w;
-    start_game(&w, 1, DIFFICULTY_NORMAL);
+    start_in_hangar(&w, 1);
     world_cheat_set_noclip(&w, true);
     CHECK(w.cheated && w.player.noclip && !world_hiscore_counts(&w));
     Input in;
@@ -327,7 +336,8 @@ static void test_noclip(void)
 static void test_bot_walks(void)
 {
     static World w;
-    start_game(&w, 7, DIFFICULTY_NORMAL);
+    start_in_hangar(&w, 7);
+    w.zombie_clock = 1e9f;   /* no zombie rises: the bot walks its tour, with nothing to fight */
     Input in;
     SDL_memset(&in, 0, sizeof in);
     bool gallery = false, deck = false, crossed = false;

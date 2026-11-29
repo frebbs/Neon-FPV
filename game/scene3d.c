@@ -8,13 +8,6 @@
 #include "game/game_info.h"   /* fpv_gpu_shutdown: the GAME_GPU_SHUTDOWN hook */
 #include "game/level_draw.h"
 
-/* The scene's light and air: art direction, so it stays in code. */
-static const Color FOG_COLOR = { 0.012f, 0.015f, 0.024f, 1 };
-static const Color AMBIENT   = { 0.050f, 0.055f, 0.070f, 1 };
-static const Color SKY_UP    = { 0.030f, 0.035f, 0.050f, 1 };
-static const Color SUN       = { 0.120f, 0.110f, 0.100f, 1 };
-static const Color PLANET    = { 0.380f, 0.520f, 0.700f, 1 };
-
 /* The GPU side of the 3D pass: one for the whole run (see scene3d.h). */
 static Depth3 g_depth;
 static bool   g_depth_tried;   /* depth3_init was called (once: a GPU without what it needs stays without) */
@@ -38,24 +31,28 @@ void scene3d_fill(Depth3Scene *s, const Level *level, Vec3 eye, float yaw, float
     s->fov_x = tune.fov_degrees * SDL_PI_F / 180.0f;
     s->near = tune.eye_near;
     s->time = time;
-    s->fog = FOG_COLOR;
-    s->fog_density = tune.fog_density;
-    s->sun_dir = vec3(-0.75f, 0.45f, -0.10f);   /* from the west, lighting the planet from its side */
-    s->sun = SUN;
-    s->ambient = AMBIENT;
-    s->sky_up = SKY_UP;
-    s->planet_dir = vec3(0.30f, 0.16f, 1.0f);
-    s->planet_radius = 0.30f;
-    s->planet_color = PLANET;
+    const LevelLook *k = &level->look;   /* the level's light and air (level.h) */
+    s->fog = k->fog;
+    s->fog_density = k->fog_density > 0.0f ? k->fog_density : tune.fog_density;
+    s->sun_dir = k->sun_dir;
+    s->sun = k->sun;
+    s->ambient = k->ambient;
+    s->sky_up = k->sky_up;
+    s->planet_dir = k->planet_dir;
+    s->planet_radius = k->planet_radius;
+    s->planet_color = k->planet_color;
+    s->sky = k->sky;   /* LevelSky and Depth3Sky share their numbers */
+    s->sky_zenith = k->zenith;
     s->light_count = level_pick_lights(level, eye, s->lights, DEPTH3_MAX_LIGHTS);
 }
 
-void scene3d_draw(Renderer *r, const Level *level, const Depth3Scene *scene)
+void scene3d_draw(Renderer *r, const Level *level, const Depth3Scene *scene, Scene3Extra extra, const void *ctx)
 {
     Depth3 *d = scene3d_depth(r);
     if (d == NULL || !depth3_begin(d, r)) return;
     level_draw_sky(d, scene->eye);
     level_draw(d, level);
+    if (extra != NULL) extra(d, ctx);
     depth3_end(d, r, scene);
 }
 

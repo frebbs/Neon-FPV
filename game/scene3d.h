@@ -23,7 +23,11 @@ Depth3 *scene3d_depth(Renderer *r);
  * the fog, the sun, the sky and the planet are the same everywhere. */
 void scene3d_fill(Depth3Scene *out, const Level *level, Vec3 eye, float yaw, float pitch, float time);
 
-/* Draws 'level' (and the sky round it) seen as 'scene' says: the picture goes
- * into the renderer's batch over the whole game area. Nothing when the pass
- * cannot draw. */
-void scene3d_draw(Renderer *r, const Level *level, const Depth3Scene *scene);
+/* More to draw in the same pass after the level (the game's monsters, the
+ * gun in view): called with the pass and the caller's 'ctx' (BORROWED). */
+typedef void (*Scene3Extra)(Depth3 *d, const void *ctx);
+
+/* Draws 'level' (and the sky round it) seen as 'scene' says, then 'extra'
+ * (may be NULL): the picture goes into the renderer's batch over the whole
+ * game area. Nothing when the pass cannot draw. */
+void scene3d_draw(Renderer *r, const Level *level, const Depth3Scene *scene, Scene3Extra extra, const void *ctx);

@@ -4,7 +4,9 @@
 // plus the surface's own glow (emissive, may go above 1 for the bloom),
 // faded into the fog with distance. A PATTERN number picks fine surface
 // detail drawn here per pixel (no texture): panel seams, floor grating,
-// flowing lava, rock, or the starry sky. Output: HDR, not premultiplied
+// flowing lava, rock, dust, hull plating, glowing glass, or the sky (the
+// starry one of space, or a planet's: a gradient from the horizon to the
+// zenith, the sun and a ringed planet). Output: HDR, not premultiplied
 // (alpha is always 1: the pass is opaque).
 #version 450
 
@@ -28,6 +30,7 @@ layout(set = 3, binding = 0) uniform Scene {
     vec4 sky_up;           // rgb: extra ambient on faces that look up, a: unused
     vec4 planet;           // xyz: direction of the planet in the sky, w: its angular radius (radians)
     vec4 planet_color;     // rgb
+    vec4 sky_kind;         // rgb: the zenith's colour (SKY_ATMOSPHERE), a: which sky (SKY_ constants)
     vec4 light_pos[MAX_LIGHTS];     // xyz, w: radius (metres)
     vec4 light_color[MAX_LIGHTS];   // rgb, a: unused
 };
@@ -39,6 +42,12 @@ const float PATTERN_LAVA    = 3.0;
 const float PATTERN_ROCK    = 4.0;
 const float PATTERN_SKY     = 5.0;
 const float PATTERN_STRIPES = 6.0;
+const float PATTERN_SAND    = 7.0;
+const float PATTERN_HULL    = 8.0;
+const float PATTERN_GLASS   = 9.0;
+
+const float SKY_SPACE      = 0.0;   // Depth3Sky in depth3d.h
+const float SKY_ATMOSPHERE = 1.0;
 
 // A cheap repeatable "random" number for a 2D cell or a 3D point.
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -106,6 +115,63 @@ vec3 sky(vec3 dir)
     return color;
 }
 
+// A planet's sky, looking along 'dir' (length 1): the fog colour at the
+// horizon rising to the zenith's colour overhead, a ringed planet seen
+// through the air, the sun's glow and disc, and haze along the horizon
+// so far things, fogged to the same colour, meet the sky without a seam.
+vec3 sky_atmosphere(vec3 dir)
+{
+    vec3 horizon = fog.rgb;
+    float up = clamp(dir.y, 0.0, 1.0);
+    vec3 color = mix(horizon, sky_kind.rgb, pow(up, 0.55));
+    vec3 sun = sun_dir.xyz;
+    float to_sun = max(dot(dir, sun), 0.0);
+    // The air round the sun is warmer and brighter, low in the sky most.
+    color += sun_color.rgb * (pow(to_sun, 6.0) * 0.18 + pow(to_sun, 40.0) * 0.25) * (1.0 - 0.5 * up);
+
+    // The planet: a sphere one unit away (only directions matter), radius
+    // sin(angular radius). Where along 'dir' its surface and its ring plane are.
+    vec3 c = normalize(planet.xyz);
+    float r = sin(planet.w);
+    float along = dot(dir, c);
+    float disc = along * along - (1.0 - r * r);   // > 0: the ray meets the sphere
+    float t_sphere = along - sqrt(max(disc, 0.0));
+    float air = mix(0.45, 0.85, smoothstep(0.0, 0.5, dir.y));   // how much of it shows through the air
+    if (planet.w > 0.0 && along > 0.0) {
+        float edge = smoothstep(0.0, max(fwidth(disc) * 1.5, 1e-6), disc);
+        if (edge > 0.0) {
+            vec3 n = (dir * t_sphere - c) / r;   // the surface's normal
+            float lit = clamp(dot(n, sun) * 1.1 + 0.05, 0.0, 1.0);
+            vec3 ring_axis = normalize(vec3(0.28, 1.0, -0.22));
+            float lat = dot(n, ring_axis);
+            float bands = 0.72 + 0.18 * sin(lat * 23.0 + noise2(vec2(lat * 6.0, n.x * 2.0)) * 3.0)
+                        + 0.10 * noise2(vec2(lat * 40.0, n.z * 3.0));
+            vec3 body = planet_color.rgb * bands * lit * 1.4;
+            color = mix(color, color * 0.75 + body * air, edge);
+        }
+        // The rings: a flat band 1.35..2.35 radii round it, across the ring axis.
+        vec3 axis = normalize(vec3(0.28, 1.0, -0.22));
+        float dn = dot(dir, axis);
+        float t_ring = dot(c, axis) / (abs(dn) > 1e-5 ? dn : 1e-5);
+        float rr = length(dir * t_ring - c) / r;
+        bool behind = disc > 0.0 && t_ring > t_sphere;
+        if (t_ring > 0.0 && rr > 1.35 && rr < 2.35 && !behind) {
+            float density = 0.55 + 0.45 * noise2(vec2(rr * 22.0, 0.5));
+            density *= smoothstep(1.35, 1.45, rr) * (1.0 - smoothstep(2.2, 2.35, rr));
+            density *= 1.0 - 0.8 * smoothstep(0.03, 0.0, abs(rr - 1.85));   // a gap
+            vec3 ring = mix(planet_color.rgb, vec3(1.0, 0.9, 0.8), 0.4) * 0.8;
+            color = mix(color, color * 0.8 + ring * air, density * 0.7);
+        }
+    }
+    // The sun's disc, bright enough to bloom.
+    float sun_angle = acos(clamp(dot(dir, sun), -1.0, 1.0));
+    float sun_disc = 1.0 - smoothstep(0.018, 0.024, sun_angle);
+    color = mix(color, sun_color.rgb * vec3(1.0, 0.9, 0.7) * 5.0, sun_disc);
+    // Haze along the horizon; below it, the horizon colour.
+    color = mix(horizon, color, smoothstep(-0.01, 0.12, dir.y));
+    return color;
+}
+
 void main()
 {
     vec3 n = normalize(v_normal);
@@ -116,7 +182,8 @@ void main()
     float dist = length(to_eye);
 
     if (pattern == PATTERN_SKY) {
-        out_color = vec4(sky(normalize(-to_eye)), 1.0);
+        vec3 dir = normalize(-to_eye);
+        out_color = vec4(sky_kind.a > 0.5 ? sky_atmosphere(dir) : sky(dir), 1.0);
         return;
     }
 
@@ -150,6 +217,27 @@ void main()
         // Hazard stripes: diagonal bands.
         float s = step(0.5, fract((uv.x + uv.y) * 1.25));
         albedo = mix(albedo, vec3(0.06, 0.06, 0.07), s);
+    } else if (pattern == PATTERN_SAND) {
+        // Dust: broad mottling and grain; on ground that looks up, ripples
+        // the wind left, fading out where they would shimmer (far away).
+        float k = noise2(uv * 0.23) * 0.5 + noise2(uv * 1.9) * 0.3 + noise2(uv * 9.0) * 0.2;
+        albedo *= 0.78 + 0.42 * k;
+        float phase = uv.x * 3.2 + uv.y * 1.1 + noise2(uv * 0.4) * 5.0;
+        float fade = clamp(1.0 - fwidth(phase) * 0.8, 0.0, 1.0) * smoothstep(0.6, 0.9, n.y);
+        albedo *= 1.0 + 0.09 * sin(phase) * fade;
+    } else if (pattern == PATTERN_HULL) {
+        // Painted plates 3 x 1.5 m, each a shade apart, thin dark seams, and
+        // an orange band of paint along the walls a metre up.
+        vec2 cell = floor(uv / vec2(3.0, 1.5));
+        albedo *= 0.92 + 0.12 * hash2(cell);
+        albedo *= 1.0 - 0.55 * grid_line(uv / vec2(3.0, 1.5), 1.0, 1.2);
+        float band = step(0.85, v_world.y) * step(v_world.y, 1.2) * step(abs(n.y), 0.5);
+        albedo = mix(albedo, vec3(0.85, 0.38, 0.10), band);
+    } else if (pattern == PATTERN_GLASS) {
+        // Glass in a dark frame every metre; the glow ripples a little.
+        float frame = grid_line(uv, 1.0, 2.0);
+        glow_mod = (0.75 + 0.25 * noise2(uv * 1.5 + vec2(eye_time.w * 0.2, 0.0))) * (1.0 - 0.9 * frame);
+        albedo *= 1.0 - 0.7 * frame;
     }
 
     // Light: ambient (more on faces that look up), the sun, the point lights.

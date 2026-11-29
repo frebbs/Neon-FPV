@@ -55,5 +55,6 @@ void fpv_dev_scene(struct World *w, int stage);
  * for the drawing (the view turns with it between ticks: world_yaw). */
 void fpv_frame_input(struct World *w, const struct Input *in);
 #define GAME_FRAME_INPUT fpv_frame_input
+
 #define GAME_DEV_HELP "F2  NOCLIP: FLY THROUGH WALLS"
 

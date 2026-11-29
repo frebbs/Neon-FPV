@@ -47,6 +47,7 @@ set(NEON_GAME_SOURCES
         game/effects_draw.c
         game/fx_dev.c
         game/flora.c
+        game/flora_draw.c
         game/combat.c
         game/campaign.c
         game/objective.c
@@ -73,6 +74,7 @@ set(NEON_GAME_SOURCES
         game/level_hangar.c
         game/level_outpost.c
         game/level_station.c
+        game/level_forest.c
         game/level_draw.c
         game/depth3d/depth3d.c
         game/depth3d/depth3d_shadow.c
@@ -95,6 +97,7 @@ if(NEON_FPV_FAST_DEBUG)
             ${NEON_GAME_DIR}/game/nav.c
             ${NEON_GAME_DIR}/game/depth3d/depth3d.c
             ${NEON_GAME_DIR}/game/shape3d.c
+            ${NEON_GAME_DIR}/game/flora_draw.c
             PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
 endif()
 
@@ -112,4 +115,4 @@ set(NEON_GAME_SHADERS
 set(NEON_GAME_TOOLS tick_profile)
 
 # The game's own tests (tests/test_<name>.c in this folder).
-set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw objective render fx)
+set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw objective render fx flora)

@@ -28,6 +28,7 @@
 #include "game/level.h"
 #include "game/monster.h"   /* MonsterKind: the placed monsters */
 #include "game/objective.h" /* level_terminal, level_beacon */
+#include "game/flora.h"     /* the alien plants on the open ground */
 
 #include <SDL3/SDL.h>
 
@@ -527,6 +528,21 @@ static void build_horizon(Level *l)
     }
 }
 
+/* ---- Flora ------------------------------------------------------------------------ */
+
+/* A sparse scatter of alien trees, plants and rocks over the open dust
+ * (flora_scatter keeps them off the bot's route, the things, the buildings
+ * and the lava), clear of the landing pad and the hall's front. */
+static void build_flora(Level *l)
+{
+    static const FloraKeep KEEP[] = {
+        { 30.0f, -32.0f, 14.0f },   /* the landing pad and the shuttle */
+        { 0.0f, 6.0f, 8.0f },       /* the hall's airlock */
+        { -30.0f, -40.0f, 5.0f },   /* the start */
+    };
+    flora_scatter(l, vec3(-50, 0, -50), vec3(50, 0, 50), 11.0f, 3.0f, KEEP, (int)(sizeof KEEP / sizeof KEEP[0]), 0x0D057u);
+}
+
 /* ---- Things, the look, the whole level ---------------------------------------- */
 
 /* Where the zombie may rise (far corners, the mesa, the hall, the tower)
@@ -646,6 +662,7 @@ void level_build_outpost(Level *l)
     build_things(l);
     build_route(l);
     l->spawn = vec3(-30.0f, 0.05f, -40.0f);   /* just above the dust: the player settles onto it */
+    build_flora(l);
     l->spawn_yaw = 0.6f;                       /* north-east: the hall, the tower, the gas giant */
     /* Dusk: an amber haze at the horizon under a violet zenith, a low warm
      * sun in the west, a pale blue ringed gas giant up in the north-east. */

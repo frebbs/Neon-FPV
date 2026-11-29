@@ -19,6 +19,7 @@
 #include "game/actor_draw.h"
 #include "game/objective_draw.h"
 #include "game/effects_draw.h"
+#include "game/flora.h"
 #include "render/font.h"
 #include "ui/hud.h"   /* hud_size: bigger with Settings > Accessibility > HUD SIZE */
 
@@ -41,6 +42,7 @@ typedef struct ExtraCtx {
 static void draw_extra(Depth3 *d, const void *ctx)
 {
     const ExtraCtx *x = ctx;   /* the void pointer back to what draw_scene gave */
+    flora_draw(d, &x->w->level, world_eye(x->w, x->alpha), world_yaw(x->w, x->alpha), world_pitch(x->w, x->alpha), x->w->time);
     actors_draw(d, x->w, x->alpha);
     objective_draw(d, x->w, x->alpha);   /* terminals, the locked exit's field, the beacon */
     effects_draw(d, x->w, x->alpha);

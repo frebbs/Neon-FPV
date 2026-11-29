@@ -2,10 +2,14 @@
  * game/door_draw.c: the doors and keycards in the 3D pass, and on the HUD
  * (see door_draw.h)
  *
- * A DOOR is its slab (the material's colour, lit as a solid) with light
- * strips on both faces: one band across it and one up each side, in its
- * key's colour (teal for a plain door), and a small glowing plate in the
- * middle of a locked one. A locked door the player cannot open pulses; once
+ * A DOOR is its slab (the material's colour, lit as a solid, with a faint
+ * light of its own, tune.door_body_glow, so it never reads as a black hole
+ * in a dark room) with light strips on both faces: one band across it and
+ * one up each side, in its key's colour (teal for a plain door), and a
+ * small glowing plate in the middle of a locked one. Round each face's edge
+ * runs a thin TRIM glowing softly in the same colour (tune.door_trim_glow),
+ * and dark seams split the face into panels, so its shape reads even where
+ * no lamp reaches it. A locked door the player cannot open pulses; once
  * the key is held, it glows steady. A KEYCARD is a flat glowing card in its
  * colour with a dark stripe and a chip, hovering and turning over its spot.
  * Sizes and colours are art direction; the speeds are tuned.
@@ -28,6 +32,7 @@ static const Color KEY_COLORS[KEY_COUNT] = {
     { 1.00f, 0.72f, 0.04f, 1 },   /* yellow */
 };
 static const Color STRIPE = { 0.06f, 0.06f, 0.08f, 1 };
+static const Color STEEL  = { 0.62f, 0.65f, 0.70f, 1 };   /* a light cool grey: what a door's material is lifted towards */
 static const Color CHIP   = { 0.95f, 0.80f, 0.45f, 1 };
 
 Color door_key_color(int key)
@@ -48,13 +53,30 @@ static Frame3 door_frame(const LevelDoor *d, Vec3 offset, Vec3 *h)
                   : frame3_axes(base, vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, 1));
 }
 
+/* One face's trim and panel seams ('z' the face's offset in the frame, 'h'
+ * the slab's half sizes, 'inner' how far either side of the middle the
+ * seams reach: inside the side strips): a thin glowing frame just inside
+ * the edge, and dark seams, one up the middle below the band and one across
+ * near the top, so the face reads as panels. */
+static void draw_panels(Depth3 *d, const Frame3 *f, Vec3 h, float inner, float z, Paint trim)
+{
+    const float w = 0.016f, in = 0.04f, t = 0.012f;   /* the trim's half width, its inset from the edge, its half depth */
+    shape_box_in(d, f, vec3(0, h.y * 2.0f - in, z), vec3(h.x - in, w, t), trim);       /* along the top */
+    shape_box_in(d, f, vec3(0, in, z), vec3(h.x - in, w, t), trim);                    /* along the foot */
+    shape_box_in(d, f, vec3(-h.x + in, h.y, z), vec3(w, h.y - in, t), trim);           /* up each side */
+    shape_box_in(d, f, vec3(h.x - in, h.y, z), vec3(w, h.y - in, t), trim);
+    const Paint seam = { STRIPE, 0.0f };
+    shape_box_in(d, f, vec3(0, h.y * 0.55f, z), vec3(0.012f, h.y * 0.55f - in * 2.0f, t), seam);   /* up the middle */
+    shape_box_in(d, f, vec3(0, h.y * 1.7f, z), vec3(SDL_max(inner, 0.05f), 0.012f, t), seam);   /* across, near the top */
+}
+
 static void draw_door(Depth3 *d, const World *w, const LevelDoor *door, float alpha, float time)
 {
     const float open = SDL_clamp(door_open_between(door, alpha), 0.0f, 1.0f);
     Vec3 h;
     const Frame3 f = door_frame(door, vec3_scale(door->slide, open), &h);
     const MaterialDef *m = material_def(door->slab.material);
-    shape_box_in(d, &f, vec3(0, h.y, 0), h, (Paint){ m->albedo, 0.02f });
+    shape_box_in(d, &f, vec3(0, h.y, 0), h, (Paint){ color_mix(m->albedo, STEEL, tune.door_body_lift), tune.door_body_glow });
     const bool locked = door->key != KEY_NONE;
     const bool may = doors_may_pass(w, door);
     const float pulse = 0.5f + 0.5f * SDL_sinf(time * 4.0f);
@@ -67,6 +89,7 @@ static void draw_door(Depth3 *d, const World *w, const LevelDoor *door, float al
         shape_box_in(d, &f, vec3(-h.x + edge * 2.0f, h.y, z), vec3(0.04f, h.y - edge, t * 0.5f), strip);   /* up each side */
         shape_box_in(d, &f, vec3(h.x - edge * 2.0f, h.y, z), vec3(0.04f, h.y - edge, t * 0.5f), strip);
         shape_box_in(d, &f, vec3(0, h.y * 0.55f, z), vec3(h.x - edge * 3.0f, 0.015f, t * 0.4f), (Paint){ STRIPE, 0.0f });
+        draw_panels(d, &f, h, h.x - edge * 2.5f, z, (Paint){ strip.color, tune.door_trim_glow * (glow / 1.4f) });
         if (locked) shape_box_in(d, &f, vec3(0, h.y * 1.1f, z * 1.02f), vec3(0.16f, 0.16f, t * 0.6f), (Paint){ strip.color, glow * 1.4f });
     }
 }

@@ -2,11 +2,14 @@
  * game/shape3d.c: boxes, prisms and pyramids for the 3D pass (see shape3d.h)
  *
  * All of it is arithmetic on a few corners on the stack, then depth3_polygon
- * for each face: no allocation, no state kept between calls.
+ * for each face: no allocation, no state kept between calls. A VEIL (a soft
+ * puff) is built vertex by vertex instead (depth3_triangle), because its
+ * see-through changes from its middle to its rim.
  * ============================================================================= */
 #include "game/shape3d.h"
 
 #include <SDL3/SDL.h>
+#include "core/tuning.h"   /* the veils' soft edge and near fade */
 
 Frame3 frame3_yaw(Vec3 o, float yaw)
 {
@@ -175,6 +178,62 @@ void shape_streak(Depth3 *d, Vec3 a, Vec3 b, float half_a, float half_b, Vec3 ey
     const Vec3 sa = vec3_scale(side, half_a), sb = vec3_scale(side, half_b);
     const Vec3 pts[4] = { vec3_sub(a, sa), vec3_add(a, sa), vec3_add(b, sb), vec3_sub(b, sb) };
     depth3_polygon(d, pts, 4, vec3_normalise(to_eye, vec3(0, 1, 0)), p.color, p.glow, DEPTH3_PATTERN_PLAIN);
+}
+
+/* ---- Veils -------------------------------------------------------------------- */
+
+/* 0 at or inside the near plane, rising smoothly to 1 at tune.veil_near_fade
+ * metres from the eye: how much of a veil's corner 'p' is left so near it. */
+static float veil_near_keep(Vec3 p, Vec3 eye)
+{
+    const float near = tune.eye_near, reach = tune.veil_near_fade;
+    if (reach <= near) return 1.0f;   /* 0 (or less than the near plane): no fade */
+    const float k = SDL_clamp((vec3_length(vec3_sub(p, eye)) - near) / (reach - near), 0.0f, 1.0f);
+    return k * k * (3.0f - 2.0f * k);   /* smoothstep: no crease where the fade starts or ends */
+}
+
+/* A copy of 'base' at 'p' with 'opacity' (0..1) left of it, less the near
+ * fade, stored as a veil's see-through (DEPTH3_VEIL + see-through). */
+static Depth3Vertex veil_vertex(const Depth3Vertex *base, Vec3 p, Vec3 eye, float opacity)
+{
+    Depth3Vertex v = *base;   /* a copy: 'base' is only read */
+    v.x = p.x;
+    v.y = p.y;
+    v.z = p.z;
+    v.see_through = DEPTH3_VEIL + 1.0f - SDL_clamp(opacity, 0.0f, 1.0f) * veil_near_keep(p, eye);
+    return v;
+}
+
+void shape_veil(Depth3 *d, Vec3 c, Vec3 eye, Vec3 right, Vec3 up, float radius, int sides, float turn, float see_through,
+                Paint p)
+{
+    enum { MAX_SIDES = 12 };
+    sides = SDL_clamp(sides, 3, MAX_SIDES);
+    const float opacity = 1.0f - SDL_clamp(see_through, 0.0f, 1.0f);
+    if (opacity <= 0.0f || radius <= 0.0f) return;
+    const float soft = SDL_clamp(tune.veil_soft_edge, 0.0f, 1.0f);
+    const Vec3 n = vec3_normalise(vec3_sub(eye, c), vec3(0, 0, -1));   /* lit on the side the eye sees */
+    const Depth3Vertex base = {
+        .nx = n.x, .ny = n.y, .nz = n.z, .r = p.color.r, .g = p.color.g, .b = p.color.b, .emissive = p.glow,
+        .pattern = depth3_material_code(DEPTH3_PATTERN_PLAIN, 0, 0.0f),
+    };
+    /* Two rings of corners: the INNER one (as thick as the middle) and the
+     * RIM (nothing left), so the see-through rises from one to the other. */
+    Depth3Vertex inner[MAX_SIDES], rim[MAX_SIDES];   /* small arrays on the stack */
+    for (int i = 0; i < sides; i++) {
+        const float a = turn + 2.0f * SDL_PI_F * (float)i / (float)sides;
+        const Vec3 dir = vec3_add(vec3_scale(right, SDL_cosf(a)), vec3_scale(up, SDL_sinf(a)));
+        inner[i] = veil_vertex(&base, vec3_add(c, vec3_scale(dir, radius * (1.0f - soft))), eye, opacity);
+        rim[i] = veil_vertex(&base, vec3_add(c, vec3_scale(dir, radius)), eye, 0.0f);
+    }
+    const Depth3Vertex mid = veil_vertex(&base, c, eye, opacity);
+    for (int i = 0; i < sides; i++) {
+        const int j = (i + 1) % sides;
+        depth3_triangle(d, &mid, &inner[i], &inner[j]);
+        if (soft <= 0.0f) continue;   /* a hard edge: the inner ring is the rim */
+        depth3_triangle(d, &inner[i], &rim[i], &rim[j]);   /* the soft band: two triangles a side */
+        depth3_triangle(d, &inner[i], &rim[j], &inner[j]);
+    }
 }
 
 Color color_mix(Color c, Color to, float t)

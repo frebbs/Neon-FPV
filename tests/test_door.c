@@ -11,7 +11,9 @@
  * monsters' walking map passes a plain door but not a locked one. Then the
  * campaign's levels: each has doors, its locked doors' keycards lie on
  * floors the player can walk to from the start, no key is held at a
- * level's start, and the demo bot walks through a door.
+ * level's start, and the demo bot walks through a door. Last, the look: a
+ * door's slab is lifted from its material's colour and has a faint light of
+ * its own, with a trim glowing in its key's colour.
  * A World is big: 'static', in the program's memory, not on the stack.
  * ============================================================================= */
 
@@ -22,6 +24,7 @@
 #include "game/combat.h"
 #include "game/demo_bot.h"
 #include "game/door.h"
+#include "game/door_draw.h"
 #include "game/pmove.h"
 
 static World g_world;
@@ -261,6 +264,44 @@ static void test_bot_doors(void)
     }
 }
 
+/* The door room's door drawn: how many of its vertices glow as 'glow' in 'c'. */
+static int count_glowing(const Depth3Vertex *v, Uint32 count, float glow, Color c)
+{
+    int n = 0;
+    for (Uint32 i = 0; i < count; i++) {
+        if (SDL_fabsf(v[i].emissive - glow) < 1e-5f && SDL_fabsf(v[i].r - c.r) < 1e-5f && SDL_fabsf(v[i].b - c.b) < 1e-5f) n++;
+    }
+    return n;
+}
+
+/* A door of a dark material reads in the dark: its slab (the first box
+ * drawn) is lighter than the material and glows faintly; its trim glows in
+ * the key's colour; with the three tunings at 0 the slab is the material. */
+static void test_door_look(void)
+{
+    static Depth3Vertex buffer[4096];
+    World *w = door_room(KEY_NONE);
+    w->level.doors[0].slab.material = MAT_TRIM;   /* the darkest door material */
+    const Color dark = material_def(MAT_TRIM)->albedo;
+    Depth3 d;
+    depth3_begin_collect(&d, buffer, 4096);
+    CHECK(depth3_begin(&d, NULL));
+    doors_draw(&d, w, 0.0f);
+    CHECK(d.count > 36 && d.dropped == 0);
+    CHECK(SDL_fabsf(buffer[0].emissive - tune.door_body_glow) < 1e-5f && tune.door_body_glow > 0.0f);
+    CHECK(buffer[0].r + buffer[0].g + buffer[0].b > (dark.r + dark.g + dark.b) * 1.5f);
+    CHECK(count_glowing(buffer, d.count, tune.door_trim_glow, door_key_color(KEY_NONE)) >= 2 * 4 * 36);   /* 4 trim boxes a face */
+    const float lift = tune.door_body_lift, glow = tune.door_body_glow;   /* put back at the end */
+    tune.door_body_lift = 0.0f;
+    tune.door_body_glow = 0.0f;
+    depth3_begin_collect(&d, buffer, 4096);
+    CHECK(depth3_begin(&d, NULL));
+    doors_draw(&d, w, 0.0f);
+    CHECK(SDL_fabsf(buffer[0].r - dark.r) < 1e-5f && buffer[0].emissive == 0.0f);
+    tune.door_body_lift = lift;
+    tune.door_body_glow = glow;
+}
+
 int main(void)
 {
     printf("test_door\n");
@@ -271,5 +312,6 @@ int main(void)
     test_nav();
     test_levels();
     test_bot_doors();
+    test_door_look();
     return test_finish();
 }

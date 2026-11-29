@@ -2,13 +2,16 @@
  * game/effects_draw.c: the blasts, fires and barrels, and their light (see
  * effects_draw.h)
  *
- * The 3D pass has no blending, but it has SCREEN-DOOR see-through
- * (depth3_set_see_through: a dithered share of the pixels left out), so a
- * fading effect THINS away. A fireball is two discs facing the eye (a hot
- * core in front of a cooler shell), very bright (emissive well over 1, so
- * the engine's bloom makes it glow), thinning out at its end; smoke is a
- * grey-brown veil (tune.smoke_opacity at first) that grows as it rises and
- * thins to nothing, and casts no shadow once it is thin; a flame is a tongue (a streak wide at
+ * The 3D pass has no blending, but it has SCREEN-DOOR see-through (a
+ * dithered share of the pixels left out), so a fading effect THINS away. A
+ * fireball and a puff of smoke are VEILS (shape_veil): discs facing the eye
+ * that thin to nothing at their rim (no hard edge) and as they come near
+ * the eye (no solid sheet over the view when the camera passes through),
+ * and cast no shadow. A fireball is two of them (a hot core in front of a
+ * cooler shell), very bright (emissive well over 1, so the engine's bloom
+ * makes it glow), thinning out at its end; smoke is a grey-brown veil
+ * (tune.smoke_opacity at first) that grows as it rises and thins to
+ * nothing; a flame is a tongue (a streak wide at
  * its foot, pointed at its tip) that flickers; debris is a small tumbling
  * box, glowing hot at first; the shock ring is a flat band on the floor.
  * Colours and shapes are art direction and live here; lifetimes, speeds
@@ -42,16 +45,11 @@ typedef struct View {
     Vec3    eye, right, up;
 } View;
 
-/* A disc of 'sides' corners facing the eye, turned by 'turn' radians. */
-static void disc(const View *v, Vec3 c, float radius, int sides, float turn, Paint p)
+/* A soft disc of 'sides' corners facing the eye, turned by 'turn' radians,
+ * 'see_through' in its middle (shape_veil). */
+static void disc(const View *v, Vec3 c, float radius, int sides, float turn, float see_through, Paint p)
 {
-    Vec3 pts[12];   /* at most 12 corners: a small array on the stack */
-    sides = SDL_clamp(sides, 3, 12);
-    for (int i = 0; i < sides; i++) {
-        const float a = turn + 2.0f * SDL_PI_F * (float)i / (float)sides;
-        pts[i] = vec3_add(c, vec3_add(vec3_scale(v->right, radius * SDL_cosf(a)), vec3_scale(v->up, radius * SDL_sinf(a))));
-    }
-    depth3_polygon(v->d, pts, sides, vec3_normalise(vec3_sub(v->eye, c), vec3(0, 0, -1)), p.color, p.glow, DEPTH3_PATTERN_PLAIN);
+    shape_veil(v->d, c, v->eye, v->right, v->up, radius, sides, turn, see_through, p);
 }
 
 static void draw_fireball(const View *v, const Effect *e, Vec3 pos, float t)
@@ -59,14 +57,13 @@ static void draw_fireball(const View *v, const Effect *e, Vec3 pos, float t)
     const float grow = 1.0f - (1.0f - SDL_min(1.0f, t * 3.0f)) * (1.0f - SDL_min(1.0f, t * 3.0f));   /* fast, then slow */
     const float fade = t > 0.6f ? 1.0f - (t - 0.6f) * 1.6f : 1.0f;
     const float s = e->size * (0.3f + 0.7f * grow) * (0.6f + 0.4f * fade);   /* shrinks a little ... */
-    depth3_set_see_through(v->d, t > 0.55f ? (t - 0.55f) / 0.45f : 0.0f);   /* ... and thins away at its end */
+    const float see = t > 0.55f ? (t - 0.55f) / 0.45f : 0.0f;   /* ... and thins away at its end */
     const Color c = t < 0.3f ? color_mix(FIRE_WHITE, FIRE_GOLD, t / 0.3f) : color_mix(FIRE_RED, EMBER_DARK, (t - 0.3f) / 0.7f);
     const float glow = 10.0f * (1.0f - t) * (1.0f - t) + 0.4f;
-    disc(v, pos, s, 10, e->spin, (Paint){ c, glow });
+    disc(v, pos, s, 10, e->spin, see, (Paint){ c, glow });
     /* The core: hotter, smaller, a little nearer the eye so it shows in front. */
     const Vec3 front = vec3_add(pos, vec3_scale(vec3_normalise(vec3_sub(v->eye, pos), vec3(0, 0, -1)), s * 0.3f));
-    disc(v, front, s * 0.55f, 8, e->spin + 0.4f, (Paint){ color_mix(FIRE_WHITE, FIRE_RED, t), glow * 1.4f });
-    depth3_set_see_through(v->d, 0.0f);
+    disc(v, front, s * 0.55f, 8, e->spin + 0.4f, see, (Paint){ color_mix(FIRE_WHITE, FIRE_RED, t), glow * 1.4f });
 }
 
 static void draw_smoke(const View *v, const Effect *e, Vec3 pos, float t)
@@ -74,9 +71,7 @@ static void draw_smoke(const View *v, const Effect *e, Vec3 pos, float t)
     const float s = e->size * (0.3f + 1.7f * SDL_sqrtf(t));   /* it keeps growing ... */
     const float glow = t < 0.2f ? 0.8f * (1.0f - t * 5.0f) : 0.0f;   /* lit from inside at first */
     const float opacity = tune.smoke_opacity * (1.0f - t) * (1.0f - t * 0.5f);   /* ... and thins to nothing */
-    depth3_set_see_through(v->d, 1.0f - opacity);
-    disc(v, pos, s, 8, e->spin, (Paint){ color_mix(SMOKE_WARM, SMOKE_DARK, SDL_min(1.0f, t * 2.0f)), glow + 0.02f });
-    depth3_set_see_through(v->d, 0.0f);
+    disc(v, pos, s, 10, e->spin, 1.0f - opacity, (Paint){ color_mix(SMOKE_WARM, SMOKE_DARK, SDL_min(1.0f, t * 2.0f)), glow + 0.02f });
 }
 
 static void draw_flame(const View *v, const Effect *e, Vec3 pos, float t, float time)

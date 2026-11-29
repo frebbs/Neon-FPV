@@ -16,7 +16,7 @@ layout(set = 1, binding = 0) uniform Uniforms {
 
 const float PATTERN_SKY = 5.0;   // Depth3Pattern in depth3d.h
 const float NO_CAST_GLOW = 0.5;  // emissive above this: a light, not a solid thing
-const float NO_CAST_SEE = 0.5;   // see-through above this: a veil, not a solid thing
+const float NO_CAST_SEE = 0.5;   // see-through above this: a veil, not a solid thing (and every DEPTH3_VEIL corner, 2..3)
 
 void main()
 {

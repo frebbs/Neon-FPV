@@ -228,9 +228,12 @@ CLion opens the folder directly.
 
 ## ▸ How it is made
 
-Made by a human director and an AI coding agent, in code: no editor, no scripting language, no art files. Every shape
-is geometry written in C and every sound a synth design; no music yet.
+Made by a human director and an AI coding agent, in code: no editor, no scripting language. Every shape is geometry
+written in C and every sound a synth design; no music yet. The only pictures are five faint surface-detail tiles,
+generated with the local ComfyUI (Z-Image-Turbo) and made seamless by `tools/make_textures.py`; every prompt, seed and
+model is in [assets/SOURCES.md](assets/SOURCES.md), and the models' licences in [assets/licenses/](assets/licenses/).
 
 ## ▸ Licence and credits
 
-Code: MIT ([LICENSE](LICENSE)). Built on [Neon Kit](https://github.com/frebbs/Neon-Kit).
+Code: MIT ([LICENSE](LICENSE)). Art: CC BY-NC 4.0 ([assets/LICENSE](assets/LICENSE)), with every prompt, seed and model
+in [assets/SOURCES.md](assets/SOURCES.md). Built on [Neon Kit](https://github.com/frebbs/Neon-Kit).

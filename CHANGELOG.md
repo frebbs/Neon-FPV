@@ -4,6 +4,69 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: the art's licence
+**For a developer:** the generated pictures (`assets/textures/`) are CC BY-NC 4.0 (`assets/LICENSE`, shipped in the
+release beside `assets/SOURCES.md`), as Neon Skimmer's art is; the code stays MIT. Decided 2026-11-29.
+
+## Unreleased: soft smoke, doors in the dark
+**For a player:** smoke, dust and fireballs no longer show hard-edged discs: each thins softly to nothing at its rim,
+and a puff that comes near the eye fades away, so walking through a brazier's smoke or a blast's cloud no longer
+fills the view with a dithered sheet. Doors read in dark rooms: the slab is lighter and faintly lit, split by dark
+panel seams, with a thin trim round its edge glowing in its key's colour (teal for a plain door).
+
+**For a developer:**
+- `game/shape3d.c`: `shape_veil`, a soft see-through disc facing the eye, built vertex by vertex: a fan as thick as
+  asked inside, a band thinning to nothing at the rim (`veil_soft_edge` of the radius), every corner thinned by
+  its distance to the eye (a smoothstep from the near plane to `veil_near_fade`). Smoke and fireballs
+  (`game/effects_draw.c`) and dust (`game/actor_draw.c`) are drawn with it.
+- `game/depth3d/depth3d.h`: `DEPTH3_VEIL`: a vertex's see-through stored as 2 + 0..1 marks a VEIL;
+  `depth3d.frag` takes the 2 off, and the shadow pass (see-through over a half: no shadow) leaves every corner of a
+  veil out, so a triangle whose corners differ never casts a torn sliver.
+- `game/door_draw.c`: the slab's colour is lifted towards a light steel (`door_body_lift`) and glows faintly
+  (`door_body_glow`); `draw_panels` adds each face's trim (`door_trim_glow`, scaled with the strips' pulse on a
+  locked door) and two panel seams.
+- Tuning (a section of its own, "The look"): `veil_near_fade`, `veil_soft_edge`, `door_body_lift`,
+  `door_body_glow`, `door_trim_glow`.
+- Tests: `render` (a veil's middle, rim, marking, near fade, hard edge, nothing when fully see-through), `door`
+  (a dark door's slab lifted and lit, its trim, the material back with the tunings at 0).
+
+## Unreleased: the demo bot and the station's difficulty
+**For a player:** the attract mode's player picks up a level's keycard on its way and then walks through that key's
+locked doors; it goes round explosive barrels instead of walking into them (on the orbital station a pair of barrels
+by the east coolant valve held it there for good, so it never finished the level). The orbital station is fairer:
+its reactor room's second drone now waits in the cargo bay. With it in the reactor room, the whole room (and the
+cargo bay behind it) fell on the player at the airlock door at once, again after each death.
+
+Measured with `tools/tick_profile.c` (Release, the bot playing mortal for at most 180 s a level, seeds 1 to 6),
+deaths per level over the six games, and how many of the six it finished:
+
+| Level | Before | The bot's changes | And the drone moved |
+|---|---|---|---|
+| The outpost | 5 (6 of 6) | 1 (6 of 6) | 1 (6 of 6) |
+| The orbital station | 34 (4 of 6) | 42 (5 of 6) | 8 (6 of 6) |
+| The forest | 17 (6 of 6) | 23 (6 of 6) | 23 (6 of 6) |
+
+The station now sits between the outpost and the forest (about 1.3 deaths a game, against 0.2 and 3.8), its
+health lost a game 781 -> 192. Six of its eight deaths fall at the airlock door, the level's first fight; two at the cargo bay's middle door. The forest
+costs the bot more than before because it now fetches the yellow key from the far north before its vents.
+
+**For a developer:**
+- `game/bot_way.h`: `BotWayExtras`, what the bot knows besides the walking map: BRIDGES (two-way links from a
+  node to a node, with a length) over the locked doors it holds the key for, and the barrels standing, each with a
+  square round it where a step costs a 12 m detour. Both are part of a kept field's key; six fields are kept (was
+  two), about 3.5 MB of static memory. `bot_way_walk` and `bot_way_next` take the extras; `bot_way_clear` tells
+  whether a straight line passes clear of the barrels.
+- `game/demo_bot.c`: `way_extras` makes the extras each tick from the World (a bridge from the node off one face of
+  a door's slab to the node off the other); `goal_node` puts a reachable keycard not yet held before the terminals
+  and the exit; in a locked doorway (its nodes cut off from the map) the bot walks to the bridge's end nearer its
+  goal; the straight-line look-ahead also keeps clear of the barrels.
+- `game/level_station.c`: the drone at (12, 0, 2) is now at (11, 0, 21).
+- `tools/tick_profile.c`: `--seeds N` plays the campaign with the seeds 1..N; `--trace` prints where the bot is
+  every 5 s (health, terminals, keys) and where each death happened.
+- Tests: `door` adds the bot's way over a bridge and round a barrel, the bot taking each level's key by its own
+  play (outpost 9.2 s, station 5.1 s, forest 9.1 s with the monsters cleared), and the bot taking the station's
+  locked door to the exit with the blue key. TD-019 paid.
+
 ## Unreleased: Neon Kit 0.27
 **For a player:** the view turns with the mouse between game ticks: no tick of lag.
 

@@ -8,8 +8,11 @@
 #include "core/tuning.h"
 #include "game/level.h"
 #include "game/objective.h"
+#include "game/barrel.h"
 #include "game/bot_way.h"
+#include "game/door.h"
 #include "game/pickup.h"
+#include "game/pmove.h"
 
 /* How the bot follows its way (the method's own numbers, as a player would
  * walk; not design numbers): */
@@ -19,6 +22,7 @@ static const float FIND_BELOW = 1.5f;  /* how far under its feet it looks for it
 static const float BOT_SIGHT = 16.0f;  /* how far off it fights a monster it sees, metres */
 static const float BOT_SIGHT_LEAVING = 6.0f;   /* the same once the exit is open */
 static const float STEER_NEAR = 1.0f;  /* a node nearer than this, metres, is too near to walk at (walk_to stops) */
+static const float BARREL_CLEAR = 0.15f;   /* room it leaves past a barrel, besides both half widths, metres */
 
 
 /* The leg of the level's demo route the tick falls in: the route's seconds
@@ -140,16 +144,73 @@ static int ammo_node(const World *w)
     return best < 0 ? -1 : nav_find(&w->nav, vec3_add(w->pickups[best].pos, vec3(0, 0.1f, 0)), 1.0f);
 }
 
+/* What the bot knows besides the walking map (game/bot_way.h): BRIDGES
+ * over the locked doors it holds the key for, from the node just off one
+ * face of each one's slab to the node off the other, where the map's links
+ * stop (a door whose sides have no node is left out); and the barrels
+ * standing, with the square to keep clear round each. */
+static void way_extras(const World *w, BotWayExtras *out)
+{
+    const Nav *n = &w->nav;
+    const float body = pmove_half(false).x;
+    out->bridge_count = 0;
+    for (int k = 0; k < w->level.door_count && out->bridge_count < BOT_WAY_MAX_BRIDGES; k++) {
+        const LevelDoor *d = &w->level.doors[k];
+        if (d->key == KEY_NONE || !doors_may_pass(w, d)) continue;
+        const Vec3 lo = d->slab.mins, hi = d->slab.maxs;
+        const Vec3 mid = vec3((lo.x + hi.x) * 0.5f, lo.y + 0.1f, (lo.z + hi.z) * 0.5f);
+        /* Across its thin side (the way through it), clear of the cut links by a column. */
+        const bool thin_x = hi.x - lo.x < hi.z - lo.z;
+        const float reach = (thin_x ? hi.x - lo.x : hi.z - lo.z) * 0.5f + body + NAV_CELL;
+        const Vec3 step = thin_x ? vec3(reach, 0, 0) : vec3(0, 0, reach);
+        const int a = nav_find(n, vec3_sub(mid, step), 1.0f), b = nav_find(n, vec3_add(mid, step), 1.0f);
+        if (a < 0 || b < 0 || a == b) continue;
+        const int i = out->bridge_count++;
+        out->bridge_a[i] = a;
+        out->bridge_b[i] = b;
+        out->bridge_cost[i] = vec3_length(vec3_sub(nav_pos(n, a), nav_pos(n, b)));
+    }
+    out->barrel_count = 0;
+    out->barrel_reach = tune.barrel_half_width + body + BARREL_CLEAR;
+    for (int i = 0; i < BARREL_MAX && out->barrel_count < BOT_WAY_MAX_BARRELS; i++) {
+        if (w->hazards.barrels[i].active) out->barrels[out->barrel_count++] = w->hazards.barrels[i].pos;
+    }
+}
+
+/* TD-019: the keycard nearest by the walk (over the bridges already open)
+ * not yet taken, of a colour not yet held, as a node; -1: none it can reach. */
+static int keycard_node(const World *w, const BotWayExtras *extras, int here)
+{
+    int best = -1;
+    float least = NAV_FAR;
+    for (int i = 0; i < w->level.thing_count; i++) {
+        const LevelThing *t = &w->level.things[i];
+        const KeyColor key = door_key_of_thing(t->type);
+        if (key == KEY_NONE || w->doors.taken[i] || w->doors.keys[key]) continue;
+        const int node = nav_find(&w->nav, vec3_add(t->pos, vec3(0, 0.1f, 0)), 1.0f);
+        const float walk = node >= 0 ? bot_way_walk(&w->nav, extras, node, here) : NAV_FAR;
+        if (walk < least) {
+            best = node;
+            least = walk;
+        }
+    }
+    return best;
+}
+
 /* Where the bot is heading, as a node of the walking map: with nothing to
- * shoot with, the nearest ammo; else the first terminal (in the order the
- * level places them) still off, standing in front of its screen; once they
- * are all on, the exit. -1: nowhere (no map yet, or no place on it). */
-static int goal_node(const World *w)
+ * shoot with, the nearest ammo; else a keycard it can reach and has not
+ * got (on the way: then it may pass that key's doors); else the first
+ * terminal (in the order the level places them) still off, standing in
+ * front of its screen; once they are all on, the exit. -1: nowhere (no
+ * map yet, or no place on it). 'here': the bot's own node. */
+static int goal_node(const World *w, const BotWayExtras *extras, int here)
 {
     if (!armed(w)) {
         const int ammo = ammo_node(w);
         if (ammo >= 0) return ammo;
     }
+    const int key = keycard_node(w, extras, here);
+    if (key >= 0) return key;
     const Level *l = &w->level;
     const Objective *o = &w->campaign.objective;
     const bool open = objective_exit_open(w);
@@ -164,29 +225,58 @@ static int goal_node(const World *w)
     return -1;
 }
 
+/* In a locked doorway the bot may pass (its own node cut off from the map,
+ * game/nav.c): the end of that door's bridge nearer the goal, else -1. */
+static int doorway_end(const World *w, const BotWayExtras *extras, int goal)
+{
+    const Nav *n = &w->nav;
+    const Vec3 feet = w->player.pos;
+    for (int k = 0; k < extras->bridge_count; k++) {
+        const int a = extras->bridge_a[k], b = extras->bridge_b[k];
+        const Vec3 pa = nav_pos(n, a), pb = nav_pos(n, b);
+        const float mx = (pa.x + pb.x) * 0.5f - feet.x, mz = (pa.z + pb.z) * 0.5f - feet.z;
+        const float half = extras->bridge_cost[k] * 0.5f;
+        if (mx * mx + mz * mz > half * half) continue;
+        const float wa = bot_way_walk(n, extras, goal, a), wb = bot_way_walk(n, extras, goal, b);
+        if (wa >= NAV_FAR && wb >= NAV_FAR) continue;
+        return wa <= wb ? a : b;
+    }
+    return -1;
+}
+
 /* The way to the goal (game/bot_way.h): the furthest of the next few nodes
  * down it that the bot can walk to in a straight line, and walks there.
  * False when it has no way (off the map, or none to the goal): it tours. */
 static bool follow_way(const World *w, Input *in)
 {
     const Nav *n = &w->nav;
-    const int goal = goal_node(w);
-    if (goal < 0) return false;
     const Vec3 feet = w->player.pos;
     int here = nav_find(n, feet, FIND_BELOW);
     if (here < 0) here = nav_nearest(n, feet, 1.0f);
-    if (here < 0 || bot_way_walk(n, goal, here) >= NAV_FAR) return false;
+    if (here < 0) return false;
+    BotWayExtras extras;   /* on the stack (under 1 KB), made afresh each tick from the World */
+    way_extras(w, &extras);
+    const int goal = goal_node(w, &extras, here);
+    if (goal < 0) return false;
+    if (bot_way_walk(n, &extras, goal, here) >= NAV_FAR) {
+        const int end = doorway_end(w, &extras, goal);
+        if (end < 0) return false;
+        walk_to(w, in, nav_pos(n, end).x, nav_pos(n, end).z, false);
+        return true;
+    }
     int aim_at = goal;
     if (here != goal) {
-        aim_at = bot_way_next(n, goal, here);
+        aim_at = bot_way_next(n, &extras, goal, here);
         int u = aim_at;
         for (int k = 0; k < LOOK_AHEAD && u >= 0; k++) {
-            /* A node in a straight line; or, while the one chosen is too
-             * near to steer by (a step at the foot of a ramp), the next. */
+            /* A node in a straight line (over the map, clear of the
+             * barrels); or, while the one chosen is too near to steer by
+             * (a step at the foot of a ramp), the next. */
             const Vec3 p = nav_pos(n, aim_at);
             const bool near = (p.x - feet.x) * (p.x - feet.x) + (p.z - feet.z) * (p.z - feet.z) < STEER_NEAR * STEER_NEAR;
-            if (near || nav_line(n, here, feet, nav_pos(n, u), u)) aim_at = u;
-            u = bot_way_next(n, goal, u);
+            const Vec3 q = nav_pos(n, u);
+            if (near || (nav_line(n, here, feet, q, u) && bot_way_clear(&extras, feet, q))) aim_at = u;
+            u = bot_way_next(n, &extras, goal, u);
         }
     }
     if (aim_at < 0) aim_at = goal;

@@ -649,3 +649,17 @@ TF(texture_detail_strength, 0.0f, 2.0f,
 TF(texture_detail_bump, 0.0f, 8.0f,
    "how much the detail pictures tilt the light on surfaces (a faint relief): 0 none")
 TFA(texture_tile, 5, 0.25f, 64.0f, "metres one repeat of each detail picture covers", "grime plating concrete rock organic")
+
+
+/* ---- The look: soft veils, doors in the dark (game/shape3d.c, game/door_draw.c) ---- */
+TSECTION("The look: soft veils, doors in the dark")
+TF(veil_near_fade, 0.0f, 20.0f,
+   "metres from the eye within which a see-through effect (smoke, dust, a fireball) thins away, gone at the near plane (0: no fade)")
+TF(veil_soft_edge, 0.0f, 1.0f,
+   "the share of a puff's radius over which it thins to nothing at its rim (0: a hard edge)")
+TF(door_body_lift, 0.0f, 1.0f,
+   "how far a door's slab is lightened from its material's colour towards a light steel grey, 0..1 (0: the material as it is)")
+TF(door_body_glow, 0.0f, 2.0f,
+   "a door slab's own faint light, so it reads in a dark room (0: lit by the lamps only)")
+TF(door_trim_glow, 0.0f, 5.0f,
+   "how brightly the thin trim round a door's edge glows in its key's colour (teal for a plain door)")

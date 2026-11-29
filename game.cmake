@@ -26,7 +26,7 @@ set(NEON_GAME_NEEDS_KIT 0.27)   # NEON_GAME_SHADERS, GAME_GPU_SHUTDOWN (0.26); G
 
 # The game's own files in its release folder (the engine's
 # tools/release/package.sh), each at its path in this repository.
-set(NEON_GAME_RELEASE_FILES LICENSE assets/SOURCES.md assets/licenses)
+set(NEON_GAME_RELEASE_FILES LICENSE assets/LICENSE assets/SOURCES.md assets/licenses)
 
 # The game's own code, relative to this folder. New .c files go in this list.
 set(NEON_GAME_SOURCES

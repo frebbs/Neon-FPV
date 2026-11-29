@@ -11,4 +11,4 @@
  * event as 'e' (e->value). An X-macro list, like game/events.def.
  * ============================================================================= */
 
-GAME_STAT(PODS, "pods", "PODS SHOT", STAT_ADD, POD_SHOT, 1)
+GAME_STAT(KILLS, "kills", "MONSTERS KILLED", STAT_ADD, KILL, 1)

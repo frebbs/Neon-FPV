@@ -6,21 +6,20 @@
  * : ! < > / % and space: no commas, brackets or apostrophes); a test checks
  * that.
  * ============================================================================= */
-
 #include "states/howto.h"
 
 /* 'static const': one table, built into the program, never changed. */
 static const HowtoPage PAGES[] = {
-    { "CONTROLS", "KEYS AND WHAT THEY DO", { 0.3f, 0.9f, 1.0f, 1.0f }, 4, {
-        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "ARROWS OR WASD", "MOVE THE SHIP" },
-        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "HOLD CTRL", "FIRE" },
-        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "ESC", "PAUSE" },
+    { "CONTROLS", "KEYS AND WHAT THEY DO", { 0.6f, 0.85f, 1.0f, 1.0f }, 5, {
+        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "MOUSE", "LOOK ROUND. THE ARROW KEYS TOO" },
+        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "W A S D", "MOVE AND STRAFE" },
+        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "SPACE / CTRL", "JUMP AND CROUCH. FOR NOW: FLY UP AND DOWN" },
+        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "LEFT BUTTON", "FIRE" },
         { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "SETTINGS", "CONTROLS CHANGES THE KEYS. A GAMEPAD WORKS TOO" },
     } },
-    { "THE GAME", "WHAT IS ON THE SCREEN", { 1.0f, 0.35f, 0.85f, 1.0f }, 3, {
-        { ART_SHIP_A, { 1.0f, 1.0f, 1.0f, 1.0f }, { 0.3f, 0.9f, 1.0f, 1.0f }, false, "YOUR SHIP", "IT FLIES IN THE BAND AT THE BOTTOM AND FIRES UP" },
-        { ART_POD, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.35f, 0.85f, 1.0f }, false, "POD", "ONE SHOT DESTROYS IT. DO NOT LET IT TOUCH YOU" },
-        { ART_POD, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "COMBO", "SHOOT PODS QUICKLY ONE AFTER ANOTHER TO SCORE MORE" },
+    { "THE STATION", "WHAT IS ON THE SCREEN", { 1.0f, 0.55f, 0.25f, 1.0f }, 2, {
+        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.5f, 0.2f, 1.0f }, false, "LAVA", "IT GLOWS AND IT WILL HURT. KEEP OUT" },
+        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 0.6f, 0.85f, 1.0f, 1.0f }, false, "THE HANGAR", "A TEST LEVEL. MONSTERS COME LATER" },
     } },
 };
 

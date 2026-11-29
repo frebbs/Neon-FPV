@@ -17,7 +17,11 @@
 #pragma once
 
 #define GAME_NAME         "NEON FPV"             /* the logo on the title screen (the vector font: A-Z 0-9 and a few signs) */
-#define GAME_TAGLINE      "MOVE AND SHOOT"       /* the line under it */
+#define GAME_TAGLINE      "INTO THE DARK"        /* the line under it */
 #define GAME_WINDOW_NAME  "Neon FPV"             /* the window's title */
 #define GAME_SAVE_ORG     "neonfpv"              /* SDL pref path: the folder of the maker ...  */
 #define GAME_SAVE_APP     "neon-fpv"             /* ... and the game: ~/.local/share/neonfpv/neon-fpv/ */
+
+/* The mouse looks round while playing (input/input.h: the pointer is
+ * captured, Input.mouse_dx / mouse_dy count its motion). */
+#define GAME_MOUSE_LOOK   1

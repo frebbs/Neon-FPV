@@ -1,16 +1,16 @@
 <h1 align="center">N E O N &nbsp; F P V</h1>
 
-<p align="center"><b>A first-person game to come.</b><br>
-A new game on Neon Kit, in its groundwork: the repository, the build and the documents are in place; the design is
-not decided yet. "Neon FPV" is a working name.</p>
+<p align="center"><b>A first-person shooter on a space station, drawn as solid lit geometry from code.</b><br>
+A new game on Neon Kit, at its first stage: the depth-buffered renderer and a test level. "Neon FPV" is a working
+name.</p>
 
 <p align="center"><sub>C17 &middot; SDL3 &middot; SDL_GPU on Vulkan &middot; Linux &middot; built on Neon Kit</sub></p>
 
 ---
 
-Neon FPV (a working name) is a new game on Neon Kit whose design is still to be decided. Until it is, the code is the
-engine's sample template, renamed: a ship at the bottom of the screen, waves of pods above it, with the engine's menus,
-settings, high scores and achievements round it.
+Neon FPV (a working name) is a first-person shooter in the line of the 1990s games of the genre, with modern
+controls and Quake-style movement, set on space stations and alien worlds, drawn as solid lit geometry from code. It
+is at its first stage: a camera that flies through a test level, a hangar on a space station.
 
 There are no pictures or clips yet: they come with the first milestone of the real game (`docs/media/shots.cfg`).
 
@@ -24,22 +24,24 @@ playing (exit code 0: it runs here).
 
 ## ▸ Controls
 
-**Controls:** the arrows or WASD move, Ctrl fires, Esc pauses. A gamepad works too.
+**Controls:** the mouse looks, W A S D move, Space and Ctrl fly up and down (later: jump and crouch), Esc pauses.
 
 | Action | Keyboard and mouse | Gamepad |
 |---|---|---|
-| Move | arrows or W / A / S / D | left stick or D-pad |
-| Fire | left Ctrl | X |
-| Pause, back | Esc | Start |
-| Menus | arrows, Enter, Esc | D-pad, A, B |
+| Look | the mouse, or the arrow keys | right stick |
+| Move, strafe | W / A / S / D | left stick |
+| Up (later: jump) | Space, right mouse button | A |
+| Down (later: crouch) | left Ctrl, C | left stick click |
+| Fire (nothing to fire yet) | left mouse button, right Ctrl | right trigger |
+| Use | E | X |
+| Pause, back | Esc | Start, B |
 
-These are the template's controls (the engine's default list, which also has JUMP on Space, DASH on left Shift and USE on E; the template uses none of them). Every control can be rebound (Settings > Controls), and
-HOW TO PLAY explains the rest in the game.
+Every control can be rebound (Settings > Controls), and HOW TO PLAY explains the rest in the game.
 
 ## ▸ What's new
 
-**0.0.1** (2026-11-29, unreleased): the groundwork: the repository in the layout of the games on Neon Kit, the
-engine's sample template renamed, the release workflow and the documents. See [CHANGELOG.md](CHANGELOG.md).
+**0.0.2** (2026-11-29, unreleased): stage 1: a depth-buffered, lit 3D renderer and a test level to fly through. See
+[CHANGELOG.md](CHANGELOG.md).
 
 ## ▸ Build from source
 
@@ -64,7 +66,7 @@ CLion opens the folder directly.
   `neon_fpv.fpv`); `cmake --build build --target tidy` must print no warnings.
 - **Tuning:** every number is in `data/tuning.cfg` (names and ranges in `game/tuning_list.h`), baked into the build;
   in a Debug build F7 re-reads it while playing.
-- **Debug keys:** F1 lists them (speed, clear the wave, skip a wave, immortal, reload the tuning file).
+- **Debug keys:** F1 lists them (speed, immortal, reload the tuning file).
 - **Scene variables** (Debug builds): `NEON_SCENE=bot|play|launch|achievements|howto|scores`, `NEON_SNAP=<path>` with
   `NEON_SNAP_AT=<seconds,...>` (frames saved), `NEON_WAVE=<n>`.
 - **Media:** `../neon-kit/tools/capture_media.py docs/media/shots.cfg <media build>/kit/neon_fpv/neon_fpv` (the

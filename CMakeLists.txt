@@ -21,8 +21,8 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(NeonFPV
-        VERSION 0.0.1
-        DESCRIPTION "Neon FPV (a working name): a game on Neon Kit, its design to be decided"
+        VERSION 0.0.2
+        DESCRIPTION "Neon FPV (a working name): a first-person shooter on Neon Kit"
         LANGUAGES C)
 
 # Default to a Debug build when none is chosen (CLion normally picks one for us).

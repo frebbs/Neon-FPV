@@ -1,0 +1,175 @@
+/* =============================================================================
+ * game/depth3d/depth3d.h: a depth-buffered, lit 3D pass beside the 2D batch
+ *
+ * ENGINE CANDIDATE (ENGINE_CANDIDATES.md): written as it would be in the
+ * engine (render3d/depth3d.h), with no game includes, so it can move there.
+ *
+ * WHY. The engine's renderer (render/renderer.h) draws 2D triangles in the
+ * order they are given: a 3D scene must be sorted far to near (painter3d.h),
+ * which goes wrong for rooms seen from inside, where long walls, floors and
+ * small things overlap in depth. A DEPTH BUFFER fixes that for good: the GPU
+ * keeps, for every pixel, how near the nearest thing drawn there is, and
+ * draws a new pixel only if it is nearer. Then the order does not matter.
+ *
+ * HOW. Between renderer_begin_frame and renderer_end_frame (that is, in a
+ * game's world_draw), the frame's command buffer (r->cmd) is open and no
+ * render pass is running. Depth3 records its OWN passes on it, before the
+ * renderer records its 2D pass at the end of the frame:
+ *   1. a copy pass: this frame's 3D vertices to the GPU;
+ *   2. a render pass into an HDR colour texture with a depth texture (4x
+ *      multisampling where the GPU has it, resolved into a texture the
+ *      shaders can read), lit per pixel by depth3d.frag;
+ * then it hands that colour texture to the 2D batch as ONE picture covering
+ * the screen (renderer_sprite). So the engine's bloom and tone mapping still
+ * apply to the 3D scene, and everything drawn after (the HUD) lies on top.
+ *
+ * COORDINATES: the world as render3d uses it (render3d/math3d.h): x east,
+ * y up, z north, in the game's units (metres in this game). The camera is
+ * given by its eye, YAW (0: looking north, +z; a quarter turn: east) and
+ * PITCH (radians DOWN from level), as View3 (render3d/view3d.h).
+ *
+ * DEPTH: "reversed" and with no far plane (depth3_view_projection): the
+ * depth stored is near / distance, 1 at the near plane falling towards 0
+ * far away, compared with GREATER. With a floating-point depth texture this
+ * keeps precision at every distance, so far walls never flicker through
+ * each other ("z-fighting").
+ *
+ * OWNERSHIP AND LIFETIME: the Depth3 owns its GPU objects (made by
+ * depth3_init, released by depth3_shutdown before the device goes); the
+ * device is BORROWED. The vertex memory written between depth3_begin and
+ * depth3_end is the GPU's mapped transfer buffer: valid only in between.
+ * No allocation per frame: the buffers have fixed sizes (DEPTH3_MAX_VERTICES).
+ *
+ * TESTS: depth3_begin_collect makes a Depth3 with no GPU that writes its
+ * vertices into the caller's array, as the renderer's collecting mode does,
+ * so drawing code can be checked headless.
+ * ============================================================================= */
+#pragma once
+
+#include <stdbool.h>
+#include <SDL3/SDL.h>
+#include "render/renderer.h"
+#include "render3d/math3d.h"
+
+/* One vertex as the GPU sees it (depth3d.vert's inputs, in this order). */
+typedef struct Depth3Vertex {
+    float x, y, z;        /* the point in the world */
+    float nx, ny, nz;     /* the face's normal: length 1, pointing out of it (the side that is lit) */
+    float r, g, b;        /* the surface's own colour (albedo), 0..1 */
+    float emissive;       /* its own glow: 0 = none; the colour times this is added, unlit (may exceed 1: it blooms) */
+    float pattern;        /* surface detail drawn by the shader: a DEPTH3_PATTERN_ value */
+} Depth3Vertex;
+
+/* The surface details depth3d.frag draws per pixel (its PATTERN_ constants). */
+typedef enum Depth3Pattern {
+    DEPTH3_PATTERN_PLAIN,     /* the albedo only */
+    DEPTH3_PATTERN_PANELS,    /* wall panels 2 x 1 with seams, each a little different */
+    DEPTH3_PATTERN_GRATING,   /* floor plates 1 x 1 with seams and a fine grating */
+    DEPTH3_PATTERN_LAVA,      /* flowing molten crust (animated; give it emissive) */
+    DEPTH3_PATTERN_ROCK,      /* noisy natural rock */
+    DEPTH3_PATTERN_SKY,       /* the sky by direction: stars, nebula, the planet; unlit, no fog */
+    DEPTH3_PATTERN_STRIPES,   /* diagonal hazard stripes over the albedo */
+} Depth3Pattern;
+
+/* Vertices a frame: 3 per triangle, so about 87,000 triangles; 44 bytes each
+ * (11.5 MB of GPU buffer, once). */
+enum { DEPTH3_MAX_VERTICES = 262144 };
+/* Point lights a frame (MAX_LIGHTS in depth3d.frag: keep the two equal). */
+enum { DEPTH3_MAX_LIGHTS = 16 };
+
+typedef struct Depth3Light {
+    Vec3  pos;
+    float radius;     /* it lights nothing farther than this; its strength falls smoothly to 0 there */
+    Color color;      /* HDR: 1 is bright; a is unused */
+} Depth3Light;
+
+/* What the shader needs to know about this frame's scene. */
+typedef struct Depth3Scene {
+    Vec3  eye;
+    float yaw, pitch;       /* radians, as View3: yaw 0 looks north (+z), pitch > 0 looks down */
+    float fov_x;            /* the horizontal field of view, radians */
+    float near;             /* nothing nearer than this is drawn (the game's units); > 0 */
+    float time;             /* seconds, for animated patterns */
+    Color fog;              /* the colour far things fade into */
+    float fog_density;      /* per unit of distance: 0 = no fog */
+    Vec3  sun_dir;          /* TOWARDS the sun (normalised by depth3_end) */
+    Color sun;              /* its light (0: none) */
+    Color ambient;          /* light from everywhere */
+    Color sky_up;           /* extra ambient on faces looking up (light from the sky) */
+    Vec3  planet_dir;       /* the planet in the sky (PATTERN_SKY): its direction ... */
+    float planet_radius;    /* ... and angular radius, radians (0: no planet) */
+    Color planet_color;
+    Depth3Light lights[DEPTH3_MAX_LIGHTS];
+    int   light_count;
+} Depth3Scene;
+
+typedef struct Depth3 {
+    SDL_GPUDevice *gpu;                        /* BORROWED: the App's device */
+    /* OWNED GPU objects (depth3_init / depth3_shutdown). */
+    SDL_GPUGraphicsPipeline *pipeline;
+    SDL_GPUBuffer           *vertex_buffer;
+    SDL_GPUTransferBuffer   *transfer;
+    /* OWNED render targets, made again whenever the size changes. */
+    SDL_GPUTexture *color;        /* the finished picture, read by the 2D batch (single-sampled) */
+    SDL_GPUTexture *color_msaa;   /* drawn into when multisampling; resolved into 'color'. NULL without MSAA */
+    SDL_GPUTexture *depth;
+    Uint32 width, height;
+    SDL_GPUSampleCount  samples;
+    SDL_GPUTextureFormat depth_format;
+
+    /* This frame's vertices: the mapped transfer buffer, or the caller's array (collecting). */
+    Depth3Vertex *vertices;
+    Uint32        count, capacity;
+    Uint32        dropped;        /* vertices refused this frame (the buffer was full): should stay 0 */
+    bool          collecting;     /* no GPU: depth3_begin_collect */
+    bool          in_frame;       /* between depth3_begin and depth3_end */
+} Depth3;
+
+/* Makes the pipeline and buffers on 'gpu'. False (logged) if the GPU lacks
+ * what is needed; the Depth3 is then left zeroed and depth3_begin refuses. */
+bool depth3_init(Depth3 *d, SDL_GPUDevice *gpu);
+/* Releases every GPU object; safe on a zeroed or collecting Depth3. */
+void depth3_shutdown(Depth3 *d);
+
+/* Starts this frame's 3D scene for renderer 'r' (between its begin and end
+ * frame). The picture is made at the size the renderer drew its scene last
+ * frame (r->scene_width; 1920 x 1080 before the first). False: nothing can
+ * be drawn this frame (skip to the HUD). */
+bool depth3_begin(Depth3 *d, Renderer *r);
+
+/* Adds one triangle (three vertices). Refused (counted in 'dropped') when
+ * the frame's buffer is full or outside a frame. */
+void depth3_triangle(Depth3 *d, const Depth3Vertex *a, const Depth3Vertex *b, const Depth3Vertex *c);
+
+/* Adds a flat convex polygon of 'count' points (3..), in order round its
+ * edge, as a fan of count - 2 triangles, all with the same normal and
+ * material. */
+void depth3_polygon(Depth3 *d, const Vec3 *points, int count, Vec3 normal, Color albedo, float emissive,
+                    Depth3Pattern pattern);
+
+/* Records the frame's passes on r->cmd and draws the picture into the
+ * renderer's batch over the whole 1920 x 1080 game area. A collecting Depth3
+ * only ends the frame (its vertices stay readable). */
+void depth3_end(Depth3 *d, Renderer *r, const Depth3Scene *scene);
+
+/* ---- Pure helpers (no GPU; the tests use them) ---------------------------- */
+
+/* The camera's three directions for a yaw and pitch: where it looks
+ * ('forward'), its right and its up, each length 1. Any may be NULL. */
+void depth3_camera_axes(float yaw, float pitch, Vec3 *forward, Vec3 *right, Vec3 *up);
+
+/* The VIEW-PROJECTION matrix (16 floats, column by column as GLSL reads a
+ * mat4) for 'scene' seen on a picture 'aspect' (width / height) wide: a
+ * world point p goes to clip space as M * (p, 1). Reversed depth with no far
+ * plane: clip z = near, clip w = the distance ahead, so depth = near / ahead. */
+void depth3_view_projection(const Depth3Scene *scene, float aspect, float out[16]);
+
+/* A world point through that matrix: its place on a 1920 x 1080 screen
+ * (y down) and its depth (near / ahead, 0..1). False if it is behind the
+ * near plane. For tests and for placing 2D things (labels) over 3D ones. */
+bool depth3_project(const Depth3Scene *scene, Vec3 p, Vec2 *screen, float *depth);
+
+/* The collecting mode: a Depth3 with no GPU writing into 'buffer' (BORROWED:
+ * the caller keeps it alive), 'capacity' vertices. depth3_begin then empties
+ * it and returns true; depth3_end does nothing else. */
+void depth3_begin_collect(Depth3 *d, Depth3Vertex *buffer, Uint32 capacity);

@@ -45,83 +45,53 @@
 #define TIA(name, count, lo, hi, doc, cols)
 #endif
 
-TSECTION("Game flow and scoring")
-TF(wave_intro_time, 0.0f, 7.2f,
-   "seconds of WAVE n / GET READY before the wave starts")
-TF(combo_window, 0.0f, 10.0f,
-   "seconds after shooting a pod in which the next one raises the combo")
+TSECTION("The camera and looking")
+TF(fov_degrees, 60.0f, 130.0f,
+   "the horizontal field of view, degrees")
+TF(eye_near, 0.01f, 1.0f,
+   "nothing nearer the eye than this is drawn, metres")
+TF(mouse_sensitivity, 0.0001f, 0.02f,
+   "radians the view turns per pixel the mouse moves")
+TF(look_turn_rate, 0.1f, 10.0f,
+   "how fast the arrow keys and the right stick turn the view, radians per second")
+TF(pitch_limit, 0.5f, 1.57f,
+   "the furthest the view looks up or down from level, radians")
+
+TSECTION("Free flight (stage 1)")
+TF(fly_speed, 0.5f, 60.0f,
+   "top speed of the flying eye, metres per second")
+TF(fly_response, 0.5f, 60.0f,
+   "how quickly the flying eye reaches the speed the keys ask for, per second")
+
+TSECTION("The scene")
+TF(fog_density, 0.0f, 1.0f,
+   "how thick the fog is, per metre (0 = none)")
+
+TSECTION("HUD")
+TF(crosshair_gap, 0.0f, 100.0f,
+   "the gap in the middle of the crosshair, units from its centre")
+TF(crosshair_length, 1.0f, 200.0f,
+   "length of each of the crosshair's four strokes, units")
+TF(crosshair_width, 0.5f, 20.0f,
+   "width of the crosshair's strokes, units")
+
+TSECTION("The launch screen's three craft, the menus' backdrop, feel")
 TI(combo_max, 1, 99,
    "highest combo multiplier (pod and head points are multiplied by it)")
-TI(wave_clear_bonus, 0, 100000,
-   "points for clearing a wave, times the wave number")
-TI(extra_life_every, 0, 10000000,
-   "an extra life every this many points (0 = never)")
-TI(lives_max, 1, 99,
-   "most lives that can be held")
-TF(wave_clear_time, 0.0f, 10.0f,
-   "seconds of WAVE CLEARED before the next wave")
-TF(game_over_input_delay, 0.0f, 10.0f,
-   "seconds of GAME OVER before FIRE plays again")
-
-TSECTION("The player and its shots")
-TF(player_speed, 0.0f, 3600.0f,
-   "the ship's top speed, units per second")
-TF(player_size, 8.0f, 80.0f,
-   "the ship's size, units (shots leave from its nose; the drawn size is this times player_draw_scale)")
-TF(player_edge_margin, 0.0f, 200.0f,
-   "how close the ship's centre may get to the left, right and bottom edges, units (its drawn half-size, so it stays on screen)")
-TF(player_hit_radius, 1.0f, 80.0f,
-   "an enemy whose centre is this close to the ship destroys it, units")
-TF(player_fire_cooldown, 0.0f, 2.0f,
-   "least seconds between two shots")
-TF(shot_speed, 100.0f, 8000.0f,
-   "shot speed, units per second (a shot checks for hits every 16 units of its path, so any speed is safe)")
-TF(player_dead_time, 0.0f, 6.0f,
-   "seconds between the ship blowing up and the next one (or game over)")
-TF(player_tilt_rate, 0.0f, 60.0f,
-   "how quickly the ship leans into a turn, per second")
 TF(player_tilt_angle, 0.0f, 1.5f,
    "how far it leans at full sideways speed, radians")
-TF(player_draw_scale, 0.2f, 6.0f,
-   "the ship's drawn height, x its collision size")
-TF(player_blink_period, 0.02f, 2.0f,
-   "seconds per blink while invulnerable after a respawn")
-TF(shot_length, 1.0f, 200.0f,
-   "drawn length of a shot, units")
-TF(shot_width, 0.5f, 30.0f,
-   "drawn width of a shot, units")
-TF(shot_brightness, 0.0f, 8.0f,
-   "shot brightness (x the neon colour)")
-
-TSECTION("The three craft (one column per craft)")
 TFA(ship_speed, 3, 0.1f, 4.0f, "x the ship's speed, per craft", "arrow dart wedge")
 TFA(ship_shot_speed, 3, 0.1f, 4.0f, "x the shot's speed, per craft (below 1: each shot is in flight longer, so it fires less often)", "arrow dart wedge")
 TIA(ship_extra_shots, 3, 0, 8, "extra shots that may be in flight at once, per craft", "arrow dart wedge")
 TFA(ship_hit_radius, 3, 0.1f, 4.0f, "x how near an enemy must come to destroy the ship, per craft (its size)", "arrow dart wedge")
 TFA(ship_draw_scale, 3, 0.1f, 4.0f, "x the drawn size, per craft", "arrow dart wedge")
 TI(ship_unlock_wave, 1, 999, "the wave whose start unlocks the Dart (its unlock text in game/ship.c names it too)")
-
-TSECTION("Feel: screen shake and music")
 TF(trauma_decay, 0.0f, 10.0f,
    "how fast screen shake (trauma) fades, per second")
-TF(trauma_death, 0.0f, 1.0f,
-   "shake when the ship is destroyed")
 TF(shake_max, 0.0f, 100.0f,
    "the furthest full shake moves the screen, units")
-
-TSECTION("HUD layout")
 TF(hud_large_scale, 0.0f, 5.0f,
    "HUD text scale with the LARGE HUD setting")
-TF(hud_strip_height, 0.0f, 200.0f,
-   "height of the dark strip behind the top HUD line, units")
-TF(hud_strip_alpha, 0.0f, 1.0f,
-   "how dark the HUD strip is")
-TF(hud_message_size, 4.0f, 200.0f,
-   "size of WAVE n / GAME OVER, units")
-
-TSECTION("Backdrop and the vector look")
-TF(grid_line_width, 0.0f, 6.0f,
-   "width of the lattice lines, units")
 TF(backdrop_mote_speed, 0.0f, 200.0f,
    "how fast the backdrop motes rise, units per second (x 0.4..1.4)")
 TF(backdrop_mote_sway, 0.0f, 200.0f,
@@ -154,31 +124,3 @@ TF(spore_alpha, 0.0f, 2.0f,
    "a falling spore's brightness")
 TF(vector_line_width, 0.5f, 20.0f,
    "line width of the vector shapes (GRAPHICS = VECTORS), units")
-
-TSECTION("The template: the ship zone and the pods")
-TF(player_zone_height, 0.0f, 1080.0f,
-   "how far up from the bottom edge the ship may fly, units")
-TI(pod_count_base, 1, 48,
-   "pods in wave 1")
-TI(pod_count_per_wave, 0, 16,
-   "more pods each wave after the first")
-TI(pod_count_max, 1, 48,
-   "the most pods a wave brings (the pool holds 48)")
-TF(pod_spawn_gap, 0.0f, 10.0f,
-   "seconds between two pods arriving")
-TF(pod_speed, 0.0f, 2000.0f,
-   "how fast a pod sinks in wave 1 on Normal, units per second")
-TF(pod_speed_gain, 0.0f, 10.0f,
-   "x how much faster pods sink when the wave pressure is at its top (1 = twice as fast)")
-TF(pod_sway, 0.0f, 800.0f,
-   "how far a pod sways to each side of its path, units")
-TF(pod_sway_speed, 0.0f, 20.0f,
-   "speed of that sway, radians per second")
-TF(pod_size, 1.0f, 400.0f,
-   "drawn height of a pod, units")
-TF(pod_hit_radius, 1.0f, 400.0f,
-   "how near a shot must pass a pod centre to destroy it, units")
-TI(score_pod, 0, 100000,
-   "points for a pod (times the combo)")
-TF(trauma_pod, 0.0f, 1.0f,
-   "screen shake added by a destroyed pod, 0..1")

@@ -50,6 +50,14 @@ so adding the game's file rebuilds nothing: `SFX_COUNT` grows where `sfx.h` is c
 engine could name each optional list it finds in CMake (`if(EXISTS ...)`) and add it as a configure dependency, so a
 new list re-runs CMake and rebuilds its includers.
 
+Stale game shaders in the engine's shader folder. Before Neon Kit 0.26 put a game's own shaders in
+`<build>/kit/<id>/shaders/`, this game's `depth3d.*.spv` were compiled into the engine's `<build>/kit/shaders/`. No
+rule makes them there any more, so neither a build nor `--clean-first` removes them, and the engine's copy of its
+shader folder into the game's runs AFTER the game's shaders are compiled: the old files overwrite the new ones. A build
+folder from before 0.26 then draws with the stage 1 shaders (flat magenta faces, a black sky) once the 3D vertex or
+its uniforms change (2026-11-29, the detail textures). Removing `<build>/kit/shaders/depth3d.*.spv` fixes it. Wanted
+in the engine: copy the engine's own shaders by name (not the whole folder), or compile the game's after the copy.
+
 ## In progress: the input between ticks (engine branch `feature/frame-input`, not merged)
 The hook `GAME_FRAME_INPUT(world, input)`: the game sees the mouse's motion since the last tick each drawn frame, so a
 first-person view turns with the mouse instead of a tick behind it. Neon FPV uses it (`fpv_frame_input`); on an engine

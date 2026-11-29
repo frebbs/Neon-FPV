@@ -1,12 +1,12 @@
 <h1 align="center">N E O N &nbsp; F P V</h1>
 
-<p align="center"><b>A first-person shooter on a space station, drawn as solid lit geometry from code.</b><br>
-A new game on Neon Kit, at its fourth stage: a shotgun and a zombie on an alien planet. "Neon FPV" is a working
-name.</p>
+<p align="center"><b>Three worlds, five monsters, three guns, and everything in them built from code.</b><br>
+A first-person shooter in the line of the 1990s classics, with Quake's movement and a modern lit 3D renderer.
+"Neon FPV" is a working name.</p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/frebbs/Neon-FPV/media/fpv-gameplay.webp" alt="The view flies over the lava pit and down the hangar's hall to a great window on a blue planet" width="800"><br>
-  <sub>Stage 1: over the lava pit and down the hangar to the window, lit per pixel with bloom and fog.</sub>
+  <img src="https://raw.githubusercontent.com/frebbs/Neon-FPV/media/fpv-gameplay.webp" alt="Rockets burst among monsters in the desert outpost, throwing debris and dust under a ringed planet" width="800"><br>
+  <sub>The outpost with the rocket launcher: blasts that throw debris, burn and leave smoke, under a ringed gas giant.</sub>
 </p>
 
 <p align="center"><sub>C17 &middot; SDL3 &middot; SDL_GPU on Vulkan &middot; Linux &middot; built on Neon Kit</sub></p>
@@ -14,12 +14,12 @@ name.</p>
 ---
 
 Neon FPV (a working name) is a first-person shooter in the line of the 1990s games of the genre, with modern
-controls and Quake-style movement, set on space stations and alien worlds, drawn as solid lit geometry from code. It
-is an early alpha, at its fourth stage: a shotgun, and one zombie that finds its way to the player round walls, up
-stairs and over bridges, in an outpost on the surface of an alien planet.
+controls and Quake-style movement, drawn as solid, lit 3D geometry from code. Its campaign crosses three worlds (a
+desert outpost under a ringed planet, an orbital station, an alien forest), against five kinds of monster, with a
+shotgun, a rocket launcher and a plasma rifle, explosions, fire and sun shadows. It is an early alpha.
 
-This is an early alpha: the player walks, runs, jumps, crouches and strafe-jumps, shoots, and is hunted by one
-zombie at a time, with Quake's health and armour. There are no levels, waves or scores to play for yet.
+No textures, no models made in an editor: every wall, monster, gun, palm and fungus is geometry written in C, lit per
+pixel with sun shadows, bloom, clouds and height fog, and the levels are built from convex brushes as Quake's were.
 
 ## ▸ Download and play
 
@@ -27,13 +27,14 @@ Ready-made Linux builds are on the [Releases page](../../releases) as `neon-fpv-
 unpack it and start `./neon-fpv` in its folder; nothing is built or installed. It needs a 64-bit (x86_64) PC, a Vulkan
 driver and a distribution from 2022 or newer (glibc 2.35: Ubuntu 22.04, Debian 12, Fedora 36 and later).
 `./neon-fpv --check` tests the computer without playing (exit code 0: it runs here), and the README in the folder says
-what each distribution needs. **The releases so far are alphas:** a level to explore, not yet a game.
+what each distribution needs. **The releases so far are alphas,** and the latest one (0.1.0) is the stage 1 hangar:
+the campaign shown here is built from source until the next release.
 
 ## ▸ Controls
 
-**Controls:** the mouse looks, W A S D move, Space jumps (hold it to hop on landing), Ctrl crouches, the left
-mouse button fires, Esc pauses. Hopping while strafing and turning with the mouse gains speed, as in Quake (strafe-jumping). A gamepad works
-too.
+**Controls:** the mouse looks, W A S D move, Space jumps (hold it to hop on landing), Ctrl crouches, the left mouse
+button fires, 1 2 3 or the wheel change weapon, E uses a terminal, Esc pauses. Hopping while strafing and turning
+with the mouse gains speed, as in Quake (strafe-jumping). A gamepad works too.
 
 | Action | Keyboard and mouse | Gamepad |
 |---|---|---|
@@ -42,48 +43,122 @@ too.
 | Jump (hold to hop) | Space, right mouse button | A |
 | Crouch | left Ctrl, C | left stick click |
 | Fire | left mouse button, right Ctrl | right trigger |
-| Use | E | X |
+| Shotgun, rockets, plasma | 1, 2, 3 | |
+| Next, last weapon | mouse wheel, ] and [ | right and left shoulder |
+| Use (a terminal) | E | X |
 | Pause, back | Esc | Start, B |
 
 Every control can be rebound (Settings > Controls), and HOW TO PLAY explains the rest in the game.
 
 ## ▸ The game
 
-### The hangar
+### The story
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/frebbs/Neon-FPV/media/fpv-hangar.webp" alt="The view turns across the hangar deck past two columns with glowing rings and a crate" width="800"><br>
-  <sub>The hangar deck: columns with light rings, strip lights, crates and the window on space.</sub>
-</p>
+Relay Seven has been dark for nine days. You are its last technician, and the colonists are not the colonists any
+more. Each level opens with a briefing and has an **objective**: switch on its terminals with E and its exit unlocks;
+until then a red force field holds it shut. Step on the glowing exit pad for a level bonus and the next world. Lives,
+health and armour follow Quake's rules, and health packs and armour lie about.
 
-The first level is a test hangar on a space station, built in code from convex brushes: stairs to a gallery, a ramp, a
-lava pit with a bridge, columns, crates, and a great window on space and a planet. The player walks it with Quake's
-movement: ground friction and acceleration, air control, steps up stairs, sliding along walls and slopes, and
-crouching under low roofs. The window's pane is an invisible solid, so no one walks out into space; falling far below
-the hangar puts the player back at the start. The HUD shows the horizontal speed (what strafe-jumping raises) and
-LAVA while touching it (it does no damage yet).
+### Level 1: the outpost
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/media/fpv-lava-pit.jpg" alt="A lava pit with hazard stripes and a bridge, columns and the far window"><br><sub><b>Lava pit:</b> the glowing pit and its bridge, the hall beyond.</sub></td>
-    <td width="33%"><img src="docs/media/fpv-window.jpg" alt="A large window frame with stars and a blue planet behind it"><br><sub><b>The window:</b> the sky with its stars and a planet.</sub></td>
-    <td width="33%"><img src="docs/media/fpv-deck.jpg" alt="The hangar deck with two columns, strip lights and a crate"><br><sub><b>The deck:</b> per-pixel lights, bloom and fog.</sub></td>
+    <td width="50%"><img src="docs/media/fpv-outpost.jpg" alt="A desert outpost of halls and a tower under a ringed gas giant, a zombie at the left"><br><sub><b>The outpost:</b> halls, a tower, a landing pad and a lava fissure, on the surface of an alien planet.</sub></td>
+    <td width="50%"><img src="docs/media/fpv-briefing.jpg" alt="The level's briefing over the outpost: restore the three power relays and light the beacon"><br><sub><b>The briefing:</b> restore the three power relays and light the beacon.</sub></td>
   </tr>
 </table>
+
+### Level 2: the orbital station
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/frebbs/Neon-FPV/media/fpv-station.webp" alt="Plasma bolts fly across the station's reactor room at monsters beside a lava pit" width="800"><br>
+  <sub>The reactor room: catwalks round a lava pit, the plasma rifle against a brute, a spitter and a drone.</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/fpv-monsters.jpg" alt="The reactor room with a brute, a spitter and a drone beyond the lava"><br><sub><b>Monsters:</b> a brute, a spitter and a drone round the reactor.</sub></td>
+    <td width="50%"><img src="docs/media/fpv-reactor.jpg" alt="A plasma bolt strikes a stalker by the reactor's lava"><br><sub><b>Plasma:</b> a stalker caught by a bolt, smoke rising off the lava.</sub></td>
+  </tr>
+</table>
+
+### Level 3: the forest
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/frebbs/Neon-FPV/media/fpv-forest.webp" alt="An alien forest of pink trees and glowing fungi round ruins, under a ringed moon" width="800"><br>
+  <sub>The forest: fronds, giant glowing fungi and crystal coral round ancient ruins, swaying in the wind.</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/fpv-moon.jpg" alt="A great ringed moon over the forest's pink trees"><br><sub><b>The moon:</b> the campaign's last world, its three spore vents to close.</sub></td>
+    <td width="50%"><img src="docs/media/fpv-ruins.jpg" alt="Glowing fungi and ruined walls in the forest, a health pack in the grass"><br><sub><b>The ruins:</b> an altar beacon waits at their heart.</sub></td>
+  </tr>
+</table>
+
+### The arsenal
+
+| Weapon | Key | What it does |
+|---|---|---|
+| **Shotgun** | 1 | A spread of pellets; every pellet that hits adds up, as in Quake. |
+| **Rocket launcher** | 2 | Blasts that throw, burn and chain barrels; walls shelter from them, and a rocket under the feet jumps high. |
+| **Plasma rifle** | 3 | Rapid glowing bolts. |
+
+Shells, rockets and cells lie about the levels. Red barrels go off in chains, and braziers and lava burn with flames
+and smoke.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/fpv-rockets.jpg" alt="A rocket blast throws rocks and dust off a boulder in the outpost"><br><sub><b>Rockets:</b> debris, dust and a fireball fading out.</sub></td>
+    <td width="50%"><img src="docs/media/fpv-gibs.jpg" alt="A brute burst apart by a heavy blow, its pieces flying over the sand"><br><sub><b>A heavy blow:</b> a big enough hit bursts a monster apart and leaves splats.</sub></td>
+  </tr>
+</table>
+
+### The monsters
+
+| Monster | How it fights |
+|---|---|
+| **Zombie** | Shambles after the player, finding its way round walls, up stairs and over bridges; strikes up close. |
+| **Stalker** | Pale and quick; leaps at the player. |
+| **Spitter** | Squat; keeps its distance and spits acid in an arc. |
+| **Brute** | Huge and armoured; charges and throws the player back. |
+| **Drone** | Flies, strafes and fires bolts. |
+
+Every shot a monster fires can be seen coming and dodged. Monsters flinch and flash when hit, and fall by how they were
+struck: the brute topples, the drone spins down and breaks up.
+
+<p align="center">
+  <img src="docs/media/fpv-brute.jpg" alt="A brute flashing as plasma hits it, between red barrels in the outpost" width="800"><br>
+  <sub><b>A brute</b> takes the plasma rifle between the outpost's barrels.</sub>
+</p>
+
+## ▸ Features
+
+| | |
+|---|---|
+| **Play** | A campaign of three hand-built levels with a story, objectives, locked exits and a bonus per level; lives, health and armour as in Quake. |
+| **Movement** | Quake's: ground friction and acceleration, air control, stairs, sliding along walls, crouching, bunny-hopping and strafe-jumping. |
+| **Monsters** | Five kinds, each with its own way of fighting, finding their way through the levels on a walking map. |
+| **Graphics** | Solid lit 3D from code: per-pixel lights, sun shadows in two cascades, bloom, clouds, height fog that glows towards the sun, 4x MSAA. |
+| **Effects** | Explosions, fire, see-through smoke, debris, sparks, death falls, gibs and splats. |
+| **Sound** | Every weapon, monster and shot has its own synthesised sound. |
+| **Settings** | Every control rebound for keyboard, mouse and gamepad, and the engine's video, sound and mouse settings. |
 
 ## ▸ Screens
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/fpv-title.jpg" alt="The title screen: the logo and menu over a dim view down the hangar"><br><sub><b>Title:</b> the menus over the hangar, drawn live.</sub></td>
-    <td width="50%"><img src="docs/media/fpv-controls.jpg" alt="The controls screen listing every action and its keys"><br><sub><b>Controls:</b> every action can be rebound.</sub></td>
+    <td width="33%"><img src="docs/media/fpv-title.jpg" alt="The title screen: the logo and menu over the space-station hangar"><br><sub><b>Title:</b> the menus over the hangar, drawn live.</sub></td>
+    <td width="33%"><img src="docs/media/fpv-howto.jpg" alt="A HOW TO PLAY page listing the keys and what they do"><br><sub><b>How to play:</b> pages in the game.</sub></td>
+    <td width="33%"><img src="docs/media/fpv-controls.jpg" alt="The controls screen listing every action and its keys"><br><sub><b>Controls:</b> every action can be rebound.</sub></td>
   </tr>
 </table>
 
 ## ▸ What's new
 
-**Unreleased:** stage 3, Quake's movement: walking, running, jumping, crouching, stairs, slopes and
-strafe-jumping, with collision against the level's brushes; the free flight is now a Debug cheat.
+**Unreleased:** weapons, objectives and story, blasts, fire and smoke, death falls and gore, sun shadows, clouds and
+fog, alien flora, and a third level, the forest; before it, the campaign with four new monsters, smooth play (the
+monsters' path-finding made far cheaper, the view turning between ticks) and Quake's movement.
 
 **0.1.0** (2026-11-29, alpha): the first Linux release: the depth-buffered, lit 3D renderer and a test hangar to fly
 through. See [CHANGELOG.md](CHANGELOG.md).
@@ -95,8 +170,8 @@ It needs **Neon Kit 0.26 or later**, in a folder `neon-kit` beside this one (or 
 `glslc` or `glslangValidator`, Ninja.
 
 ```sh
-git clone <neon-kit repository> neon-kit
-git clone <this repository> 3dFpvShooter
+git clone https://github.com/frebbs/Neon-Kit.git neon-kit
+git clone https://github.com/frebbs/Neon-FPV.git 3dFpvShooter
 cd 3dFpvShooter
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
@@ -107,22 +182,35 @@ CLion opens the folder directly.
 
 ## ▸ For developers
 
-- **Tests:** `ctest --test-dir build --output-on-failure` (the engine's tests for this game and its own,
-  `neon_fpv.fpv` and `neon_fpv.move`); `cmake --build build --target tidy` must print no warnings.
+- **Tests:** `ctest --test-dir build --output-on-failure` (the engine's tests for this game and its own: movement,
+  combat, monsters, campaign, objectives, weapons, effects, gore, flora, drawing); `cmake --build build --target tidy`
+  must print no warnings.
 - **Tuning:** every number is in `data/tuning.cfg` (names and ranges in `game/tuning_list.h`), baked into the build;
   in a Debug build F7 re-reads it while playing.
 - **Debug keys:** F1 lists them (speed, immortal, reload the tuning file); F2 is NOCLIP, the free flight through
   walls (it marks the run as cheated).
-- **Scene variables** (Debug builds): `NEON_SCENE=bot|play|launch|achievements|howto|scores`, `NEON_SNAP=<path>` with
-  `NEON_SNAP_AT=<seconds,...>` (frames saved), `NEON_WAVE=<n>`.
-- **Media:** `../neon-kit/tools/capture_media.py docs/media/shots.cfg <media build>/kit/neon_fpv/neon_fpv` (the
+- **Profiling:** `neon_neon_fpv_tick_profile [seconds]` times the rules' tick on every level, headless;
+  `NEON_BENCH=1` gives the engine's frame, update and draw times.
+- **Scene variables** (Debug builds, or Release with `-DNEON_MEDIA=ON`):
+
+| Variable | What it does |
+|---|---|
+| `NEON_SCENE=bot\|play\|launch\|achievements\|howto\|scores` | start straight into a scene (the engine's) |
+| `NEON_SNAP=<path>`, `NEON_SNAP_AT=<seconds,...>` | save frames (the engine's) |
+| `NEON_FPV_LEVEL=1..3` | start on that level: the outpost, the station, the forest |
+| `NEON_FPV_WEAPON=1..3` | every weapon full, that one in hand |
+| `NEON_OBJECTIVE=done` | the level's objective done, the exit open |
+| `NEON_SPOT=x,y,z,yaw,pitch` | the player put there, looking that way |
+| `NEON_FPV_KILLCAM=at,damage[,kind]` | a monster struck down in front of the player |
+| `NEON_FPV_FX=1\|lava` | a row of barrels blown up every few seconds |
+
+- **Media:** `../neon-kit/tools/capture_media.py docs/media/shots.cfg build-media/kit/neon_fpv/neon_fpv` (the
   engine's `docs/README_STANDARD.md`).
 - **Releases:** `../neon-kit/tools/release/package.sh .` and `smoke.sh`; on GitHub, `.github/workflows/release.yml`.
 
 | Document | What it holds |
 |---|---|
-| HANDOVER.md (private, not in this repo) | where the work stands, what to read, the questions to settle first |
-| [DESIGN.md](DESIGN.md) | the design, once agreed |
+| [DESIGN.md](DESIGN.md) | what the game is, its decisions with their dates |
 | [CHANGELOG.md](CHANGELOG.md) | what each version changes |
 | [TECH_DEBT.md](TECH_DEBT.md) | shortcuts taken knowingly |
 | [ENGINE_CANDIDATES.md](ENGINE_CANDIDATES.md) | what should move into the engine, and its gaps |
@@ -130,7 +218,8 @@ CLion opens the folder directly.
 
 ## ▸ How it is made
 
-Made by a human director and an AI coding agent, in code: no editor, no scripting language. No art or music yet.
+Made by a human director and an AI coding agent, in code: no editor, no scripting language, no art files. Every shape
+is geometry written in C and every sound a synth design; no music yet.
 
 ## ▸ Licence and credits
 

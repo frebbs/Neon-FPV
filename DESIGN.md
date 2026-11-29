@@ -80,6 +80,12 @@ Decided 2026-11-29: solid, lit faces in the manner of the low-polygon 3D games, 
 sun, the level's point lights and distance fog; fine seams and panel lines drawn per pixel on the surfaces;
 glowing materials (lava, light strips) that bloom through the engine's post-processing. A colour palette of a
 science-fiction setting rather than pure neon. The picture is drawn at the window's full resolution (up to 4K).
+Decided 2026-11-29: the sun casts real shadows: a shadow map in two cascades round the player (sharp to 45 m, softer
+to 140 m, tuned in `data/tuning.cfg`), soft-edged, taking away the sun's light only (the lamps and the ambient light
+stay, glowing surfaces do not darken). The sky, the lamps, flames and shots cast none; nor does the gun in the
+player's hands. A planet's sky has slowly drifting clouds whose shadows pass over the ground, a sun with a glowing
+halo, fog that is thicker low down and glows with the sun's colour looking towards it. The space skies stay as they
+were; indoors the sun stays weak.
 
 ## Sound and music
 Open.

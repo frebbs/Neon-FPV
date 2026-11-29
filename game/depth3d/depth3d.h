@@ -16,7 +16,9 @@
  * render pass is running. Depth3 records its OWN passes on it, before the
  * renderer records its 2D pass at the end of the frame:
  *   1. a copy pass: this frame's 3D vertices to the GPU;
- *   2. a render pass into an HDR colour texture with a depth texture (4x
+ *   2. a SHADOW pass: the same triangles, depth only, seen from the sun
+ *      (depth3d_shadow.c): what the sun reaches;
+ *   3. a render pass into an HDR colour texture with a depth texture (4x
  *      multisampling where the GPU has it, resolved into a texture the
  *      shaders can read), lit per pixel by depth3d.frag;
  * then it hands that colour texture to the 2D batch as ONE picture covering
@@ -78,7 +80,7 @@ typedef enum Depth3Pattern {
 typedef enum Depth3Sky {
     DEPTH3_SKY_SPACE,        /* black space: stars, a nebula band, the planet */
     DEPTH3_SKY_ATMOSPHERE,   /* a planet's sky: the fog colour at the horizon to 'sky_zenith' overhead,
-                              * the sun's disc and glow, a ringed planet seen through the air */
+                              * the sun's disc and glow, a ringed planet seen through the air, drifting clouds */
 } Depth3Sky;
 
 /* Vertices a frame: 3 per triangle, so about 87,000 triangles; 44 bytes each
@@ -111,6 +113,19 @@ typedef struct Depth3Scene {
     Color planet_color;
     int   sky;              /* a Depth3Sky */
     Color sky_zenith;       /* DEPTH3_SKY_ATMOSPHERE: the sky's colour straight up (the horizon is 'fog') */
+    /* SUN SHADOWS: a square shadow map fitted round the eye (depth3_shadow_matrix). */
+    int   shadow_map_size;     /* texels a side (0: no shadows; the map is then tiny and unused) */
+    float shadow_range;        /* metres from the NEAR map's middle to its edge (sharp shadows) */
+    float shadow_far_range;    /* the same for the FAR map round it (softer); farther away, no shadow */
+    float shadow_depth;        /* metres the map reaches towards and away from the sun, from its middle */
+    float shadow_normal_bias;  /* metres a point is moved out along its normal before the test (no "acne") */
+    float shadow_slope_bias;   /* depth bias scaled by a face's slope to the sun (the shadow pipeline's) */
+    float shadow_strength;     /* 0..1: how much of the sun a shadow takes away */
+    /* THE AIR: clouds (DEPTH3_SKY_ATMOSPHERE only), height fog, the sun's glow in the fog. */
+    float cloud_speed;         /* metres a second the clouds drift */
+    float cloud_cover;         /* 0..1: how much of the sky they cover */
+    float fog_falloff;         /* per metre: the fog thins this fast with height above y = 0 (0: even) */
+    float sun_scatter;         /* how much the fog takes the sun's colour, looking towards it */
     Depth3Light lights[DEPTH3_MAX_LIGHTS];
     int   light_count;
 } Depth3Scene;
@@ -128,11 +143,20 @@ typedef struct Depth3 {
     Uint32 width, height;
     SDL_GPUSampleCount  samples;
     SDL_GPUTextureFormat depth_format;
+    /* OWNED shadow objects (depth3d_shadow.c), made on the first frame and
+     * again when the tuned size or bias changes. */
+    SDL_GPUGraphicsPipeline *shadow_pipeline;
+    SDL_GPUTexture          *shadow_map;       /* depth from the sun, read through shadow_sampler */
+    SDL_GPUSampler          *shadow_sampler;   /* a COMPARE sampler: it answers "lit?" (0..1), filtered */
+    SDL_GPUTextureFormat     shadow_format;
+    Uint32                   shadow_size;      /* one cascade's texels a side (the texture is twice as wide) */
+    float                    shadow_bias;      /* the slope bias shadow_pipeline was made with */
 
     /* This frame's vertices: the mapped transfer buffer, or the caller's array (collecting). */
     Depth3Vertex *vertices;
     Uint32        count, capacity;
     Uint32        dropped;        /* vertices refused this frame (the buffer was full): should stay 0 */
+    Uint32        cast_end;       /* vertices before this cast shadows (depth3_end_casters); all by default */
     bool          collecting;     /* no GPU: depth3_begin_collect */
     bool          in_frame;       /* between depth3_begin and depth3_end */
 } Depth3;
@@ -164,6 +188,11 @@ void depth3_vertices(Depth3 *d, const Depth3Vertex *vertices, Uint32 count);
 void depth3_polygon(Depth3 *d, const Vec3 *points, int count, Vec3 normal, Color albedo, float emissive,
                     Depth3Pattern pattern);
 
+/* Vertices added from now on this frame cast NO shadow (the gun in the
+ * player's hands: it is near the eye, not in the world). They are still
+ * drawn and still receive shadows. */
+void depth3_end_casters(Depth3 *d);
+
 /* Records the frame's passes on r->cmd and draws the picture into the
  * renderer's batch over the whole 1920 x 1080 game area. A collecting Depth3
  * only ends the frame (its vertices stay readable). */
@@ -180,6 +209,18 @@ void depth3_camera_axes(float yaw, float pitch, Vec3 *forward, Vec3 *right, Vec3
  * world point p goes to clip space as M * (p, 1). Reversed depth with no far
  * plane: clip z = near, clip w = the distance ahead, so depth = near / ahead. */
 void depth3_view_projection(const Depth3Scene *scene, float aspect, float out[16]);
+
+/* Shadow maps a frame ("cascades"): a sharp NEAR one, and a FAR one round
+ * it, side by side in one texture (near on the left). */
+enum { DEPTH3_SHADOW_CASCADES = 2 };
+
+/* The SUN's matrix (16 floats, as above) for 'scene' and a cascade (0 near,
+ * 1 far): a world point goes to that map's clip space, x and y -1..1 across
+ * it (a square 2 x its range wide, centred a little ahead of the eye, seen
+ * along the sun's direction), z 0 (towards the sun) .. 1 (away), w 1. The
+ * centre moves in whole texels only, so shadows do not shimmer as the eye
+ * moves. A size of 0 counts as 1024 for the snapping. */
+void depth3_shadow_matrix(const Depth3Scene *scene, int cascade, float out[16]);
 
 /* A world point through that matrix: its place on a 1920 x 1080 screen
  * (y down) and its depth (near / ahead, 0..1). False if it is behind the

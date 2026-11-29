@@ -57,6 +57,7 @@ set(NEON_GAME_SOURCES
         game/viewmodel.c
         game/shape3d.c
         game/demo_bot.c
+        game/dev_scene.c
         game/backdrop.c
         game/ship.c
         game/howto_pages.c
@@ -67,6 +68,7 @@ set(NEON_GAME_SOURCES
         game/level_station.c
         game/level_draw.c
         game/depth3d/depth3d.c
+        game/depth3d/depth3d_shadow.c
         game/brush3d/brush3d.c
 )
 
@@ -94,6 +96,8 @@ endif()
 set(NEON_GAME_SHADERS
         game/shaders/depth3d.vert
         game/shaders/depth3d.frag
+        game/shaders/shadow3d.vert
+        game/shaders/shadow3d.frag
 )
 
 # The game's own command-line tools (tools/<name>.c), built on request as
@@ -101,4 +105,4 @@ set(NEON_GAME_SHADERS
 set(NEON_GAME_TOOLS tick_profile)
 
 # The game's own tests (tests/test_<name>.c in this folder).
-set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw)
+set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw render)

@@ -153,6 +153,11 @@ bool depth3_begin(Depth3 *d, Renderer *r);
  * the frame's buffer is full or outside a frame. */
 void depth3_triangle(Depth3 *d, const Depth3Vertex *a, const Depth3Vertex *b, const Depth3Vertex *c);
 
+/* Adds 'count' vertices made before (whole triangles: a multiple of 3), at
+ * once: a part of the scene that does not change, kept by the caller. All
+ * refused (counted in 'dropped') if they do not all fit. */
+void depth3_vertices(Depth3 *d, const Depth3Vertex *vertices, Uint32 count);
+
 /* Adds a flat convex polygon of 'count' points (3..), in order round its
  * edge, as a fan of count - 2 triangles, all with the same normal and
  * material. */

@@ -104,6 +104,16 @@ void depth3_triangle(Depth3 *d, const Depth3Vertex *a, const Depth3Vertex *b, co
     d->vertices[d->count++] = *c;
 }
 
+void depth3_vertices(Depth3 *d, const Depth3Vertex *vertices, Uint32 count)
+{
+    if (!d->in_frame || d->vertices == NULL || d->count + count > d->capacity) {
+        d->dropped += count;
+        return;
+    }
+    SDL_memcpy(&d->vertices[d->count], vertices, count * sizeof *vertices);   /* sizeof *vertices: one vertex's bytes */
+    d->count += count;
+}
+
 void depth3_polygon(Depth3 *d, const Vec3 *points, int count, Vec3 normal, Color albedo, float emissive,
                     Depth3Pattern pattern)
 {

@@ -21,11 +21,54 @@
 #include "core/tuning.h"
 
 static const Color HURT_RED = { 1.00f, 0.22f, 0.15f, 1 };
+static const Color HURT_WHITE = { 1.00f, 0.96f, 0.90f, 1 };
+static const float WHITE_FROM = 0.7f;      /* a flash above this burns white (its first moments) */
+static const float TUMBLE_MIDDLE = 0.5f;   /* a tumbling body turns about this far above its feet, metres */
 
 float draw_smooth(float t)
 {
     t = SDL_clamp(t, 0.0f, 1.0f);
     return t * t * (3.0f - 2.0f * t);
+}
+
+/* How it falls (see MonsterView): the fall runs up to 1 at
+ * tune.death_land_share of the dying time (a brute slowly at first, then
+ * all at once), then one bounce and the limbs flopping. Which way: on its
+ * face if the blow came from behind, else on its back; a push from the side
+ * twists it round and over. A stalker killed in the air curls up and
+ * tumbles until it lands; a drone spins faster and faster as it falls.
+ * Alive, a hit rocks it away from the shot as long as its flash lasts. */
+static void view_death(MonsterView *v, const Monster *m)
+{
+    v->fall = v->bounce = v->flop = v->twist = v->roll = 0.0f;
+    v->flinch_pitch = v->flinch_roll = v->curl = v->tumble = v->spin = 0.0f;
+    v->fall_sign = 1.0f;
+    if (monster_alive(m)) {
+        const float k = v->flash * v->flash * tune.flinch_angle;
+        v->flinch_pitch = k * vec3_dot(m->hit_dir, v->root.z);
+        v->flinch_roll = k * vec3_dot(m->hit_dir, v->root.x);
+        return;
+    }
+    const float u = m->state == MONSTER_DEAD ? 1.0f : SDL_clamp(v->t / SDL_max(tune.zombie_dying_time, 0.01f), 0.0f, 1.0f);
+    const float land = SDL_clamp(tune.death_land_share, 0.1f, 1.0f);
+    const float k = SDL_clamp(u / land, 0.0f, 1.0f);
+    const bool heavy = m->kind == MONSTER_BRUTE;
+    v->fall = heavy ? k * k : draw_smooth(k);
+    if (u > land && land < 1.0f) {
+        const float b = (u - land) / (1.0f - land);   /* 0 at the landing .. 1 settled */
+        v->bounce = tune.death_bounce * SDL_sinf(SDL_PI_F * SDL_min(1.0f, 2.0f * b)) * (heavy ? 0.4f : 1.0f);
+        v->flop = SDL_sinf(3.0f * SDL_PI_F * b) * (1.0f - b);
+    }
+    const float ahead = vec3_dot(m->death_dir, v->root.z), side = vec3_dot(m->death_dir, v->root.x);
+    v->fall_sign = ahead > 0.35f ? -1.0f : 1.0f;
+    v->twist = SDL_clamp(side, -1.0f, 1.0f) * tune.death_twist * v->fall;
+    v->roll = side * 0.2f * v->fall;
+    if (m->kind == MONSTER_STALKER && m->death_from == MONSTER_LEAP && m->state == MONSTER_DYING && !m->body.on_ground) {
+        v->curl = 1.0f;
+        v->tumble = -v->t * 9.0f;
+        v->fall = v->bounce = v->flop = 0.0f;
+    }
+    if (m->kind == MONSTER_DRONE && m->state == MONSTER_DYING) v->spin = tune.drone_spin_rate * v->t * (0.4f + v->t);
 }
 
 MonsterView monster_view(Depth3 *d, const Monster *m, float alpha)
@@ -43,30 +86,41 @@ MonsterView monster_view(Depth3 *d, const Monster *m, float alpha)
     /* state_time between ticks too, unless the state has just changed (it was reset to 0). */
     v.t = m->state_time + alpha * GAME_TICK_DT;
     v.flash = SDL_clamp(m->hurt_flash, 0.0f, 1.0f);
-    v.fall = 0.0f;
-    if (m->state == MONSTER_DYING) v.fall = draw_smooth(v.t / SDL_max(tune.zombie_dying_time, 0.01f));
-    if (m->state == MONSTER_DEAD) v.fall = 1.0f;
     v.pain = 0.0f;
+    view_death(&v, m);
     if (m->state == MONSTER_PAIN) {
         v.pain = SDL_sinf(SDL_PI_F * SDL_clamp(v.t / SDL_max(m->stunned ? tune.brute_stun_time : monster_stats(m->kind).pain_time, 0.01f), 0.0f, 1.0f));
     }
     return v;
 }
 
+Paint hurt_paint(float flash, Color c, float glow)
+{
+    /* The first moment of a hit (the flash above WHITE_FROM) burns white, then it fades through red. */
+    const float white = SDL_max(0.0f, flash - WHITE_FROM) / (1.0f - WHITE_FROM);
+    const Color k = color_mix(color_mix(c, HURT_RED, flash * 0.75f), HURT_WHITE, white * 0.8f);
+    return (Paint){ k, glow + flash * 0.6f + white * 1.5f };
+}
+
 Paint monster_paint(const MonsterView *v, Color c, float glow)
 {
-    return (Paint){ color_mix(c, HURT_RED, v->flash * 0.75f), glow + v->flash * 0.5f };
+    return hurt_paint(v->flash, c, glow);
 }
 
 Frame3 monster_tipped(const MonsterView *v, float angle, float lift)
 {
-    const Frame3 up = frame3_move(v->root, vec3(0, lift * SDL_sinf(angle), 0));
-    return frame3_turn(up, -angle, 0, 0);
+    Frame3 f = frame3_turn(v->root, 0, v->twist, 0);
+    f = frame3_move(f, vec3(0, lift * SDL_fabsf(SDL_sinf(angle)) + v->bounce, 0));
+    if (v->tumble != 0.0f) {   /* turned over about its middle, not its feet */
+        f = frame3_turn(frame3_move(f, vec3(0, TUMBLE_MIDDLE, 0)), v->tumble, 0, 0);
+        f = frame3_move(f, vec3(0, -TUMBLE_MIDDLE, 0));
+    }
+    return frame3_turn(f, -angle * v->fall_sign + v->flinch_pitch, 0, v->roll + v->flinch_roll);
 }
 
 void monster_draw(Depth3 *d, const Monster *m, float alpha)
 {
-    if (!m->active) return;
+    if (!m->active || m->gibbed) return;   /* burst apart: its parts are drawn instead (game/gore_draw.c) */
     if (m->kind == MONSTER_ZOMBIE) {
         zombie_draw(d, m, alpha);
         return;

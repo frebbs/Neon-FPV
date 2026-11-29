@@ -23,3 +23,7 @@ GAME_EVENT(MONSTER_CHARGE, "monster_charge") /* a brute began a charge */
 GAME_EVENT(PROJECTILE_HIT, "projectile_hit") /* a monster's shot struck; value = 1 if it struck the player */
 GAME_EVENT(LEVEL_EXIT, "level_exit")       /* the player reached a level's exit; value = the level's number */
 GAME_EVENT(CAMPAIGN_WON, "campaign_won")   /* the last level's exit */
+
+/* Deaths and gore (game/gore.c): */
+GAME_EVENT(GIB_BURST, "gib_burst")         /* a body burst apart (a drone broke up); value = its MonsterKind */
+GAME_EVENT(BODY_THUD, "body_thud")         /* a dead body struck the floor; value = its MonsterKind */

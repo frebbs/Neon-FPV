@@ -48,6 +48,11 @@ bool fpv_sound_for_event(const GameEvent *e, SfxId *id, float *volume);
 
 #define GAME_DEV_KEYS(w, in) fpv_dev_keys((w), (in))
 
+/* Debug scene runs: the game's own NEON_ variables (NEON_FPV_KILLCAM: a
+ * monster struck down before the player, game/gore.h). */
+void fpv_gore_dev_scene(struct World *w, int after);
+#define GAME_DEV_SCENE(w, after) fpv_gore_dev_scene((w), (after))
+
 /* Every drawn frame of play: the mouse's motion since the last tick, kept
  * for the drawing (the view turns with it between ticks: world_yaw). */
 void fpv_frame_input(struct World *w, const struct Input *in);

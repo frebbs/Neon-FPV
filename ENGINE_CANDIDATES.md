@@ -52,3 +52,9 @@ new list re-runs CMake and rebuilds its includers.
 The hook `GAME_FRAME_INPUT(world, input)`: the game sees the mouse's motion since the last tick each drawn frame, so a
 first-person view turns with the mouse instead of a tick behind it. Neon FPV uses it (`fpv_frame_input`); on an engine
 without it the game builds and plays as before.
+
+## Gap: a snapshot run of NEON_SCENE=play pauses at once (found 2026-11-29)
+A snapshot run's window never takes the focus (core/snap.h), and the engine pauses a game in play when its window
+loses the focus (`app.c`, `SDL_EVENT_WINDOW_FOCUS_LOST`): `NEON_SCENE=play` with `NEON_SNAP` shows only the pause
+menu. Neon FPV looks at its deaths with `NEON_SCENE=bot` instead (`NEON_FPV_KILLCAM`, `game/gore.h`, holds the view on
+the dying monster). The engine could skip that pause while a snapshot run is going (`app->unattended`).

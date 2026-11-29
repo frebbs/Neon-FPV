@@ -6,8 +6,9 @@
  * eye at the front and two short gun barrels under it. It hangs at the
  * middle of its box (MonsterView.centre), tilting into its motion as a
  * rotor craft does. Winding up a shot (MONSTER_SHOOT) the eye burns
- * brighter. Killed, it drops: the rotors stop, the eye goes dark, and it
- * lies tipped on the floor.
+ * brighter. Killed, it drops spinning, the rotors slowing, the eye
+ * flickering out, trailing sparks and smoke (game/gore.c), and breaks apart
+ * on the floor.
  *
  * It starts from a MonsterView (game/actor_parts.h); the tilt is read from
  * its body's velocity.
@@ -47,15 +48,19 @@ static void drone_rotor(const MonsterView *v, const Frame3 *hull, float angle, f
 
 void drone_draw(const MonsterView *v, const Monster *m)
 {
-    const float alive = 1.0f - v->fall;
+    /* Killed, it falls (its body does: game/monster_drone.c) spinning ever faster, tipped over,
+     * the rotors slowing and its eye flickering out; on the floor it breaks apart (game/gore.c). */
+    const bool living = monster_alive(m);
+    const float alive = living ? 1.0f : SDL_max(0.0f, 1.0f - v->t * 1.5f);
+    const float flicker = living ? 1.0f : (SDL_sinf(v->t * 47.0f) > 0.2f ? alive : 0.0f);
     float pitch, roll;
     drone_tilt(v, m, &pitch, &roll);
-    /* Killed, it comes down to lie on the floor, tipped on one side. */
-    const Vec3 ground = vec3_add(v->root.o, vec3(0, 0.12f, 0));
-    const Vec3 at = vec3_lerp(v->centre, ground, v->fall);
     Frame3 hull = v->root;
-    hull.o = at;
-    hull = frame3_turn(hull, pitch * alive - 0.35f * v->pain, 0, roll * alive + 0.5f * v->fall + 0.25f * v->pain);
+    hull.o = v->centre;
+    const float down = living ? 0.0f : 1.0f;
+    hull = frame3_turn(hull, 0, v->spin, 0);
+    hull = frame3_turn(hull, pitch * alive - 0.35f * v->pain + 0.5f * down + v->flinch_pitch, 0,
+                       roll * alive + 0.35f * down + 0.25f * v->pain + v->flinch_roll);
     const Frame3 flat = frame3_turn(hull, SDL_PI_F * 0.5f, 0, 0);   /* its z axis straight down, for the prisms */
     shape_prism_in(v->d, &flat, vec3(0, 0, 0), 0.3f, 0.07f, 8, monster_paint(v, DR_HULL, 0.08f));
     shape_prism_in(v->d, &flat, vec3(0, 0, 0), 0.31f, 0.012f, 8, monster_paint(v, DR_TRIM, 1.2f * alive));   /* a lit band */
@@ -70,7 +75,7 @@ void drone_draw(const MonsterView *v, const Monster *m)
     float eye = 3.0f;
     if (m->state == MONSTER_SHOOT && !m->struck) eye += 5.0f * draw_smooth(v->t / SDL_max(tune.drone_glow_time, 0.01f));
     shape_box_in(v->d, &hull, vec3(0, 0, 0.29f), vec3(0.08f, 0.06f, 0.04f), monster_paint(v, DR_DARK, 0));
-    shape_box_in(v->d, &hull, vec3(0, 0, 0.33f), vec3(0.05f, 0.035f, 0.01f), monster_paint(v, DR_EYE, eye * alive));
+    shape_box_in(v->d, &hull, vec3(0, 0, 0.33f), vec3(0.05f, 0.035f, 0.01f), monster_paint(v, DR_EYE, eye * flicker));
     for (int s = -1; s <= 1; s += 2) {
         shape_box_in(v->d, &hull, vec3((float)s * 0.07f, -0.08f, 0.3f), vec3(0.015f, 0.015f, 0.07f), monster_paint(v, DR_DARK, 0));
     }

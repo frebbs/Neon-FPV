@@ -138,6 +138,7 @@ void actors_draw(Depth3 *d, const World *w, float alpha)
     const Vec3 eye = world_eye(w, alpha);
     Vec3 right, up;
     depth3_camera_axes(world_yaw(w, alpha), world_pitch(w, alpha), NULL, &right, &up);
+    gore_draw(d, w, alpha, right, up);
     for (int i = 0; i < EFFECT_MAX; i++) draw_effect(d, &w->effects.items[i], alpha, eye, right, up);
     draw_tracers(d, w, alpha, eye);
 }

@@ -127,7 +127,10 @@ static BrutePose brute_pose(const MonsterView *v, const Monster *m)
     case MONSTER_DYING:
     case MONSTER_DEAD: {
         const BrutePose dead = brute_dead();
-        return brute_mix(&walk, &dead, v->fall);
+        BrutePose out = brute_mix(&walk, &dead, v->fall);   /* v->fall: slow at first, then all at once */
+        out.v[B_ARM_L] += 0.25f * v->flop;
+        out.v[B_HEAD] += 0.2f * v->flop;
+        return out;
     }
     default:
         return walk;

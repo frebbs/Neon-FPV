@@ -9,10 +9,13 @@
  *   EVT_SHOT_FIRED   the shotgun's boom, not the engine's "pew"
  *   EVT_MONSTER_FIRE a drone's bolt zaps; a spitter's acid hisses (the row)
  *   EVT_PROJECTILE_HIT louder when it struck the player (value 1)
+ *   EVT_GIB_BURST    a drone breaking up crashes like metal (value: the kind)
+ *   EVT_BODY_THUD    a brute's body lands loudest
  * Runs on the main thread from the event bus; it only reads the event.
  * ============================================================================= */
 #include "game/game_info.h"
 
+#include "game/monster.h"
 #include "game/projectile.h"
 
 bool fpv_sound_for_event(const GameEvent *e, SfxId *id, float *volume)
@@ -27,6 +30,12 @@ bool fpv_sound_for_event(const GameEvent *e, SfxId *id, float *volume)
         break;
     case EVT_PROJECTILE_HIT:
         if (e->value == 1) *volume = 0.9f;
+        break;
+    case EVT_GIB_BURST:   /* a drone breaking up is metal, not flesh */
+        if (e->value == (int)MONSTER_DRONE) *id = SFX_METAL_BREAK;
+        break;
+    case EVT_BODY_THUD:   /* the brute is heavy */
+        if (e->value == (int)MONSTER_BRUTE) *volume = 1.0f;
         break;
     default: break;
     }

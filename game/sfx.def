@@ -80,5 +80,22 @@ GAME_SFX(CAMPAIGN_WON, "campaign_won", { .layer_count = 2, .layers = {
         { .wave = WAVE_SQUARE, .freq_start = 392, .freq_end = 392, .duration = 1.6f, .attack = 0.005f, .decay_power = 0.8f, .volume = 0.2f, .duty = 0.4f, .filter_start = 0.6f, .filter_end = 0.4f, .steps = 6, .step_ratio = 1.26f },
         { .wave = WAVE_TRIANGLE, .freq_start = 196, .freq_end = 196, .duration = 1.8f, .attack = 0.02f, .decay_power = 0.9f, .volume = 0.35f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 2, .step_ratio = 1.498f } } })
 
+/* ---- Deaths and gore (game/gore.c) ---- */
+
+/* A body bursts: a wet splattering crunch, bright noise closing fast over a deep falling thump. */
+GAME_SFX(GIB_BURST, "gib_burst", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 3800, .freq_end = 140, .duration = 0.7f, .attack = 0.001f, .decay_power = 2.2f, .volume = 0.55f, .filter_start = 0.7f, .filter_end = 0.03f },
+        { .wave = WAVE_SINE, .freq_start = 95, .freq_end = 28, .duration = 0.55f, .attack = 0.001f, .decay_power = 1.1f, .volume = 0.6f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+
+/* A body hits the floor: a dull low thud with a little grit. */
+GAME_SFX(BODY_THUD, "body_thud", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 72, .freq_end = 30, .duration = 0.4f, .attack = 0.002f, .decay_power = 1.3f, .volume = 0.6f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_NOISE, .freq_start = 900, .freq_end = 120, .duration = 0.22f, .attack = 0.001f, .decay_power = 1.8f, .volume = 0.25f, .filter_start = 0.2f, .filter_end = 0.04f } } })
+
+/* A drone breaks up: a metal crash, a clanging square falling over hissing noise. */
+GAME_SFX(METAL_BREAK, "metal_break", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 620, .freq_end = 210, .duration = 0.5f, .attack = 0.001f, .decay_power = 1.6f, .volume = 0.22f, .duty = 0.35f, .filter_start = 0.7f, .filter_end = 0.15f, .steps = 3, .step_ratio = 0.79f },
+        { .wave = WAVE_NOISE, .freq_start = 7000, .freq_end = 900, .duration = 0.6f, .attack = 0.001f, .decay_power = 1.7f, .volume = 0.4f, .filter_start = 0.9f, .filter_end = 0.1f } } })
+
 GAME_SFX_IMPORTANT(EXIT_CHIME)
 GAME_SFX_IMPORTANT(CAMPAIGN_WON)

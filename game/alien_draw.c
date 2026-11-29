@@ -124,7 +124,20 @@ static StalkerPose stalker_pose(const MonsterView *v, const Monster *m)
     case MONSTER_DYING:
     case MONSTER_DEAD: {
         const StalkerPose dead = stalker_dead();
-        return stalker_mix(&run, &dead, v->fall);
+        if (v->curl > 0.0f) {   /* killed mid-leap: curled up tight as it flies on, tumbling */
+            p.v[S_HUNCH] = 1.2f;
+            p.v[S_HIP_L] = p.v[S_HIP_R] = -1.9f;
+            p.v[S_KNEE_L] = p.v[S_KNEE_R] = 2.4f;
+            p.v[S_ARM_L] = p.v[S_ARM_R] = -1.0f;
+            p.v[S_ELBOW_L] = p.v[S_ELBOW_R] = -1.6f;
+            p.v[S_HEAD] = 0.4f;
+            p.v[S_JAW] = 0.9f;
+            return stalker_mix(&run, &p, draw_smooth(v->t / 0.15f));
+        }
+        StalkerPose out = stalker_mix(&run, &dead, v->fall);
+        out.v[S_ARM_L] += 0.4f * v->flop;   /* the long limbs twitch after it lands */
+        out.v[S_KNEE_R] += 0.4f * v->flop;
+        return out;
     }
     default:
         return run;

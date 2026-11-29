@@ -4,6 +4,41 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: stage 4, the shotgun and the zombie, on a planet
+**For a player:** the game is played on the surface of an alien planet now: an outpost of a hall, a tower, a
+walkway, a landing pad with a shuttle, a mesa with antenna masts and a lava fissure with a bridge, under a dusk sky with
+a ringed gas giant, mountains on the horizon. The left mouse button fires a shotgun (a spread of pellets, no
+ammunition yet). One zombie at a time hunts the player: it finds its way round walls, up stairs and ramps and over
+bridges, never into lava, and strikes up close. Health and armour follow Quake's rules (armour takes a share of each
+blow); health packs and green and yellow armour lie about and come back after a while. Lava hurts. A player who dies
+loses a life and comes back at the start; the game ends when the lives run out. The HUD shows health and armour, a red
+flash when hurt and YOU DIED. The space-station hangar stays behind the title screen.
+
+**For a developer:**
+- `game/combat.c`: the fight in the World's tick: the shot (pellet damage added up per monster, as Quake's shotgun
+  does), the monsters' blows, lava, pickups, dying and respawning (`death_time`, `respawn_protection`), one zombie
+  at a time (`zombie_return_time`, `zombie_spawn_distance`).
+- `game/vitals.c` (Quake's armour shares and the better-armour rule, lava every `lava_interval`), `game/shotgun.c`
+  (pellets spread evenly over a cone, traced through the brushes and against monster boxes, the nearest wins),
+  `game/pickup.c`.
+- `game/nav.c` (an engine candidate): a walking map built once per level from its brushes: a 0.5 m grid with several
+  standing heights per square, links where a step up or a drop is walkable (swept with the body's box), no spot
+  touching lava, edges dearer so paths keep off rims; one flow field to the player shared by every monster.
+- `game/monster.c`: the zombie walks with `pmove` (the player's body and movement) and a mind: straight at the
+  player when the map says the line is safe, else down the flow cutting corners, veering when stuck; attack with a
+  wind-up (the blow lands only in reach and in sight), pain, dying, the body cleared away.
+- Drawing: `game/shape3d.c` (oriented boxes, tapers, prisms, streaks in the 3D pass), `game/zombie_draw.c` (a
+  dead-looking humanoid posed by state), `game/viewmodel.c` (the shotgun in view with bob, kick, muzzle flash and its
+  light), `game/actor_draw.c` (pickups, effects, tracers), `game/effects.c` (sparks, puffs, blood, embers). The HUD
+  in `game/world_draw.c`.
+- `game/level_outpost.c`: the new level (343 brushes, 34 lights, about 5,700 triangles); new materials sand, hull and
+  glass; `LevelLook` (each level's fog, light, sun and sky) and an atmosphere sky in `depth3d.frag`
+  (`Depth3Scene.sky`, `sky_zenith`); levels list their THINGS (monster spawn points, pickups) and the bot's ROUTE.
+- `scene3d_draw` takes a callback for more in the same pass. Events: `hurt`, `pickup`, `monster_pain`,
+  `monster_swing` (the engine's synth sounds stand in). The demo bot shoots what it sees within 16 m.
+- New tests: `tests/test_combat.c`, `tests/test_monster.c`, `tests/test_level.c`; drawing tests in
+  `tests/test_fpv.c`.
+
 ## Unreleased: stage 3, Quake movement
 **For a player:** the view walks now. W A S D run with Quake's ground acceleration and friction, Space jumps and Ctrl
 crouches (a shorter body, standing up only where there is room). The player steps up stairs, slides along walls and

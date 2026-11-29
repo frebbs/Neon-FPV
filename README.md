@@ -1,7 +1,7 @@
 <h1 align="center">N E O N &nbsp; F P V</h1>
 
 <p align="center"><b>A first-person shooter on a space station, drawn as solid lit geometry from code.</b><br>
-A new game on Neon Kit, at its third stage: Quake's movement through a test level. "Neon FPV" is a working
+A new game on Neon Kit, at its fourth stage: a shotgun and a zombie on an alien planet. "Neon FPV" is a working
 name.</p>
 
 <p align="center">
@@ -15,10 +15,11 @@ name.</p>
 
 Neon FPV (a working name) is a first-person shooter in the line of the 1990s games of the genre, with modern
 controls and Quake-style movement, set on space stations and alien worlds, drawn as solid lit geometry from code. It
-is an early alpha, at its third stage: Quake's movement through a test level, a hangar on a space station, on foot.
+is an early alpha, at its fourth stage: a shotgun, and one zombie that finds its way to the player round walls, up
+stairs and over bridges, in an outpost on the surface of an alien planet.
 
-This is an early alpha: the player walks, runs, jumps, crouches and strafe-jumps, but there is no shooting and no
-enemies yet. The shotgun and the first enemy come next.
+This is an early alpha: the player walks, runs, jumps, crouches and strafe-jumps, shoots, and is hunted by one
+zombie at a time, with Quake's health and armour. There are no levels, waves or scores to play for yet.
 
 ## ▸ Download and play
 
@@ -30,8 +31,8 @@ what each distribution needs. **The releases so far are alphas:** a level to exp
 
 ## ▸ Controls
 
-**Controls:** the mouse looks, W A S D move, Space jumps (hold it to hop on landing), Ctrl crouches, Esc
-pauses. Hopping while strafing and turning with the mouse gains speed, as in Quake (strafe-jumping). A gamepad works
+**Controls:** the mouse looks, W A S D move, Space jumps (hold it to hop on landing), Ctrl crouches, the left
+mouse button fires, Esc pauses. Hopping while strafing and turning with the mouse gains speed, as in Quake (strafe-jumping). A gamepad works
 too.
 
 | Action | Keyboard and mouse | Gamepad |
@@ -40,7 +41,7 @@ too.
 | Move, strafe | W / A / S / D | left stick |
 | Jump (hold to hop) | Space, right mouse button | A |
 | Crouch | left Ctrl, C | left stick click |
-| Fire (nothing to fire yet) | left mouse button, right Ctrl | right trigger |
+| Fire | left mouse button, right Ctrl | right trigger |
 | Use | E | X |
 | Pause, back | Esc | Start, B |
 

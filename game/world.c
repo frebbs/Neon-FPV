@@ -13,9 +13,10 @@
 #include "core/config.h"
 #include "core/tuning.h"
 #include "systems/run.h"
+#include "game/combat.h"
 
 /* Adds an event to this tick's queue, with the snapshot every event carries. */
-static void emit(World *w, EventType type, int value)
+void world_emit(World *w, EventType type, int value)
 {
     GameEvent e = {
         .type = type, .value = value, .x = (float)GAME_WIDTH * 0.5f,
@@ -47,11 +48,14 @@ void world_start(World *w, const GameSetup *setup)
     w->wave       = 1;
     rng_seed(&w->rng, s.seed, 1u);
 
-    level_build_hangar(&w->level);
+    w->cheat_immortal = s.demo;   /* the attract mode's bot plays on for ever (a demo counts nothing) */
+
+    level_build_play(&w->level);
     pmove_spawn(&w->player, w->level.spawn, w->level.spawn_yaw);
+    combat_start(w);
     w->phase = PHASE_PLAYING;
-    emit(w, EVT_GAME_STARTED, 0);
-    emit(w, EVT_WAVE_STARTED, 0);
+    world_emit(w, EVT_GAME_STARTED, 0);
+    world_emit(w, EVT_WAVE_STARTED, 0);
 }
 
 /* Turns the view: the mouse (pixels moved times the sensitivity) and the
@@ -89,6 +93,15 @@ void world_update(World *w, const Input *in, float dt)
     p->prev_pitch = p->pitch;
     p->prev_eye = p->eye;
     if (w->phase != PHASE_PLAYING) return;
+    if (w->dead) {
+        /* Down: no looking or walking (the body still falls and slides to
+         * a stop); the eye sinks to the floor. */
+        const MoveCmd still = { 0 };
+        pmove_tick(p, &w->level, &still, dt);
+        p->eye = SDL_max(tune.dead_eye_height, p->eye - tune.eye_ease_speed * dt);
+        combat_tick(w, in, dt);
+        return;
+    }
     look(p, in, dt);
     const MoveCmd cmd = move_cmd(in);
     if (p->noclip_ending && level_box_fits(&w->level, pmove_centre(p->pos, p->crouched), pmove_half(p->crouched))) {
@@ -102,6 +115,7 @@ void world_update(World *w, const Input *in, float dt)
     if (p->pos.y < w->level.spawn.y - tune.fall_reset_depth) {   /* fell out of the level */
         pmove_spawn(p, w->level.spawn, w->level.spawn_yaw);
     }
+    combat_tick(w, in, dt);
 }
 
 Vec3 world_eye(const World *w, float alpha)
@@ -134,8 +148,8 @@ void world_set_speed(World *w, int percent)
 
 float world_music_intensity(const World *w)
 {
-    (void)w;
-    return 0.3f;   /* calm: nothing hunts the player yet */
+    /* Calm with nothing about, louder with every monster hunting the player. */
+    return SDL_min(1.0f, 0.3f + 0.1f * (float)world_monsters_alive(w));
 }
 
 void world_apply_autofire(const World *w, Input *in)

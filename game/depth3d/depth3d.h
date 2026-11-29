@@ -69,7 +69,17 @@ typedef enum Depth3Pattern {
     DEPTH3_PATTERN_ROCK,      /* noisy natural rock */
     DEPTH3_PATTERN_SKY,       /* the sky by direction: stars, nebula, the planet; unlit, no fog */
     DEPTH3_PATTERN_STRIPES,   /* diagonal hazard stripes over the albedo */
+    DEPTH3_PATTERN_SAND,      /* wind-blown dust: mottled, with ripples on faces looking up */
+    DEPTH3_PATTERN_HULL,      /* painted plating: big panels, seams, an accent stripe low on walls */
+    DEPTH3_PATTERN_GLASS,     /* glowing glass panels in a frame grid (give it emissive) */
 } Depth3Pattern;
+
+/* Which sky PATTERN_SKY paints (depth3d.frag's SKY_ constants). */
+typedef enum Depth3Sky {
+    DEPTH3_SKY_SPACE,        /* black space: stars, a nebula band, the planet */
+    DEPTH3_SKY_ATMOSPHERE,   /* a planet's sky: the fog colour at the horizon to 'sky_zenith' overhead,
+                              * the sun's disc and glow, a ringed planet seen through the air */
+} Depth3Sky;
 
 /* Vertices a frame: 3 per triangle, so about 87,000 triangles; 44 bytes each
  * (11.5 MB of GPU buffer, once). */
@@ -99,6 +109,8 @@ typedef struct Depth3Scene {
     Vec3  planet_dir;       /* the planet in the sky (PATTERN_SKY): its direction ... */
     float planet_radius;    /* ... and angular radius, radians (0: no planet) */
     Color planet_color;
+    int   sky;              /* a Depth3Sky */
+    Color sky_zenith;       /* DEPTH3_SKY_ATMOSPHERE: the sky's colour straight up (the horizon is 'fog') */
     Depth3Light lights[DEPTH3_MAX_LIGHTS];
     int   light_count;
 } Depth3Scene;

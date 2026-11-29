@@ -20,6 +20,10 @@ static const MaterialDef MATERIALS[MAT_COUNT] = {
     [MAT_CRATE]   = { "crate",   { 0.55f, 0.36f, 0.20f, 1 }, 0.0f, DEPTH3_PATTERN_PANELS,  false, false },
     [MAT_WARNING] = { "warning", { 1.00f, 0.15f, 0.08f, 1 }, 3.0f, DEPTH3_PATTERN_PLAIN,   false, false },
     [MAT_CLIP]    = { "clip",    { 0.00f, 0.00f, 0.00f, 1 }, 0.0f, DEPTH3_PATTERN_PLAIN,   false, true },
+    /* The outpost's: rust-ochre dust, off-white plating, teal glass. */
+    [MAT_SAND]    = { "sand",    { 0.56f, 0.36f, 0.25f, 1 }, 0.0f, DEPTH3_PATTERN_SAND,    false, false },
+    [MAT_HULL]    = { "hull",    { 0.66f, 0.66f, 0.63f, 1 }, 0.0f, DEPTH3_PATTERN_HULL,    false, false },
+    [MAT_GLASS]   = { "glass",   { 0.30f, 0.85f, 0.95f, 1 }, 1.8f, DEPTH3_PATTERN_GLASS,   false, false },
 };
 
 const MaterialDef *material_def(int m)
@@ -95,6 +99,24 @@ void level_light(Level *l, Vec3 pos, float radius, Color color)
         return;
     }
     l->lights[l->light_count++] = (LevelLight){ .pos = pos, .radius = radius, .color = color };
+}
+
+void level_route(Level *l, float x, float z, float seconds, bool hop)
+{
+    if (l->route_count >= LEVEL_MAX_LEGS) {
+        l->dropped++;
+        return;
+    }
+    l->route[l->route_count++] = (LevelLeg){ .x = x, .z = z, .seconds = seconds, .hop = hop };
+}
+
+void level_thing(Level *l, ThingType type, Vec3 pos, float yaw)
+{
+    if (l->thing_count >= LEVEL_MAX_THINGS) {
+        l->dropped++;
+        return;
+    }
+    l->things[l->thing_count++] = (LevelThing){ .type = type, .pos = pos, .yaw = yaw };
 }
 
 bool level_point_solid(const Level *l, Vec3 p, float margin)

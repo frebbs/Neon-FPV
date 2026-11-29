@@ -42,6 +42,11 @@
 #include "game/ship.h"
 #include "game/level.h"
 #include "game/pmove.h"   /* Player */
+#include "game/vitals.h"
+#include "game/shotgun.h"
+#include "game/pickup.h"
+#include "game/monster.h"
+#include "game/effects.h"
 
 /* kit: the screens ask for PHASE_PLAYING (play time counts) and
  * PHASE_GAME_OVER (the score tables, "play again"). */
@@ -90,6 +95,22 @@ typedef struct World {
     Player     player;
     Level      level;
 
+    /* Stage 4: the fight (game/combat.c). */
+    Vitals     vitals;
+    Shotgun    gun;
+    bool       dead;                /* the player is down: the view sinks, then a respawn or the end */
+    float      dead_time;           /* seconds since dying */
+    float      protect_time;        /* seconds left of the protection after a respawn */
+    Monster    monsters[MONSTER_MAX];
+    Nav        nav;                 /* where the monsters can walk (game/nav.h), built with the level */
+    Pickup     pickups[PICKUP_MAX];
+    int        kills;               /* this game */
+    float      zombie_clock;        /* no zombie about: seconds until one rises */
+    Volley     last_volley;         /* the last shot's pellets (drawing shows their tracers briefly) */
+    float      volley_age;          /* seconds since that shot */
+    Effects    effects;
+    Rng        fx_rng;              /* the effects' own randomness: never changes how the game plays */
+
     EventQueue events;          /* kit: this tick's events; the App dispatches them */
 } World;
 
@@ -126,5 +147,7 @@ void world_cheat_clear_wave(World *w);
 /* The player's eye, yaw and pitch between the last tick and this one
  * ('alpha' 0..1), for drawing. */
 Vec3  world_eye(const World *w, float alpha);
+/* How many monsters are alive. */
+int   world_monsters_alive(const World *w);
 float world_yaw(const World *w, float alpha);
 float world_pitch(const World *w, float alpha);

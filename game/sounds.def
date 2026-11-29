@@ -8,4 +8,8 @@
  * with no row is silent. An X-macro list, like game/events.def.
  * ============================================================================= */
 
-GAME_EVENT_SOUND(KILL, POP, 0.9f)
+GAME_EVENT_SOUND(KILL, ENEMY_EXPLODE, 0.9f)
+GAME_EVENT_SOUND(HURT, SHIELD_BREAK, 0.7f)
+GAME_EVENT_SOUND(PICKUP, POWERUP, 0.8f)
+GAME_EVENT_SOUND(MONSTER_PAIN, POP, 0.6f)
+GAME_EVENT_SOUND(MONSTER_SWING, BLAST, 0.35f)

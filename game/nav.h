@@ -1,0 +1,119 @@
+/* =============================================================================
+ * game/nav.h: where a monster can walk, and the way from anywhere to the player
+ *
+ * STAGE 4 (DESIGN.md): the zombie walks to the player round the walls. To
+ * find its way it needs a map of the floors. The NAV is that map, built once
+ * per level from the level's brushes (any level: nothing in it knows the
+ * hangar):
+ *   - a GRID of square COLUMNS over the level, seen from above (NAV_CELL
+ *     metres a side, larger only for a very big level);
+ *   - in each column, up to NAV_MAX_LAYERS NODES: the heights where a body
+ *     (the player's box, pmove.h) can stand there: the floor, a gallery
+ *     above it, the top of a crate. A place where the body would touch lava
+ *     is never a node, so nothing that walks by the nav walks into lava;
+ *   - LINKS from a node to a node in each of the 8 columns round it, where
+ *     the body can walk from one to the other: a step up of at most
+ *     tune.step_height (stairs, ramps), or a drop of at most
+ *     tune.zombie_max_drop (off a ledge; a drop is one way), with nothing
+ *     in the way (a box swept from one to the other: walls, columns,
+ *     crates, railings stop it);
+ *   - an EDGE flag on a node that cannot walk level to all 8 round it: the
+ *     foot of a wall, the rim of a pit, the side of a bridge. Walking along
+ *     an edge costs more (tune.zombie_edge_cost), so paths keep to the
+ *     middle of a bridge and clear of corners.
+ *
+ * THE WAY: a FLOW FIELD. Dijkstra's search, run backwards from the node the
+ * player stands on, gives every node the length of the shortest walk from it
+ * to the player (nav_flow). A monster anywhere then only has to step to the
+ * neighbour whose walk is shortest (nav_downhill), and every monster shares
+ * one search. It is run again only when the player has moved to another
+ * node, and the monsters ask for it a few times a second.
+ *
+ * Ownership: a Nav is plain data (fixed arrays, no pointers, no malloc), kept
+ * in the World (about 1.5 MB: the World is static). Building it is pure: the
+ * same level always gives the same nav. Node and column numbers are 16-bit
+ * (Uint16) to keep it small, so there are at most 65535 of each.
+ * ============================================================================= */
+#pragma once
+
+#include <stdbool.h>
+#include <SDL3/SDL_stdinc.h>
+#include "render3d/math3d.h"
+#include "game/level.h"
+
+enum {
+    NAV_MAX_SIDE = 255,                            /* columns along x or z at most */
+    NAV_MAX_COLUMNS = NAV_MAX_SIDE * NAV_MAX_SIDE, /* 65025: a column's number fits a Uint16 */
+    NAV_MAX_LAYERS = 4,                            /* nodes in one column at most (2 bits each in a link) */
+    NAV_MAX_NODES = 65535,
+    NAV_DIRS = 8,                                  /* the columns round a column: E, NE, N, NW, W, SW, S, SE */
+};
+
+#define NAV_CELL 0.5f       /* metres: a column's side (the method's, not a design number) */
+#define NAV_FAR  1.0e30f    /* a node's flow when the player cannot be walked to from it */
+
+/* What a node is. */
+enum { NAV_EDGE = 1 };
+
+typedef struct NavNode {
+    float  y;            /* the FEET's height standing here */
+    Uint16 col;          /* its column's number (z * side_x + x) */
+    Uint16 link_layer;   /* for each direction d, bits 2d..2d+1: which node (layer) of that column it links to */
+    Uint8  links;        /* bit d: it can walk to the column in direction d */
+    Uint8  flags;        /* NAV_EDGE */
+} NavNode;
+
+typedef struct Nav {
+    bool    built;
+    float   cell;                          /* metres a column's side */
+    float   x0, z0;                        /* the middle of column (0, 0) */
+    int     side_x, side_z;                /* columns along x and z */
+    Uint16  col_first[NAV_MAX_COLUMNS];    /* the column's first node (its nodes follow in order, lowest first) */
+    Uint8   col_count[NAV_MAX_COLUMNS];    /* how many */
+    NavNode nodes[NAV_MAX_NODES];
+    int     node_count;
+    int     dropped;                       /* nodes refused (a full array or column): should stay 0 */
+
+    /* The flow field (nav_flow): rebuilt when the player's node changes. */
+    int     flow_target;                   /* the node it leads to, -1 none yet */
+    float   flow[NAV_MAX_NODES];           /* metres of walk from each node to it (NAV_FAR: no way) */
+    Uint16  heap[NAV_MAX_NODES];           /* the search's queue: a binary heap of node numbers, nearest first */
+    Uint16  heap_pos[NAV_MAX_NODES];       /* where each node is in it (0xFFFF: not there) */
+    int     heap_count;
+} Nav;
+
+/* Builds the nav of 'l' (a few milliseconds for the hangar). */
+void nav_build(Nav *n, const Level *l);
+
+/* The node a body with its feet at 'feet' stands on: in its own column (or,
+ * failing that, the nearest of the 8 round it), the highest node no higher
+ * than a step above the feet and no more than 'below' metres under them
+ * (more for a body in the air). -1: none (off the map, over lava). */
+int nav_find(const Nav *n, Vec3 feet, float below);
+
+/* Where a node is: the middle of its column, at its feet's height. */
+Vec3 nav_pos(const Nav *n, int node);
+
+/* Makes the flow field lead to 'target' (a node). Nothing to do if it
+ * already does. */
+void nav_flow(Nav *n, int target);
+
+/* The flow's next node from 'node': the linked neighbour with the shortest
+ * walk to the target. -1 if there is none (no way, or already there). */
+int nav_downhill(const Nav *n, int node);
+
+/* The node nearest 'pos' (sideways and up or down alike) within 'radius'
+ * metres sideways, no higher than a step above it. -1: none. */
+int nav_nearest(const Nav *n, Vec3 pos, float radius);
+
+/* Of the nodes a body can walk to from 'from', the one nearest 'to' (as
+ * nav_nearest measures). For when there is no way to the player: go as
+ * near as possible. Uses the flow search's queue as its own (the flow
+ * field itself is kept). 'from' itself if nothing better; -1 if from < 0. */
+int nav_nearest_reachable(Nav *n, int from, Vec3 to);
+
+/* True if a body can walk STRAIGHT from 'from' (standing on node
+ * 'from_node') to 'to' over linked nodes all the way, ending on 'to_node'
+ * (-1: anywhere). Used to cut corners off the flow's zigzag and to walk
+ * straight at a player in the open; never true over lava or a gap. */
+bool nav_line(const Nav *n, int from_node, Vec3 from, Vec3 to, int to_node);

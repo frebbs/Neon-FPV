@@ -29,7 +29,10 @@ typedef enum Material {
     MAT_HAZARD,       /* yellow and black stripes */
     MAT_CRATE,        /* cargo containers */
     MAT_WARNING,      /* red warning lights (glow) */
-    MAT_CLIP,         /* invisible: blocks the player, never drawn (the window's pane) */
+    MAT_CLIP,         /* invisible: blocks the player, never drawn (a window's pane, a level's edge) */
+    MAT_SAND,         /* a planet's wind-blown dust: the ground outside */
+    MAT_HULL,         /* painted hull plating: the outpost's buildings */
+    MAT_GLASS,        /* glowing glass panels, screens, crystals (glow) */
     MAT_COUNT
 } Material;
 
@@ -45,7 +48,57 @@ typedef struct MaterialDef {
 /* The row for 'm' (an out-of-range one gives MAT_WALL's). Static: never freed. */
 const MaterialDef *material_def(int m);
 
-enum { LEVEL_MAX_BRUSHES = 512, LEVEL_MAX_LIGHTS = 64 };
+enum { LEVEL_MAX_BRUSHES = 1024, LEVEL_MAX_LIGHTS = 96, LEVEL_MAX_THINGS = 64 };
+
+/* What stands in a level besides its brushes (stage 4): where monsters come
+ * from, and the pickups. The pickups' order is PickupType's (game/pickup.h):
+ * a pickup thing's type minus THING_HEALTH is its PickupType. */
+typedef enum ThingType {
+    THING_MONSTER_SPAWN,   /* a monster may appear here (pos: its feet; yaw: where it faces) */
+    THING_HEALTH,
+    THING_ARMOUR_GREEN,
+    THING_ARMOUR_YELLOW,
+    THING_TYPE_COUNT
+} ThingType;
+
+/* One leg of a level's DEMO ROUTE: the walk the bot (game/demo_bot.c) takes
+ * when nothing is in sight. Its feet head for (x, z) for 'seconds'; 'hop':
+ * it holds JUMP on the way. Each leg is a straight walkable line. */
+typedef struct LevelLeg {
+    float x, z;
+    float seconds;
+    bool  hop;
+} LevelLeg;
+
+enum { LEVEL_MAX_LEGS = 48 };
+
+typedef struct LevelThing {
+    ThingType type;
+    Vec3      pos;     /* on the floor */
+    float     yaw;
+} LevelThing;
+
+/* The light and air of a level: its sky, sun, fog and ambient light (read by
+ * game/scene3d.c). Art direction: each level's builder sets it. */
+typedef struct LevelLook {
+    Color fog;              /* the colour far things fade into */
+    float fog_density;      /* per metre; 0 = tune.fog_density */
+    Color ambient;
+    Color sky_up;
+    Vec3  sun_dir;          /* TOWARDS the sun */
+    Color sun;
+    Vec3  planet_dir;       /* a planet or moon in the sky; planet_radius 0: none */
+    float planet_radius;
+    Color planet_color;
+    int   sky;              /* a LevelSky: which sky the shader paints */
+    Color zenith;           /* LEVEL_SKY_ATMOSPHERE: the sky straight up (at the horizon it is 'fog') */
+} LevelLook;
+
+/* The same numbers as Depth3Sky (game/depth3d/depth3d.h), which scene3d.c hands on. */
+typedef enum LevelSky {
+    LEVEL_SKY_SPACE,        /* stars, a nebula, the planet (the station's window) */
+    LEVEL_SKY_ATMOSPHERE,   /* a planet's day or dusk sky over a horizon */
+} LevelSky;
 
 typedef struct LevelLight {
     Vec3  pos;
@@ -61,6 +114,11 @@ typedef struct Level {
     int        dropped;        /* brushes or lights refused (a full array): should stay 0 */
     Vec3       spawn;          /* where the player's FEET start (the middle of the bottom of their box) */
     float      spawn_yaw;      /* and which way it looks (radians, 0 = north) */
+    LevelThing things[LEVEL_MAX_THINGS];
+    int        thing_count;
+    LevelLeg   route[LEVEL_MAX_LEGS];   /* the bot's walk, round and round */
+    int        route_count;
+    LevelLook  look;
 } Level;
 
 /* ---- Building --------------------------------------------------------------- */
@@ -88,6 +146,12 @@ Brush3 *level_prism(Level *l, Vec3 base, float radius, float height, int sides, 
 /* A point light. */
 void level_light(Level *l, Vec3 pos, float radius, Color color);
 
+/* Adds a leg to the level's demo route. */
+void level_route(Level *l, float x, float z, float seconds, bool hop);
+
+/* A thing (a monster's spawn point, a pickup) standing at 'pos'. */
+void level_thing(Level *l, ThingType type, Vec3 pos, float yaw);
+
 /* True if 'p' is inside any brush, deeper than 'margin'. */
 bool level_point_solid(const Level *l, Vec3 p, float margin);
 
@@ -108,3 +172,12 @@ bool level_box_touches_lava(const Level *l, Vec3 centre, Vec3 half, float margin
  * with stairs to a gallery, a ramp, a lava pit, columns, crates and a great
  * window on space. */
 void level_build_hangar(Level *l);
+
+/* The outpost (level_outpost.c): a futuristic base on a planet's surface,
+ * under a dusk sky with a ringed gas giant: a landing pad, a building to
+ * walk into, a tower and a walkway to its roof, a lava fissure with a
+ * bridge, a mesa with antenna masts, mountains on the horizon. */
+void level_build_outpost(Level *l);
+
+/* The level a game is played in (world_start builds it): the outpost. */
+void level_build_play(Level *l);

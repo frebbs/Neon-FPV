@@ -105,6 +105,142 @@ TF(fly_speed, 0.5f, 60.0f,
 TF(fly_response, 0.5f, 60.0f,
    "how quickly the flying eye reaches the speed the keys ask for, per second")
 
+TSECTION("The player's health and armour (Quake's rules)")
+TI(player_health, 1, 1000,
+   "health at the start and after a respawn")
+TI(health_max, 1, 1000,
+   "a health pickup heals up to this")
+TFA(armour_absorb, 3, 0.0f, 1.0f, "the share of damage each armour takes", "green yellow red")
+TIA(armour_amount, 3, 0, 1000, "armour points of each armour pickup", "green yellow red")
+TI(lava_damage, 0, 1000,
+   "damage the lava does each time it hurts")
+TF(lava_interval, 0.01f, 10.0f,
+   "seconds between two hurts of the lava")
+TF(hurt_flash_fade, 0.1f, 20.0f,
+   "how fast the red flash after damage fades, per second")
+TF(pickup_flash_fade, 0.1f, 20.0f,
+   "how fast the flash after a pickup fades, per second")
+TF(dead_eye_height, 0.05f, 2.0f,
+   "the eye above the feet of a player who is down, metres")
+TF(death_time, 0.1f, 20.0f,
+   "seconds after dying before the player comes back (or the game ends)")
+TF(respawn_protection, 0.0f, 20.0f,
+   "seconds a player who has just come back takes no damage")
+
+TSECTION("The shotgun")
+TI(shotgun_pellets, 1, 32,
+   "pellets in one shot")
+TF(shotgun_spread, 0.0f, 0.5f,
+   "how far a pellet may stray from the aim, radians")
+TI(shotgun_pellet_damage, 0, 1000,
+   "damage of one pellet")
+TF(shotgun_range, 1.0f, 1000.0f,
+   "pellets go no further, metres")
+TF(shotgun_refire, 0.05f, 5.0f,
+   "seconds between two shots")
+TF(shotgun_kick_fade, 0.1f, 50.0f,
+   "how fast the gun's recoil settles, per second")
+TF(shotgun_flash_time, 0.0f, 1.0f,
+   "seconds the muzzle flash shows")
+
+TSECTION("Pickups")
+TI(pickup_health, 1, 1000,
+   "health one health pickup gives")
+TF(pickup_respawn, 0.0f, 600.0f,
+   "seconds before a taken pickup comes back")
+TF(pickup_radius, 0.05f, 5.0f,
+   "the player takes a pickup this near its middle (sideways), metres")
+TF(pickup_height, 0.05f, 5.0f,
+   "how tall a pickup stands for touching, metres")
+
+TSECTION("The zombie")
+TI(zombie_health, 1, 10000,
+   "health of a zombie")
+TF(zombie_speed, 0.1f, 20.0f,
+   "how fast a zombie walks, metres per second")
+TF(zombie_turn_rate, 0.1f, 30.0f,
+   "how fast a zombie turns, radians per second")
+TF(zombie_reach, 0.1f, 10.0f,
+   "a zombie attacks a player this near (between the boxes' middles, sideways), metres")
+TF(zombie_windup, 0.05f, 5.0f,
+   "seconds from the start of a swing to the blow")
+TF(zombie_recover, 0.05f, 5.0f,
+   "seconds after the blow before it walks on")
+TI(zombie_damage, 0, 1000,
+   "damage of one blow")
+TF(zombie_attack_cooldown, 0.0f, 10.0f,
+   "seconds from one attack to the next at the earliest")
+TF(zombie_pain_time, 0.0f, 5.0f,
+   "seconds a hit zombie staggers")
+TF(zombie_pain_chance, 0.0f, 1.0f,
+   "the chance a hit makes it stagger")
+TF(zombie_knockback, 0.0f, 50.0f,
+   "push of a hit, metres per second per point of damage")
+TF(zombie_dying_time, 0.1f, 10.0f,
+   "seconds a zombie takes to fall")
+TF(zombie_corpse_time, 0.0f, 60.0f,
+   "seconds a body lies before it is cleared away")
+TF(zombie_return_time, 0.0f, 120.0f,
+   "seconds after a zombie's body is cleared away before another rises")
+TF(zombie_spawn_distance, 0.0f, 200.0f,
+   "a zombie rises no nearer the player than this, metres")
+TI(zombie_points, 0, 100000,
+   "points for a zombie")
+
+
+TSECTION("The zombie's way and walk")
+TF(zombie_max_drop, 0.0f, 50.0f,
+   "a zombie walks off a ledge this high at most, metres (no higher: it goes round)")
+TF(zombie_edge_cost, 0.0f, 20.0f,
+   "a zombie counts each metre along an edge (a wall's foot, a pit's rim, a bridge's side) as 1 + this, so it keeps to the middle")
+TF(zombie_repath, 0.02f, 5.0f,
+   "seconds between two looks for the way to the player")
+TF(zombie_stuck_time, 0.1f, 10.0f,
+   "a zombie that has hardly moved for this many seconds veers aside")
+TF(zombie_veer, 0.0f, 3.0f,
+   "how far it veers from its way when stuck, radians")
+TF(zombie_veer_time, 0.0f, 10.0f,
+   "seconds it veers")
+TF(zombie_lurch, 0.0f, 1.0f,
+   "how much its pace swells and drops with its stride (0: a steady walk)")
+TF(zombie_turn_slow, 0.0f, 1.0f,
+   "how much slower it walks while facing away from where it goes (1: it stops to turn)")
+TF(zombie_stride, 0.1f, 20.0f,
+   "its walk cycle, radians per metre walked (the legs swing with it)")
+TF(zombie_flash_fade, 0.1f, 50.0f,
+   "how fast a hit zombie's flash and recoil fade, per second")
+
+TSECTION("What is seen of the fight (effects, the gun in view, pickups, the HUD)")
+TFA(effect_life, 4, 0.01f, 10.0f, "seconds each kind of effect lasts (at most; some go sooner)", "spark puff blood ember")
+TFA(effect_speed, 4, 0.0f, 50.0f, "how fast each kind is thrown out, metres per second (at most)", "spark puff blood ember")
+TFA(effect_size, 4, 0.001f, 1.0f, "how big each kind is, metres", "spark puff blood ember")
+TFA(effect_gravity, 4, -50.0f, 100.0f, "how hard each kind falls, metres per second per second (below 0: it rises)", "spark puff blood ember")
+TFA(effect_drag, 4, 0.0f, 50.0f, "the share of its speed each kind loses per second in the air", "spark puff blood ember")
+TF(tracer_time, 0.0f, 1.0f,
+   "seconds the pellets' tracers show after a shot")
+TF(tracer_width, 0.0001f, 0.05f,
+   "half the width of a pellet's tracer as seen, radians (the same near and far)")
+TF(viewmodel_bob, 0.0f, 0.1f,
+   "how far the gun in view bobs at full running speed, metres")
+TF(viewmodel_bob_rate, 0.0f, 40.0f,
+   "how fast the gun in view bobs while walking, radians per second")
+TF(viewmodel_kick_back, 0.0f, 0.2f,
+   "how far the gun in view jumps back at a shot, metres")
+TF(viewmodel_kick_pitch, 0.0f, 1.5f,
+   "how far the gun in view tips up at a shot, radians")
+TF(muzzle_light_radius, 0.0f, 50.0f,
+   "how far the muzzle flash lights, metres")
+TF(muzzle_light_strength, 0.0f, 20.0f,
+   "how bright the muzzle flash's light is (1: as a lamp)")
+TF(pickup_spin, 0.0f, 20.0f,
+   "how fast a pickup turns, radians per second")
+TF(pickup_bob, 0.0f, 1.0f,
+   "how far a pickup bobs up and down, metres")
+TF(pickup_bob_rate, 0.0f, 20.0f,
+   "how fast a pickup bobs, radians per second")
+TF(hurt_vignette, 0.0f, 1.0f,
+   "how strong the red at the screen's edges is after damage (0..1)")
+
 TSECTION("The scene")
 TF(fog_density, 0.0f, 1.0f,
    "how thick the fog is, per metre (0 = none)")

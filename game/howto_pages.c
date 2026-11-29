@@ -18,9 +18,12 @@ static const HowtoPage PAGES[] = {
         { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "LEFT BUTTON", "FIRE" },
         { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "SETTINGS", "CONTROLS CHANGES THE KEYS. A GAMEPAD WORKS TOO" },
     } },
-    { "THE STATION", "WHAT IS ON THE SCREEN", { 1.0f, 0.55f, 0.25f, 1.0f }, 2, {
-        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.5f, 0.2f, 1.0f }, false, "LAVA", "IT GLOWS AND IT WILL HURT. KEEP OUT" },
-        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 0.6f, 0.85f, 1.0f, 1.0f }, false, "THE HANGAR", "A TEST LEVEL. MONSTERS COME LATER" },
+    { "THE OUTPOST", "WHAT IS ON THE SCREEN", { 1.0f, 0.55f, 0.25f, 1.0f }, 5, {
+        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 0.55f, 0.75f, 0.45f, 1.0f }, false, "THE ZOMBIE", "SLOW BUT IT FINDS ITS WAY TO YOU. KEEP YOUR DISTANCE" },
+        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "THE SHOTGUN", "EVERY PELLET THAT HITS COUNTS. GET CLOSE FOR MORE" },
+        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 0.95f, 0.95f, 0.95f, 1.0f }, false, "HEALTH", "A WHITE CASE WITH A RED CROSS: 25 HEALTH" },
+        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 0.4f, 0.9f, 0.4f, 1.0f }, false, "ARMOUR", "GREEN TAKES 30% OF EACH BLOW. YELLOW 60%" },
+        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.5f, 0.2f, 1.0f }, false, "LAVA", "IT BURNS. KEEP OUT OF THE FISSURE" },
     } },
 };
 

@@ -120,6 +120,46 @@ static void build_props(Level *l)
     }
 }
 
+/* Where the zombie rises (the far corners, the gallery, the hall) and the pickups. */
+static void build_things(Level *l)
+{
+    const float PI = 3.14159265f;
+    level_thing(l, THING_MONSTER_SPAWN, vec3(-16, 2.5f, 20), PI);   /* on the deck */
+    level_thing(l, THING_MONSTER_SPAWN, vec3(8, 0, 21), PI);
+    level_thing(l, THING_MONSTER_SPAWN, vec3(-2, 0, 18), PI);
+    level_thing(l, THING_MONSTER_SPAWN, vec3(17, 4.0f, 16), PI);
+    level_thing(l, THING_MONSTER_SPAWN, vec3(-17, 0, -10), PI * 0.5f);
+    level_thing(l, THING_MONSTER_SPAWN, vec3(10, 0, 4), -PI * 0.5f);
+    level_thing(l, THING_HEALTH, vec3(-15, 2.5f, 20), 0);
+    level_thing(l, THING_HEALTH, vec3(12, 0, -20), 0);
+    level_thing(l, THING_ARMOUR_GREEN, vec3(17, 4.0f, 18), 0);
+    level_thing(l, THING_ARMOUR_YELLOW, vec3(0, 0, 22), 0);
+}
+
+/* The bot's walk: over the bridge, up the stairs to the gallery and back,
+ * up the ramp to the deck and off its edge (each leg a straight line clear
+ * of the pit and the columns). */
+static void build_route(Level *l)
+{
+    level_route(l, 0.0f, -17.5f, 2.0f, false);   /* up to the bridge */
+    level_route(l, 0.0f, -6.0f, 3.0f, false);   /* across the lava pit */
+    level_route(l, 0.0f, -2.0f, 1.5f, false);
+    level_route(l, 16.5f, -15.5f, 4.0f, true);   /* hopping to the foot of the stairs */
+    level_route(l, 16.5f, -6.0f, 3.0f, false);   /* up the stairs to the gallery */
+    level_route(l, 16.5f, 17.0f, 4.0f, false);   /* along the gallery (a hop there would clear the railing) */
+    level_route(l, 16.5f, -6.5f, 4.0f, false);   /* back */
+    level_route(l, 16.5f, -15.5f, 3.0f, false);   /* down the stairs */
+    level_route(l, 8.0f, -5.0f, 3.0f, false);
+    level_route(l, -17.5f, -5.5f, 4.5f, false);   /* to the foot of the ramp */
+    level_route(l, -17.5f, 7.0f, 3.0f, false);   /* up the ramp */
+    level_route(l, -17.5f, 16.0f, 2.0f, false);   /* onto the deck */
+    level_route(l, -7.0f, 16.0f, 2.5f, false);   /* off its edge, down to the floor */
+    level_route(l, -3.0f, 4.0f, 2.5f, true);
+    level_route(l, 0.0f, -2.0f, 1.5f, false);
+    level_route(l, 0.0f, -8.0f, 1.5f, false);   /* and back over the bridge */
+    level_route(l, 0.0f, -18.0f, 2.5f, false);
+}
+
 void level_build_hangar(Level *l)
 {
     level_clear(l);
@@ -130,4 +170,17 @@ void level_build_hangar(Level *l)
     build_props(l);
     l->spawn = vec3(0.0f, 0.05f, -21.0f);   /* just above the deck: the player settles onto it */
     l->spawn_yaw = 0.0f;   /* north: the pit, the hall, the window */
+    build_things(l);
+    build_route(l);
+    l->look = (LevelLook){
+        .fog = { 0.012f, 0.015f, 0.024f, 1 }, .ambient = { 0.050f, 0.055f, 0.070f, 1 },
+        .sky_up = { 0.030f, 0.035f, 0.050f, 1 }, .sun_dir = { -0.75f, 0.45f, -0.10f },
+        .sun = { 0.120f, 0.110f, 0.100f, 1 }, .planet_dir = { 0.30f, 0.16f, 1.0f },
+        .planet_radius = 0.30f, .planet_color = { 0.380f, 0.520f, 0.700f, 1 }, .sky = LEVEL_SKY_SPACE,
+    };
+}
+
+void level_build_play(Level *l)
+{
+    level_build_outpost(l);   /* the hangar stays: the title's backdrop and the tests use it */
 }

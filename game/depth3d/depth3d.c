@@ -23,6 +23,7 @@ typedef struct FragmentUniforms {
     float sky_up[4];
     float planet[4];
     float planet_color[4];
+    float sky[4];
     float light_pos[DEPTH3_MAX_LIGHTS][4];
     float light_color[DEPTH3_MAX_LIGHTS][4];
 } FragmentUniforms;
@@ -320,6 +321,7 @@ static void fill_uniforms(const Depth3Scene *s, FragmentUniforms *u)
     set4(u->sky_up, s->sky_up.r, s->sky_up.g, s->sky_up.b, 0.0f);
     set4(u->planet, planet.x, planet.y, planet.z, s->planet_radius);
     set4(u->planet_color, s->planet_color.r, s->planet_color.g, s->planet_color.b, 0.0f);
+    set4(u->sky, s->sky_zenith.r, s->sky_zenith.g, s->sky_zenith.b, (float)s->sky);
     for (int i = 0; i < lights; i++) {
         const Depth3Light *l = &s->lights[i];
         set4(u->light_pos[i], l->pos.x, l->pos.y, l->pos.z, SDL_max(l->radius, 0.001f));

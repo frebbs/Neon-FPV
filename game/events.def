@@ -12,4 +12,8 @@
  * table of names (used by data/achievements.txt).
  * ============================================================================= */
 
-GAME_EVENT(KILL, "kill")   /* a monster was killed (stage 4); value = how many points it gave */
+GAME_EVENT(KILL, "kill")                   /* a monster was killed; value = how many points it gave */
+GAME_EVENT(HURT, "hurt")                   /* the player took damage; value = the health lost */
+GAME_EVENT(PICKUP, "pickup")               /* the player took a pickup; value = its PickupType */
+GAME_EVENT(MONSTER_PAIN, "monster_pain")   /* a monster was hit and lives; value = the damage */
+GAME_EVENT(MONSTER_SWING, "monster_swing") /* a monster began an attack */

@@ -4,6 +4,39 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: weapons, objectives, blasts, shadows, the forest
+**For a player:** the campaign has a story and a goal: you are the last technician of Relay Seven, and each level
+opens with a briefing and has an OBJECTIVE. Switch on its terminals with E (three power relays on the outpost, two
+coolant valves on the station) and its exit unlocks; until then a red force field holds it shut. A third level, THE
+FOREST, an alien jungle of fronds, giant glowing fungi and crystal coral round ancient ruins and a toxic pool, ends the
+campaign. Two new weapons with their own ammunition: a ROCKET LAUNCHER (blasts that throw, burn and rocket-jump) and a
+PLASMA RIFLE (rapid glowing bolts), switched with 1 2 3 or the wheel; shells, rockets and cells lie about the levels.
+Explosive red barrels go off in chains; braziers and the lava burn with flames and smoke. Monsters flinch and flash
+when hit, fall by how they were struck (the brute topples, the drone spins down and breaks up), and a big enough blow
+bursts them apart, leaving splats. The sun casts real shadows; planet skies have drifting clouds, a glowing sun and
+fog that is thicker low down and glows towards the sun. Alien trees and rocks stand round the outpost and sway in the
+wind.
+
+**For a developer:**
+- `game/weapons.c`, `viewmodel_arms.c`, `arms_draw.c`, `hud_weapons.c`: the `Arsenal` (weapons owned, ammo,
+  switching, the player's rockets and bolts in their own pool); `pickup_type_of_thing` maps things to pickups, so
+  new thing types never become pickups by accident.
+- `game/objective.c`, `objective_draw.c`, `hud_objective.c`, `story.c`: terminals (`THING_TERMINAL`), the
+  beacon, the locked exit, briefings and messages; `EVT_OBJECTIVE_STEP`, `EVT_OBJECTIVE_DONE`, `EVT_EXIT_LOCKED`.
+- `game/explosion.c` (`explosion_blast`: damage falling off with distance and sheltered by walls, a push, chained
+  barrels), `barrel.c` (barrels, braziers, lava fires, short-lived lights), `effects_draw.c` and new effect kinds
+  (fireball, smoke, flame, debris, shock ring).
+- `game/gore.c`, `gibs.c`, `decals.c`, `gore_draw.c`: the killing blow recorded by `monster_hurt`, falls by
+  kind and blow, gibs, splats.
+- `game/depth3d/depth3d_shadow.c`, `shaders/shadow3d.*`: a sun shadow map in two cascades (texel-snapped, filtered);
+  `depth3_end_casters` marks what is drawn after it (the gun in hand) as casting none. Clouds, height fog and sun
+  scatter in `depth3d.frag`.
+- `game/flora.c`, `flora_draw.c`, `level_forest.c`: props (`LevelProp`: trees, plants, rocks) drawn from their
+  seed with detail by distance; `flora_scatter`; the forest as the campaign's level 3.
+- Debug scene variables in one place, `game/dev_scene.c`: `NEON_FPV_LEVEL` (from 1), `NEON_FPV_WEAPON`,
+  `NEON_OBJECTIVE=done`, `NEON_SPOT`, `NEON_FPV_KILLCAM`, `NEON_FPV_FX`.
+- Tests: `objective`, `render`, `fx`, `flora`, `gore`, `weapons` (31 in all).
+
 ## Unreleased: performance
 **For a player:** smooth play. The outpost's fights stuttered: every monster that could not reach the player searched
 the whole walking map again every tick. The view now turns with the mouse between game ticks: no tick of lag, no uneven

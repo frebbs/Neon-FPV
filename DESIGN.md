@@ -61,6 +61,16 @@ Decided 2026-11-29: the zombie finds its way with a walking map built from the l
 walls, up stairs and ramps, over bridges, never into lava; it walks straight at the player when the map says that line
 is safe; it always knows where the player is, but a blow needs the player in reach and in sight.
 
+Decided 2026-11-29: deaths and gore. Every hit rocks a monster away from the shot and flashes it white-hot, then red,
+and throws drops of its own blood (red for the zombie and the brute, glowing acid for the stalker and the spitter, oil
+for the drone) with a splat on the wall behind. The killing blow decides the fall: on its back, or on its face when
+struck from behind, twisting with a push from the side; the knees buckle first, the body lands, bounces once and
+settles in a splat; the brute topples slowly, then all at once, and its landing shakes the view; a stalker killed
+mid-leap curls up and tumbles; a drone spins down trailing sparks and smoke and breaks apart on the floor. A killing
+blow at or above the kind's `gib_damage` (the zombie: a point-blank shotgun blast, all eight pellets) bursts the body
+into its head, limbs, torso and chunks, which fly, tumble, bounce and lie a few seconds. All of it is look only: it
+never changes how the game plays.
+
 ## Weapons and pickups
 Decided 2026-11-29: the first weapon is a shotgun (a spread of pellets that hit at once). Pickups for health and
 armour. More weapons are open.
@@ -180,17 +190,10 @@ sees, such as the pane of a window, are brushes of an invisible material (`MAT_C
 4b. **More monsters and the campaign** (2026-11-29): the stalker, the spitter, the brute and the drone; monster
    projectiles; the campaign of two levels (the outpost, the orbital station) with placed monsters and exits; synth
    sounds for each.
+4c. **Content** (2026-11-29): the weapons and ammunition (rocket launcher, plasma rifle), objectives and the story,
+   blasts, fire, explosive barrels, deaths and gore, sun shadows and a planet's sky, alien flora, a third level (the
+   forest).
 5. **The game round it:** the bot, the HUD, how to play, achievements, the README's media.
 
 ## Open questions
 The structure (levels, modes), scoring, sound and music, the name; listed in HANDOVER.md.
-
-Decided 2026-11-29: deaths and gore. Every hit rocks a monster away from the shot and flashes it white-hot, then red,
-and throws drops of its own blood (red for the zombie and the brute, glowing acid for the stalker and the spitter, oil
-for the drone) with a splat on the wall behind. The killing blow decides the fall: on its back, or on its face when
-struck from behind, twisting with a push from the side; the knees buckle first, the body lands, bounces once and
-settles in a splat; the brute topples slowly, then all at once, and its landing shakes the view; a stalker killed
-mid-leap curls up and tumbles; a drone spins down trailing sparks and smoke and breaks apart on the floor. A killing
-blow at or above the kind's `gib_damage` (the zombie: a point-blank shotgun blast, all eight pellets) bursts the body
-into its head, limbs, torso and chunks, which fly, tumble, bounce and lie a few seconds. All of it is look only: it
-never changes how the game plays.

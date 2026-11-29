@@ -15,7 +15,7 @@
 #include "core/tuning.h"
 #include "game/demo_bot.h"
 #include "game/depth3d/depth3d.h"
-#include "game/brush3d/brush3d.h"
+#include "physics/brush3d.h"
 #include "game/game_info.h"   /* fpv_gpu_shutdown */
 #include "game/level_draw.h"
 #include "game/actor_draw.h"

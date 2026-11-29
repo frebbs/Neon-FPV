@@ -81,7 +81,6 @@ set(NEON_GAME_SOURCES
         game/loadout.c
         game/howto_pages.c
         game/level.c
-        game/level_grid.c
         game/level_hangar.c
         game/level_outpost.c
         game/level_station.c
@@ -89,7 +88,6 @@ set(NEON_GAME_SOURCES
         game/level_draw.c
         game/depth3d/depth3d.c
         game/depth3d/depth3d_shadow.c
-        game/brush3d/brush3d.c
         game/door.c
         game/door_draw.c
         game/depth3d/depth3d_detail.c
@@ -99,8 +97,8 @@ set(NEON_GAME_SOURCES
 # music, sfx), copied beside the program: the surface detail pictures.
 set(NEON_GAME_ASSET_FOLDERS textures)
 
-# A Debug build optimises the game's few heavy METHOD files (the brushes'
-# traces, the level's grid, the walking map, the 3D pass and its shapes):
+# A Debug build optimises the game's few heavy METHOD files (the level's
+# traces, the walking map, the 3D pass and its shapes):
 # without it a Debug build plays at a fraction of the speed (the sanitizers
 # and -O0 together), and a played Debug build stutters. The sanitizers stay
 # on; the game's rules (world, combat, monsters, pmove) stay at -O0, to step
@@ -108,9 +106,7 @@ set(NEON_GAME_ASSET_FOLDERS textures)
 option(NEON_FPV_FAST_DEBUG "Optimise the game's heavy method files in a Debug build" ON)
 if(NEON_FPV_FAST_DEBUG)
     set_source_files_properties(
-            ${NEON_GAME_DIR}/game/brush3d/brush3d.c
             ${NEON_GAME_DIR}/game/level.c
-            ${NEON_GAME_DIR}/game/level_grid.c
             ${NEON_GAME_DIR}/game/level_draw.c
             ${NEON_GAME_DIR}/game/nav.c
             ${NEON_GAME_DIR}/game/bot_way.c
@@ -118,6 +114,13 @@ if(NEON_FPV_FAST_DEBUG)
             ${NEON_GAME_DIR}/game/shape3d.c
             ${NEON_GAME_DIR}/game/flora_draw.c
             ${NEON_GAME_DIR}/game/depth3d/depth3d_detail.c
+            PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
+    # The engine's brush traces and brush grid (physics/, since Neon Kit
+    # 0.28) are as hot: this file is read in the engine's CMakeLists.txt, so
+    # CMAKE_CURRENT_SOURCE_DIR is the engine's folder.
+    set_source_files_properties(
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/physics/brush3d.c
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/physics/brushgrid3d.c
             PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
 endif()
 

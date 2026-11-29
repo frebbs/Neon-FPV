@@ -180,9 +180,9 @@ rooms seen from inside correctly. The game adds a DEPTH-BUFFERED 3D PASS of its 
 engine candidate (`game/depth3d/`, ENGINE_CANDIDATES.md): it records its own GPU render pass on the frame's command
 buffer (a depth texture, 4x multisampling, a lighting shader) into an HDR texture, which is then drawn as one picture
 through the engine's batch, so the engine's bloom and tone mapping still apply and the HUD is drawn on top as usual.
-The brush geometry (`game/brush3d/`) is an engine candidate too.
+The brush geometry is the engine's (`physics/brush3d.h`, moved there from the game in Neon Kit 0.28).
 Decided 2026-11-29: collision is Quake's: an axis-aligned box swept through the brushes, each brush's planes pushed out
-by the box's size and the box's own planes tested as bevels (`game/brush3d/`). Solids the player meets but never
+by the box's size and the box's own planes tested as bevels (the engine's `physics/brush3d.h`; the movement is its `physics/pmove3d.h`). Solids the player meets but never
 sees, such as the pane of a window, are brushes of an invisible material (`MAT_CLIP`).
 
 ## Decided 2026-11-29: structure, monsters, sound

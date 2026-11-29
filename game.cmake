@@ -38,6 +38,8 @@ set(NEON_GAME_SOURCES
         game/shotgun.c
         game/pickup.c
         game/monster.c
+        game/monster_kinds.c
+        game/monster_drone.c
         game/nav.c
         game/effects.c
         game/combat.c

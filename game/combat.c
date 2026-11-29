@@ -3,8 +3,9 @@
  *
  * Each tick, in this order: the timers; dying and coming back; the shot (the
  * pellets that hit one monster add up, then the monster takes them all at
- * once, as Quake's shotgun does); the monsters' minds and bodies, and their
- * blows; the lava; the pickups; a new zombie when the last is gone. Everything the player would hear
+ * once, as Quake's shotgun does); the monsters' minds and bodies, their
+ * blows, leaps and charges, and the shots they launch; the shots in flight
+ * (game/projectile.h); the lava; the pickups; a new zombie when the last is gone. Everything the player would hear
  * or count goes out as an event.
  * ============================================================================= */
 #include "game/combat.h"
@@ -19,6 +20,7 @@ void combat_start(World *w)
     vitals_reset(&w->vitals);
     shotgun_reset(&w->gun);
     effects_clear(&w->effects);
+    SDL_memset(w->projectiles, 0, sizeof w->projectiles);   /* no shot left in flight */
     nav_build(&w->nav, &w->level);
     rng_seed(&w->fx_rng, w->seed, 2u);
     const Level *l = &w->level;
@@ -83,10 +85,13 @@ static void tick_death(World *w, float dt)
 /* A kill: points (x the difficulty's multiplier), the count, the events. */
 static void monster_killed(World *w, const Monster *m)
 {
-    const int points = (int)((float)tune.zombie_points * difficulty_profile(w->difficulty)->score_multiplier);
+    const int points = (int)((float)monster_stats(m->kind).points * difficulty_profile(w->difficulty)->score_multiplier);
     w->kills++;
     w->score += points;
-    effects_burst(&w->effects, EFFECT_BLOOD, pmove_centre(m->body.pos, false), vec3(0, 1, 0), 24, &w->fx_rng);
+    Vec3 lo, hi;
+    monster_box(m, &lo, &hi);
+    const EffectKind kind = m->kind == MONSTER_DRONE ? EFFECT_SPARK : EFFECT_BLOOD;   /* a machine: sparks */
+    effects_burst(&w->effects, kind, vec3_scale(vec3_add(lo, hi), 0.5f), vec3(0, 1, 0), 24, &w->fx_rng);
     world_emit(w, EVT_KILL, points);
     world_emit(w, EVT_SCORE_CHANGED, points);
 }
@@ -142,6 +147,42 @@ static void tick_shot(World *w, const Input *in)
     }
 }
 
+/* What one monster's tick did: the sounds, a blow (and the throw of a
+ * charge), a shot launched into the pool. */
+static void monster_events(World *w, const MonsterTick *out)
+{
+    if (out->swung) world_emit(w, EVT_MONSTER_SWING, 0);
+    if (out->leapt) world_emit(w, EVT_MONSTER_LEAP, 0);
+    if (out->charged) world_emit(w, EVT_MONSTER_CHARGE, 0);
+    if (out->damage > 0 && !w->dead) {
+        hurt_player(w, out->damage);
+        if (!w->dead) w->player.vel = vec3_add(w->player.vel, out->push);
+    }
+    if (out->fired && !w->dead &&
+        projectile_launch(w->projectiles, PROJECTILE_MAX, (ProjectileKind)out->shot_kind, out->shot_from, out->shot_vel)) {
+        world_emit(w, EVT_MONSTER_FIRE, out->shot_kind);
+    }
+}
+
+/* The shots in flight: each moves, and where it stops, a burst (sparks for
+ * a bolt, a puff for the acid) and the damage if it struck the player. */
+static void tick_projectiles(World *w, float dt)
+{
+    const Player *p = &w->player;
+    const Vec3 centre = pmove_centre(p->pos, p->crouched), half = pmove_half(p->crouched);
+    for (int i = 0; i < PROJECTILE_MAX; i++) {
+        Projectile *s = &w->projectiles[i];
+        if (!s->active) continue;
+        ProjectileHit hit;
+        projectile_tick(s, &w->level, centre, half, !w->dead, dt, &hit);
+        if (!hit.hit) continue;
+        const bool bolt = s->kind == PROJECTILE_BOLT;
+        effects_burst(&w->effects, bolt ? EFFECT_SPARK : EFFECT_PUFF, hit.at, hit.normal, bolt ? 4 : 6, &w->fx_rng);
+        world_emit(w, EVT_PROJECTILE_HIT, hit.hit_player ? 1 : 0);
+        if (hit.hit_player) hurt_player(w, hit.damage);
+    }
+}
+
 /* The monsters: minds, bodies, blows, lava, falling out, clearing away. */
 static void tick_monsters(World *w, float dt)
 {
@@ -152,8 +193,7 @@ static void tick_monsters(World *w, float dt)
         if (!m->active) continue;
         MonsterTick out;
         monster_tick(m, &w->level, &w->nav, w->player.pos, !w->dead, &w->rng, dt, &out);
-        if (out.swung) world_emit(w, EVT_MONSTER_SWING, 0);
-        if (out.damage > 0) hurt_player(w, out.damage);
+        monster_events(w, &out);
         if (m->body.in_lava && monster_alive(m)) {
             if (lava_tick && monster_hurt(m, tune.lava_damage, vec3(0, 1, 0), &w->rng)) monster_killed(w, m);
             effects_burst(&w->effects, EFFECT_EMBER, m->body.pos, vec3(0, 1, 0), 1, &w->fx_rng);
@@ -174,6 +214,7 @@ void combat_tick(World *w, const Input *in, float dt)
     if (w->phase != PHASE_PLAYING) return;
     tick_shot(w, in);
     tick_monsters(w, dt);
+    tick_projectiles(w, dt);
     Player *p = &w->player;
     hurt_player(w, vitals_lava(&w->vitals, p->in_lava && !w->dead, dt));
     const Vec3 centre = pmove_centre(p->pos, p->crouched), half = pmove_half(p->crouched);

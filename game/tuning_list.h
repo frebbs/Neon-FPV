@@ -210,6 +210,84 @@ TF(zombie_stride, 0.1f, 20.0f,
 TF(zombie_flash_fade, 0.1f, 50.0f,
    "how fast a hit zombie's flash and recoil fade, per second")
 
+TSECTION("The monster kinds (the zombie's numbers are above)")
+TIA(kind_health, 4, 1, 100000, "health of each kind", "stalker spitter brute drone")
+TFA(kind_speed, 4, 0.1f, 10.0f, "how fast each kind walks (the drone: flies), metres per second (at most the player's move_speed)", "stalker spitter brute drone")
+TFA(kind_turn_rate, 4, 0.1f, 30.0f, "how fast each kind turns, radians per second", "stalker spitter brute drone")
+TFA(kind_reach, 4, 0.0f, 10.0f, "each kind strikes a player this near, metres (0: it never strikes up close)", "stalker spitter brute drone")
+TIA(kind_damage, 4, 0, 1000, "damage of each kind's blow up close", "stalker spitter brute drone")
+TFA(kind_windup, 4, 0.05f, 5.0f, "seconds from the start of each kind's attack (a blow or a shot) until it lands or leaves", "stalker spitter brute drone")
+TFA(kind_recover, 4, 0.05f, 5.0f, "seconds each kind stands after its blow or shot", "stalker spitter brute drone")
+TFA(kind_cooldown, 4, 0.0f, 10.0f, "seconds from one attack of each kind to the next (a shot or a blow)", "stalker spitter brute drone")
+TFA(kind_pain_time, 4, 0.0f, 5.0f, "seconds a hit monster of each kind staggers", "stalker spitter brute drone")
+TFA(kind_pain_chance, 4, 0.0f, 1.0f, "the chance a hit staggers each kind", "stalker spitter brute drone")
+TIA(kind_points, 4, 0, 100000, "points for each kind", "stalker spitter brute drone")
+TFA(kind_box_half_width, 4, 0.05f, 2.0f, "half the width of each kind's box (what pellets hit), metres", "stalker spitter brute drone")
+TFA(kind_box_height, 4, 0.1f, 4.0f, "how tall each kind's box is, metres", "stalker spitter brute drone")
+TF(stalker_leap_min, 0.0f, 30.0f,
+   "a stalker leaps at a player at least this far away, metres")
+TF(stalker_leap_max, 0.0f, 30.0f,
+   "and at most this far")
+TF(stalker_leap_speed, 1.0f, 40.0f,
+   "how fast a stalker's leap goes sideways, metres per second")
+TF(stalker_leap_up_max, 0.0f, 30.0f,
+   "a stalker's leap rises at most this fast, metres per second")
+TI(stalker_leap_damage, 0, 1000,
+   "damage when a leaping stalker lands on the player (once a leap)")
+TF(stalker_leap_cooldown, 0.0f, 20.0f,
+   "seconds after a leap before a stalker leaps again")
+TF(stalker_land_time, 0.0f, 5.0f,
+   "seconds a stalker crouches after it lands")
+TF(spitter_near, 0.0f, 50.0f,
+   "a spitter backs off from a player nearer than this, metres")
+TF(spitter_far, 0.0f, 80.0f,
+   "a spitter comes closer to a player further than this (and shoots within it), metres")
+TF(brute_charge_min, 0.0f, 50.0f,
+   "a brute charges a player at least this far away, metres")
+TF(brute_charge_max, 0.0f, 80.0f,
+   "and at most this far")
+TF(brute_charge_speed, 1.0f, 10.0f,
+   "how fast a brute charges, metres per second (at most the player's move_speed)")
+TF(brute_charge_time, 0.1f, 10.0f,
+   "a brute's charge lasts at most this many seconds")
+TI(brute_charge_damage, 0, 1000,
+   "damage when a charging brute hits the player")
+TF(brute_charge_push, 0.0f, 50.0f,
+   "how hard a charging brute throws the player along its run, metres per second")
+TF(brute_charge_lift, 0.0f, 50.0f,
+   "and upwards, metres per second")
+TF(brute_charge_cooldown, 0.0f, 30.0f,
+   "seconds after a charge before a brute charges again")
+TF(brute_stun_time, 0.0f, 10.0f,
+   "seconds a brute stands stunned after charging into a wall")
+TF(drone_height, -5.0f, 20.0f,
+   "a drone hovers this far above the player's eye, metres")
+TF(drone_bob, 0.0f, 5.0f,
+   "how far a drone bobs up and down, metres")
+TF(drone_bob_rate, 0.0f, 20.0f,
+   "how fast it bobs, radians per second")
+TF(drone_near, 0.0f, 50.0f,
+   "a drone keeps at least this far from the player (sideways), metres")
+TF(drone_far, 0.0f, 80.0f,
+   "and at most this far (and shoots within it, and a half again)")
+TF(drone_strafe, 0.0f, 20.0f,
+   "how fast a drone slides sideways round the player, metres per second")
+TF(drone_strafe_time, 0.1f, 20.0f,
+   "every this many seconds a drone may turn its slide the other way")
+TF(drone_follow, 0.0f, 20.0f,
+   "how hard a drone steers back to its place, per second (metres per second for each metre off)")
+TF(drone_accel, 0.0f, 50.0f,
+   "how quickly a drone's speed follows what it wants, per second")
+TF(drone_fall_drag, 0.0f, 20.0f,
+   "the share of its sideways speed a falling (dead) drone loses per second")
+
+TSECTION("The monsters' shots")
+TFA(projectile_speed, 2, 0.5f, 100.0f, "how fast each shot flies (the acid: sideways, it arcs to land on the player), metres per second", "acid bolt")
+TFA(projectile_gravity, 2, 0.0f, 100.0f, "how hard each shot falls, metres per second per second", "acid bolt")
+TIA(projectile_damage, 2, 0, 1000, "damage of each shot that hits the player", "acid bolt")
+TF(projectile_life, 0.1f, 30.0f,
+   "a shot that has hit nothing in this many seconds is gone")
+
 TSECTION("What is seen of the fight (effects, the gun in view, pickups, the HUD)")
 TFA(effect_life, 4, 0.01f, 10.0f, "seconds each kind of effect lasts (at most; some go sooner)", "spark puff blood ember")
 TFA(effect_speed, 4, 0.0f, 50.0f, "how fast each kind is thrown out, metres per second (at most)", "spark puff blood ember")

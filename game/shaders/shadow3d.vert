@@ -20,7 +20,7 @@ const float NO_CAST_SEE = 0.5;   // see-through above this: a veil, not a solid 
 
 void main()
 {
-    float pattern = floor(in_material.y + 0.5);
+    float pattern = mod(floor(in_material.y + 0.5), 16.0);   // the code's pattern (depth3_material_code)
     if (pattern == PATTERN_SKY || in_material.x > NO_CAST_GLOW || in_material.z > NO_CAST_SEE) {
         gl_Position = vec4(4.0, 4.0, 0.5, 1.0);   // far outside the map: all three corners, so the triangle is dropped
         return;

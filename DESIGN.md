@@ -144,6 +144,14 @@ stay, glowing surfaces do not darken). The sky, the lamps, flames and shots cast
 player's hands. A planet's sky has slowly drifting clouds whose shadows pass over the ground, a sun with a glowing
 halo, fog that is thicker low down and glows with the sun's colour looking towards it. The space skies stay as they
 were; indoors the sun stays weak.
+Decided 2026-11-29: SURFACE DETAIL. Faint wear over the flat colours, never a new colour: a few greyscale pictures
+(scratched and grimy metal, small plating, concrete, grainy rock and sand, alien bark), generated with the local
+ComfyUI and made seamless, shade a surface a few percent lighter or darker and tilt its light a little (a faint
+relief). They are projected from the world position along the three axes, so brushes need no texture coordinates.
+Each material names its picture and strength (`game/level.c`, beside its colour); glowing materials and the hazard
+stripes stay clean, so the neon look is untouched. The aim is the clean lit look with a little age in it: not gritty,
+not the brown of the 1990s games. Strength, relief and the size of each repeat are tuned (`texture_detail_strength`,
+`texture_detail_bump`, `texture_tile`). A missing picture leaves its surfaces flat.
 
 Decided 2026-11-29: blasts, fire and hit feedback (game/explosion.c, game/barrel.c, game/effects_draw.c). A blast's
 damage falls off in a straight line to nothing at its radius, measured to the nearest point of a box; a wall between

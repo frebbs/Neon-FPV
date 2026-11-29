@@ -640,3 +640,12 @@ TF(door_light_radius, 0.0f, 20.0f,
    "how far a locked door's coloured strips light round it, metres (0: no light)")
 TF(door_light_strength, 0.0f, 10.0f,
    "how bright a locked door's light is")
+
+
+/* ---- Surface detail pictures (game/depth3d/depth3d_detail.c, scene3d.c) ---- */
+TSECTION("Surface detail pictures")
+TF(texture_detail_strength, 0.0f, 2.0f,
+   "how strongly the detail pictures (grime, grain) shade surfaces: 0 flat, 1 as designed")
+TF(texture_detail_bump, 0.0f, 8.0f,
+   "how much the detail pictures tilt the light on surfaces (a faint relief): 0 none")
+TFA(texture_tile, 5, 0.25f, 64.0f, "metres one repeat of each detail picture covers", "grime plating concrete rock organic")

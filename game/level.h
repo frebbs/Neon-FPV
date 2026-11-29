@@ -52,6 +52,29 @@ typedef struct MaterialDef {
 /* The row for 'm' (an out-of-range one gives MAT_WALL's). Static: never freed. */
 const MaterialDef *material_def(int m);
 
+/* SURFACE DETAIL: the greyscale pictures of fine wear laid over materials
+ * (game/depth3d/depth3d.h's details; the files: scene3d.c). A missing file
+ * leaves its surfaces flat, as they were before details. */
+typedef enum SurfaceDetail {
+    SURFACE_NONE,       /* no picture */
+    SURFACE_GRIME,      /* scuffed, scratched metal: decks, walls, hulls */
+    SURFACE_PLATING,    /* small plates with seams and rivets: trim, crates */
+    SURFACE_CONCRETE,   /* pores, stains, hairline cracks: old stone */
+    SURFACE_ROCK,       /* grainy rock and packed sand */
+    SURFACE_ORGANIC,    /* fibrous alien bark */
+    SURFACE_COUNT
+} SurfaceDetail;
+
+/* Which picture a material wears, and how strongly (1: as tuned by
+ * texture_detail_strength; up to 2). Design, kept in code beside the colours. */
+typedef struct MaterialDetail {
+    SurfaceDetail detail;
+    float         strength;
+} MaterialDetail;
+
+/* The detail of material 'm' (an out-of-range one gives MAT_WALL's). Static. */
+const MaterialDetail *material_detail(int m);
+
 enum { LEVEL_MAX_BRUSHES = 1024, LEVEL_MAX_LIGHTS = 96, LEVEL_MAX_THINGS = 64 };
 
 /* What stands in a level besides its brushes (stage 4): where monsters come

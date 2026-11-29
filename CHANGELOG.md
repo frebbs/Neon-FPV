@@ -105,6 +105,40 @@ way to an exit.
   `test_campaign.c` walks every route with the doors working (the outpost's route steps a little north of the
   walkway's middle); `test_level.c`'s tour stands the doors open.
 
+## Unreleased: surface detail textures
+**For a player:** surfaces show faint wear over their clean colours: fine scratches and grime on the decks, walls and
+hull plating, small plates and rivets on the trim and the crates, grain in the outpost's sand and rocks, pores and
+stains in the forest's ruins, and fibrous bark on the alien trees. The glowing materials (lamps, lava, glass, the
+toxic pool) and the hazard stripes stay as they were. The detail is a light shading and a faint relief in the light,
+not a new colour: the look stays clean and lit.
+
+**For a developer:**
+- `game/depth3d/depth3d_detail.c`: surface DETAIL pictures in a 2D array texture (1024 square, mipmaps made on the
+  CPU, one layer each), loaded once by `depth3_load_details`. Each picture is read as grey, evened out to a fixed
+  average and spread, and its slope stored beside it (red: the grey; green, blue: the slopes). A missing or unreadable
+  file leaves its layer flat and is never an error; with none, a 1 x 1 flat texture is bound.
+- `depth3d.frag`: `surface_detail` projects a picture from the world position along the three axes (triplanar,
+  weighted by the normal to the 4th power, explicit gradients taken before any branch), shades the albedo round 1.0
+  (about 6 % at one standard deviation, at strength 1) and tilts the normal by the slope. No UVs to author.
+- NO VERTEX GROWTH: a vertex's `pattern` float now carries a material code, pattern + 16 x detail + 256 x strength
+  step (`depth3_material_code`, 63 steps to 2.0); with no detail it is the pattern alone, as before.
+  `depth3_set_detail(d, detail, strength)` gives the polygons after it a detail, as `depth3_set_see_through` does;
+  `depth3_begin` resets it. `shadow3d.vert` reads the pattern from the code.
+- `game/level.h`: `SurfaceDetail` (grime, plating, concrete, rock, organic) and `material_detail(m)`, a table
+  beside the materials (`game/level.c`); `level_draw.c` sets each brush's detail into the level's cached faces.
+  `flora_draw.c`: bark, caps and stones (their rock-patterned faces) wear organic or rock detail.
+- Tunings: `texture_detail_strength` (1), `texture_detail_bump` (0.4), `texture_tile` (metres per repeat:
+  grime 4, plating 2, concrete 3, rock 3, organic 2). `scene3d_fill` hands them to the pass.
+- Assets: `assets/textures/*.png` (copied beside the program, `NEON_GAME_ASSET_FOLDERS`), generated with the local
+  ComfyUI (Z-Image-Turbo) and made seamless by `tools/make_textures.py`; prompts, seeds and the model's licence in
+  `assets/SOURCES.md` and `assets/licenses/` (both in the release).
+- Cost, Release build, the engine's benchmark: in a 1200 x 675 window the demo's frame is unchanged (0.93 ms on
+  average before and after); full screen at 3840 x 2160 the demo goes from 4.1 to 4.5 ms on average (p50 3.0 to
+  3.3 ms) and the title from 2.7 to 3.2 ms. Loading the five pictures takes about 60 ms at the first 3D frame (TD-020).
+- Tests (`tests/test_render.c`): the material code packs and unpacks, clamps and stays exact in a float; the detail
+  state; every material's detail is a known picture, glowing, invisible and striped materials have none, and the
+  level's faces wear them.
+
 ## 0.2.0 (2026-11-29, alpha): the campaign
 The second Linux release (`neon-fpv-0.2.0-linux-x86_64.tar.gz`): the campaign of three levels with its story and
 objectives, five kinds of monster, three weapons, Quake's movement, explosions, fire and shadows. Built on Neon Kit

@@ -48,7 +48,7 @@ MonsterView monster_view(Depth3 *d, const Monster *m, float alpha)
     if (m->state == MONSTER_DEAD) v.fall = 1.0f;
     v.pain = 0.0f;
     if (m->state == MONSTER_PAIN) {
-        v.pain = SDL_sinf(SDL_PI_F * SDL_clamp(v.t / SDL_max(tune.zombie_pain_time, 0.01f), 0.0f, 1.0f));
+        v.pain = SDL_sinf(SDL_PI_F * SDL_clamp(v.t / SDL_max(m->stunned ? tune.brute_stun_time : monster_stats(m->kind).pain_time, 0.01f), 0.0f, 1.0f));
     }
     return v;
 }

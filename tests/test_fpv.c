@@ -301,6 +301,13 @@ static void empty_fight(World *w)
     start_game(w, 7, DIFFICULTY_NORMAL);
     SDL_memset(w->monsters, 0, sizeof w->monsters);
     SDL_memset(w->pickups, 0, sizeof w->pickups);
+    SDL_memset(w->projectiles, 0, sizeof w->projectiles);
+    /* No exit pads either (actors_draw draws them): only what a test places. */
+    int kept = 0;
+    for (int i = 0; i < w->level.thing_count; i++) {
+        if (w->level.things[i].type != THING_EXIT) w->level.things[kept++] = w->level.things[i];
+    }
+    w->level.thing_count = kept;
     effects_clear(&w->effects);
     w->last_volley.count = 0;
 }

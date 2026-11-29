@@ -105,7 +105,7 @@ static StalkerPose stalker_pose(const MonsterView *v, const Monster *m)
         p.v[S_JAW] = 0.75f;
         return stalker_mix(&run, &p, draw_smooth(v->t / 0.12f));
     case MONSTER_ATTACK: {   /* both claws up, then slashing down */
-        const float windup = tune.zombie_windup;
+        const float windup = monster_stats(m->kind).windup;
         p.v[S_ARM_L] = p.v[S_ARM_R] = v->t < windup ? -2.6f : -0.3f;
         p.v[S_ELBOW_L] = p.v[S_ELBOW_R] = v->t < windup ? -0.8f : -0.1f;
         p.v[S_HUNCH] = v->t < windup ? 0.7f : 1.2f;

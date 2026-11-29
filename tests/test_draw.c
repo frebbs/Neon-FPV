@@ -90,7 +90,10 @@ static void test_sizes(void)
     CHECK(spitter.hi.y > 0.9f && spitter.hi.y < 1.5f && spitter.hi.x - spitter.lo.x > 1.1f);
     CHECK(brute.hi.y > 2.1f && brute.hi.y < 2.8f && brute.hi.y > stalker.hi.y + 0.6f);
     CHECK(drone.hi.x - drone.lo.x > 0.6f && drone.hi.x - drone.lo.x < 1.2f && drone.hi.y - drone.lo.y < 0.6f);
-    for (int k = 0; k < MONSTER_KIND_COUNT; k++) {   /* lying down (or slumped), the drone on the floor */
+    /* Lying down (or slumped). Not the drone: it hangs where its box is, and
+     * its fall to the floor is the rules' (tests/test_kinds.c). */
+    for (int k = 0; k < MONSTER_KIND_COUNT; k++) {
+        if (k == MONSTER_DRONE) continue;
         const Drawn up = draw_kind((MonsterKind)k, MONSTER_CHASE, 0.0f);
         const Drawn dead = draw_kind((MonsterKind)k, MONSTER_DEAD, 1.0f);
         CHECK(dead.hi.y < 1.25f && dead.hi.y < up.hi.y * 0.85f);

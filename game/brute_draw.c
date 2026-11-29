@@ -112,10 +112,10 @@ static BrutePose brute_pose(const MonsterView *v, const Monster *m)
         down.v[B_ELBOW_L] = down.v[B_ELBOW_R] = -0.1f;
         down.v[B_HUNCH] = 0.65f;
         down.v[B_SPLAY] = 0.05f;
-        const float windup = tune.zombie_windup, strike = 0.12f;
+        const float windup = monster_stats(m->kind).windup, strike = 0.12f;
         if (v->t < windup) return brute_mix(&walk, &up, draw_smooth(v->t / windup));
         if (v->t < windup + strike) return brute_mix(&up, &down, draw_smooth((v->t - windup) / strike));
-        return brute_mix(&down, &walk, draw_smooth((v->t - windup - strike) / tune.zombie_recover));
+        return brute_mix(&down, &walk, draw_smooth((v->t - windup - strike) / monster_stats(m->kind).recover));
     }
     case MONSTER_PAIN: {
         BrutePose hit = walk;

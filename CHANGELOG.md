@@ -17,6 +17,8 @@ as solid lit faces: the mouse looks round, W A S D move, Space and Ctrl fly up a
   (`game/shaders/depth3d.vert`, `.frag`, compiled by `game.cmake`).
 - `game/brush3d/` (an engine candidate): convex brushes of planes, their faces by clipping.
 - `game/level*.c`: materials, level-building helpers (box, ramp, stairs, prism, light) and the hangar.
+- Needs Neon Kit 0.26: the game's shaders are listed in `NEON_GAME_SHADERS`, and the 3D pass's GPU objects are
+  released at shutdown through `GAME_GPU_SHUTDOWN` (`fpv_gpu_shutdown`), so an ASan run exits clean.
 - The game's own controls (`game/actions.def`) with mouse-look (`GAME_MOUSE_LOOK`); new tuning numbers for the
   camera, flight, fog and crosshair; the template's pods, shots and waves removed; new tests.
 

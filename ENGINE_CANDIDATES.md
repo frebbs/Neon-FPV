@@ -10,7 +10,11 @@ with no game includes, caller-owned fixed-size state, engine-style comments and 
 without rewriting.
 
 ## Moved to the engine
-None yet.
+| What | Engine version | In the engine |
+|---|---|---|
+| A list for a game's own shaders | 0.26 | `NEON_GAME_SHADERS` in `game.cmake` (this game's `game/shaders/depth3d.*`). |
+| A hook to release a game's GPU objects at shutdown | 0.26 | `GAME_GPU_SHUTDOWN(gpu)` (this game's `fpv_gpu_shutdown`, `game/world_draw.c`). |
+| The recipe for a game's own GPU pass | 0.26 | docs/MAKING_A_GAME.md, "A GPU pass of your own", with `game/depth3d/` as the worked example. |
 
 ## Next candidates (game code now, generic in idea)
 | Code | Would be in the engine | What it is | Status |
@@ -22,6 +26,4 @@ None yet.
 | Gap | Found by | Workaround in the game |
 |---|---|---|
 | No depth buffer: the renderer draws 2D triangles in order; a 3D scene is sorted far to near (`painter3d.h`), which fails for rooms seen from inside. | Neon FPV, stage 1 | `game/depth3d/` records its own pass on `Renderer.cmd` between begin and end frame and hands its picture to the batch with `renderer_sprite`. |
-| No contract for a game's own GPU work: the game reaches into `Renderer` fields (`gpu`, `cmd`, `scene_width`, `collecting`), which are not documented as part of the contract. | Neon FPV, stage 1 | Reads them directly (TD-002). |
-| No hook to release a game's GPU objects before the device is destroyed (`app_shutdown`). Under ASan the Vulkan driver's small allocations for the game's render targets show as leaks at exit. | Neon FPV, stage 1 | None yet (TD-001): proposed `GAME_GPU_SHUTDOWN(gpu)`, called after `SDL_WaitForGPUIdle` and before `renderer_shutdown`. |
-| No list for a game's own shaders (`NEON_SHADERS` is the engine's). | Neon FPV, stage 1 | `game.cmake` compiles `game/shaders/*` into the engine's build shader folder and adds its target as a dependency of `neon_shaders`. Proposed: `NEON_GAME_SHADERS`. |
+| No contract for a game's own GPU work beyond the recipe: the game reaches into `Renderer` fields (`gpu`, `cmd`, `scene_width`, `collecting`), which the recipe names but no function wraps. | Neon FPV, stage 1 | Reads them directly (TD-002); paid when `depth3d` moves into the engine. |

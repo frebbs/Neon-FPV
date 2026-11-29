@@ -7,9 +7,10 @@
  *
  * The 3D scene goes through the game's depth-buffered pass (game/depth3d/):
  * it needs GPU objects, made the first time a real frame is drawn and kept
- * for the whole run (TECH_DEBT.md TD-001: nothing releases them before the
- * device goes, as the engine has no hook for that yet). A collecting
- * renderer (the engine's drawing tests) has no GPU: then only the HUD draws.
+ * for the whole run; the engine's shutdown hands them back through
+ * GAME_GPU_SHUTDOWN (fpv_gpu_shutdown, below) before it destroys the device.
+ * A collecting renderer (the engine's drawing tests) has no GPU: then only
+ * the HUD draws.
  * ============================================================================= */
 #include "game/world.h"
 
@@ -18,6 +19,7 @@
 #include "core/config.h"
 #include "core/tuning.h"
 #include "game/depth3d/depth3d.h"
+#include "game/game_info.h"   /* fpv_gpu_shutdown: the GAME_GPU_SHUTDOWN hook */
 #include "game/level_draw.h"
 #include "render/font.h"
 #include "ui/hud.h"   /* hud_size: bigger with Settings > Accessibility > HUD SIZE */
@@ -111,4 +113,11 @@ void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, flo
     renderer_set_offset(r, vec2(0.0f, 0.0f));   /* the HUD never shakes */
     draw_crosshair(r);
     draw_hud(w, r);
+}
+
+void fpv_gpu_shutdown(struct SDL_GPUDevice *gpu)
+{
+    (void)gpu;   /* the Depth3 remembers the device it was made on */
+    depth3_shutdown(&g_depth);
+    g_depth_tried = false;   /* a later frame (none, after shutdown) would make them again */
 }

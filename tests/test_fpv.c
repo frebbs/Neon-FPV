@@ -16,6 +16,7 @@
 #include "game/demo_bot.h"
 #include "game/depth3d/depth3d.h"
 #include "game/brush3d/brush3d.h"
+#include "game/game_info.h"   /* fpv_gpu_shutdown */
 #include "game/level_draw.h"
 #include "states/state.h"   /* howto_*: the HOW TO PLAY pages */
 
@@ -129,6 +130,12 @@ static void test_collect(void)
     depth3_end(&d, NULL, NULL);
     depth3_triangle(&d, &buffer[0], &buffer[1], &buffer[2]);   /* outside a frame: refused */
     CHECK(d.count == 12 && d.dropped == 6);
+    /* Shutting down is safe on a collecting Depth3, on a zeroed one, and
+     * through the engine's hook before any frame made GPU objects. */
+    depth3_shutdown(&d);
+    CHECK(d.vertices == NULL && !d.collecting);
+    depth3_shutdown(&d);
+    fpv_gpu_shutdown(NULL);
 }
 
 /* ---- The level ---------------------------------------------------------------- */

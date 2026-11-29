@@ -1,0 +1,13 @@
+.idea/
+cmake-build-*/
+build/
+*.o
+compile_commands.json
+*.raw
+# Private notes (not for the repository)
+NOTES.local.md
+REVIEW.md
+# Asset candidates waiting to be picked (cleared once approved)
+review/
+# Claude Code's local folder (agents' worktrees)
+.claude/

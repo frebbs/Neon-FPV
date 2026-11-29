@@ -7,7 +7,9 @@
  * to the hangar's gallery and up the ramp to its deck, from every place a
  * zombie rises; never in lava on the way. Then its blows (only in reach and
  * in sight), pain, death and the body cleared away, keeping bodies apart,
- * and the same seed giving the same walk.
+ * and the same seed giving the same walk. The nav built a share at a time
+ * and searched to a budget (the level-start hitch, TD-007) gives the same
+ * map and the same walks.
  * A Level and a Nav are big: 'static', in the program's memory, not on the
  * stack.
  * ============================================================================= */
@@ -144,6 +146,39 @@ static void test_nav_hangar(void)
     level_clear(&empty);
     nav_build(&g_nav, &empty);
     CHECK(g_nav.built && g_nav.node_count == 0 && nav_find(&g_nav, vec3(0, 0, 0), 1.0f) < 0);
+}
+
+/* TD-007: the nav built a few blocks at a time is the nav built in one go,
+ * node for node; a search held to a budget of nodes per call goes on where
+ * it stopped and ends with the same walk as a whole search. */
+static void test_nav_spread(void)
+{
+    static Nav whole;
+    level_build_hangar(&g_level);
+    nav_build(&whole, &g_level);
+    nav_build_begin(&g_nav, &g_level);
+    int calls = 0;
+    while (!nav_build_step(&g_nav, &g_level, 3)) {
+        CHECK(nav_find(&g_nav, vec3(10, 0, 10), 0.5f) < 0);   /* half built: it finds nothing yet */
+        calls++;
+    }
+    printf("  hangar nav spread over %d steps of 3 blocks\n", calls + 1);
+    CHECK(calls > 1 && g_nav.built && g_nav.node_count == whole.node_count);
+    CHECK(SDL_memcmp(g_nav.nodes, whole.nodes, sizeof(NavNode) * (size_t)whole.node_count) == 0);
+    CHECK(SDL_memcmp(g_nav.col_count, whole.col_count, sizeof whole.col_count) == 0);
+
+    const int from = nav_find(&g_nav, vec3(10, 0, 10), 0.5f), to = nav_find(&g_nav, vec3(17, 4, 10), 0.5f);
+    nav_flow(&whole, to);
+    nav_select(&g_nav, to);
+    int ticks = 0;
+    do {
+        nav_budget(&g_nav, 200);   /* as the World gives it each tick */
+        nav_reach(&g_nav, from);
+        ticks++;
+    } while (!nav_known(&g_nav, from) && ticks < 1000);
+    CHECK(ticks > 1 && nav_known(&g_nav, from));
+    CHECK(SDL_fabsf(nav_walk(&g_nav, from) - nav_walk(&whole, from)) < 0.001f);
+    nav_budget(&g_nav, -1);
 }
 
 /* The pit level: only the bridge links one side to the other. */
@@ -487,6 +522,7 @@ int main(void)
     printf("test_monster\n");
     test_nav_hangar();
     test_nav_pit();
+    test_nav_spread();
     test_open_floor();
     test_round_wall();
     test_dead_end();

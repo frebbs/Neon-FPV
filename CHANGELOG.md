@@ -4,6 +4,10 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: the art's licence
+**For a developer:** the generated pictures (`assets/textures/`) are CC BY-NC 4.0 (`assets/LICENSE`, shipped in the
+release beside `assets/SOURCES.md`), as Neon Skimmer's art is; the code stays MIT. Decided 2026-11-29.
+
 ## Unreleased: Neon Kit 0.27
 **For a player:** the view turns with the mouse between game ticks: no tick of lag.
 

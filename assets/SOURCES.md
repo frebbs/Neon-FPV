@@ -6,7 +6,7 @@ with **Z-Image-Turbo** (text to image, 1024 x 1024, 8 steps, cfg 1, sampler `res
 CLI derives a key's seed from the project's, so a key always remakes its picture), then made into a seamless
 greyscale tile by `tools/make_textures.py`. Two or three candidates were made for each and the one named here was
 chosen by eye (the first metal and concrete prompts came out nearly blank; the prompts below are the second or third
-wording). Licences: [licenses/README.md](licenses/README.md).
+wording). Licences: [licenses/README.md](licenses/README.md) (the models); the pictures themselves are CC BY-NC 4.0 ([LICENSE](LICENSE)).
 
 ## Processing (tools/make_textures.py)
 

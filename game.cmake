@@ -55,6 +55,7 @@ set(NEON_GAME_SOURCES
         game/level.c
         game/level_hangar.c
         game/level_outpost.c
+        game/level_station.c
         game/level_draw.c
         game/depth3d/depth3d.c
         game/brush3d/brush3d.c
@@ -68,4 +69,4 @@ set(NEON_GAME_SHADERS
 )
 
 # The game's own tests (tests/test_<name>.c in this folder).
-set(NEON_GAME_TESTS fpv move combat monster level)
+set(NEON_GAME_TESTS fpv move combat monster level campaign)

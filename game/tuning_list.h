@@ -308,3 +308,11 @@ TF(title_scene_dim, 0.0f, 1.0f,
    "the title backdrop: how much the hangar is darkened under the menus (0 = not at all)")
 TF(vector_line_width, 0.5f, 20.0f,
    "line width of the vector shapes (GRAPHICS = VECTORS), units")
+
+/* ---- The campaign (game/campaign.c, the HUD's banners) ---------------------- */
+TF(exit_radius, 0.2f, 10.0f,
+   "how near a level's exit pad the player's feet must come to leave the level, metres")
+TI(level_bonus, 0, 100000,
+   "points for finishing a level (x the difficulty's multiplier)")
+TF(level_banner_time, 0.0f, 30.0f,
+   "seconds the level's number and name stay on the HUD at its start")

@@ -21,6 +21,7 @@
 #include "game/shotgun.h"
 #include "game/pickup.h"
 #include "game/monster.h"
+#include "game/combat.h"   /* combat_level_start: a test level's nav, pickups and monsters */
 
 static bool near_f(float a, float b, float eps)
 {
@@ -310,6 +311,10 @@ static void test_shoot_zombie(void)
     World *w = &g_world;
     Input in = { 0 };
     start_game(w, 1, DIFFICULTY_NORMAL);
+    /* The hangar: it places no monsters, so stage 4's one zombie at a time rises there. */
+    level_build_hangar(&w->level);
+    pmove_spawn(&w->player, w->level.spawn, w->level.spawn_yaw);
+    combat_level_start(w);
     run_ticks(w, &in, 30);   /* settle onto the ground */
     w->player.yaw = w->player.prev_yaw = 0.0f;   /* face north (+z), where the zombie stands */
     w->player.pitch = w->player.prev_pitch = 0.0f;
@@ -356,6 +361,7 @@ static void start_in_lava(World *w)
     l->spawn = vec3(0, 0.05f, 0);
     l->spawn_yaw = 0.0f;
     pmove_spawn(&w->player, l->spawn, l->spawn_yaw);
+    combat_level_start(w);   /* its nav; the campaign's monsters cleared away */
 }
 
 /* The lava hurts at once, then kills; after tune.death_time a life goes and

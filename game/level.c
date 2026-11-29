@@ -119,6 +119,18 @@ void level_thing(Level *l, ThingType type, Vec3 pos, float yaw)
     l->things[l->thing_count++] = (LevelThing){ .type = type, .pos = pos, .yaw = yaw };
 }
 
+void level_monster(Level *l, int kind, Vec3 pos, float yaw)
+{
+    const int before = l->thing_count;
+    level_thing(l, THING_MONSTER, pos, yaw);
+    if (l->thing_count > before) l->things[before].kind = kind;   /* added (not refused by a full array) */
+}
+
+void level_exit(Level *l, Vec3 pos)
+{
+    level_thing(l, THING_EXIT, pos, 0.0f);
+}
+
 bool level_point_solid(const Level *l, Vec3 p, float margin)
 {
     for (int i = 0; i < l->brush_count; i++) {

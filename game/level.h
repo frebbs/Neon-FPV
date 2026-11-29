@@ -155,6 +155,13 @@ void level_route(Level *l, float x, float z, float seconds, bool hop);
 /* A thing (a monster's spawn point, a pickup) standing at 'pos'. */
 void level_thing(Level *l, ThingType type, Vec3 pos, float yaw);
 
+/* A monster of 'kind' (a MonsterKind, game/monster.h) standing at 'pos' at
+ * the level's start, facing 'yaw' (a THING_MONSTER). */
+void level_monster(Level *l, int kind, Vec3 pos, float yaw);
+
+/* The level's way out (a THING_EXIT): a pad on the floor at 'pos'. */
+void level_exit(Level *l, Vec3 pos);
+
 /* True if 'p' is inside any brush, deeper than 'margin'. */
 bool level_point_solid(const Level *l, Vec3 p, float margin);
 
@@ -181,6 +188,11 @@ void level_build_hangar(Level *l);
  * walk into, a tower and a walkway to its roof, a lava fissure with a
  * bridge, a mesa with antenna masts, mountains on the horizon. */
 void level_build_outpost(Level *l);
+
+/* The station (level_station.c): the campaign's second level, inside a
+ * space station: an airlock, a reactor room round a coolant pit with
+ * catwalks along its walls, and a cargo bay with a window on space. */
+void level_build_station(Level *l);
 
 /* The level a game is played in (world_start builds it): the outpost. */
 void level_build_play(Level *l);

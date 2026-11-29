@@ -184,3 +184,22 @@ void combat_tick(World *w, const Input *in, float dt)
     }
     campaign_tick(w, dt);
 }
+
+void combat_level_start(World *w)
+{
+    effects_clear(&w->effects);
+    nav_build(&w->nav, &w->level);
+    SDL_memset(w->pickups, 0, sizeof w->pickups);
+    const Level *l = &w->level;
+    int n = 0;
+    for (int i = 0; i < l->thing_count && n < PICKUP_MAX; i++) {
+        const LevelThing *t = &l->things[i];
+        if (t->type >= THING_HEALTH && t->type < THING_TYPE_COUNT) {
+            pickup_place(&w->pickups[n++], (PickupType)(t->type - THING_HEALTH), t->pos);
+        }
+    }
+    w->zombie_clock = 1.0f;
+    w->dead = false;
+    w->protect_time = 0.0f;
+    campaign_populate(w);
+}

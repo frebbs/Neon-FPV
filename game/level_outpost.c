@@ -573,6 +573,18 @@ static void build_things(Level *l)
     level_terminal(l, vec3(-1.6f, FLOOR_TOP, 16.0f), PI * 0.5f);
     level_terminal(l, vec3(-31.0f, DECK_TOP, 21.2f), PI);
     level_beacon(l, vec3(-36.8f, DECK_TOP + 9.45f, 20.8f));
+
+    /* Explosive barrels by the monsters (game/barrel.h): a stack on the way
+     * in, by the fissure's brute, by the drone's pad, by the far brute;
+     * braziers burning along the way. */
+    static const float BARRELS[][2] = {
+        { -11.0f, -18.0f }, { -10.2f, -18.6f }, { -9.5f, -17.7f }, { -16.0f, -10.0f }, { 24.0f, 4.0f },
+        { 24.8f, 4.6f }, { 12.0f, -23.0f }, { 12.8f, -22.4f }, { 39.0f, -34.0f }, { 39.8f, -34.7f },
+    };
+    for (int i = 0; i < (int)SDL_arraysize(BARRELS); i++) level_thing(l, THING_BARREL, vec3(BARRELS[i][0], 0, BARRELS[i][1]), 0);
+    level_thing(l, THING_FIRE, vec3(-18, 0, -30), 0);
+    level_thing(l, THING_FIRE, vec3(14, 0, -11), 0);
+    level_thing(l, THING_FIRE, vec3(28, 0, 6), 0);
 }
 
 /* The bot's walk: to the airlock, through the hall and out of its east

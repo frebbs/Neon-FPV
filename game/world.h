@@ -49,6 +49,7 @@
 #include "game/effects.h"
 #include "game/projectile.h"
 #include "game/campaign.h"
+#include "game/barrel.h"
 
 /* kit: the screens ask for PHASE_PLAYING (play time counts) and
  * PHASE_GAME_OVER (the score tables, "play again"). */
@@ -114,6 +115,7 @@ typedef struct World {
     Projectile projectiles[PROJECTILE_MAX];   /* the monsters' shots in flight */
     Campaign   campaign;            /* which level, and how it goes (game/campaign.h) */
     Rng        fx_rng;              /* the effects' own randomness: never changes how the game plays */
+    Hazards    hazards;             /* explosive barrels, fires, blast flashes (game/barrel.h) */
 
     /* For the DRAWING only (the rules never read them): the mouse's motion
      * since the last tick (fpv_frame_input), and whether the last tick

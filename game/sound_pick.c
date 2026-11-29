@@ -9,10 +9,12 @@
  *   EVT_SHOT_FIRED   the shotgun's boom, not the engine's "pew"
  *   EVT_MONSTER_FIRE a drone's bolt zaps; a spitter's acid hisses (the row)
  *   EVT_PROJECTILE_HIT louder when it struck the player (value 1)
+ *   EVT_EXPLOSION    quieter the farther away (value: metres), never silent
  * Runs on the main thread from the event bus; it only reads the event.
  * ============================================================================= */
 #include "game/game_info.h"
 
+#include <SDL3/SDL.h>   /* SDL_clamp */
 #include "game/projectile.h"
 
 bool fpv_sound_for_event(const GameEvent *e, SfxId *id, float *volume)
@@ -27,6 +29,9 @@ bool fpv_sound_for_event(const GameEvent *e, SfxId *id, float *volume)
         break;
     case EVT_PROJECTILE_HIT:
         if (e->value == 1) *volume = 0.9f;
+        break;
+    case EVT_EXPLOSION:
+        *volume = 1.0f - 0.75f * SDL_clamp((float)e->value / 60.0f, 0.0f, 1.0f);
         break;
     default: break;
     }

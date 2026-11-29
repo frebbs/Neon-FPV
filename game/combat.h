@@ -23,5 +23,12 @@ void combat_level_start(World *w);
 /* One tick of the fight, after the player has moved. */
 void combat_tick(World *w, const Input *in, float dt);
 
+/* A monster killed by anything but the shotgun (a blast): its points, the
+ * count, the effects and events, as for a shot. */
+void combat_monster_killed(World *w, const Monster *m);
+
+/* Damage to the player from anything (armour, the flash, dying). */
+void combat_hurt_player(World *w, int amount);
+
 /* The emit of world.c, shared. */
 void world_emit(World *w, EventType type, int value);

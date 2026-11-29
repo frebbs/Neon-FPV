@@ -107,6 +107,15 @@ player's hands. A planet's sky has slowly drifting clouds whose shadows pass ove
 halo, fog that is thicker low down and glows with the sun's colour looking towards it. The space skies stay as they
 were; indoors the sun stays weak.
 
+Decided 2026-11-29: blasts, fire and hit feedback (game/explosion.c, game/barrel.c, game/effects_draw.c). A blast's
+damage falls off in a straight line to nothing at its radius, measured to the nearest point of a box; a wall between
+the heart and a thing shelters it. The player takes half of their own blast and is thrown by any (a rocket jump).
+Explosive barrels (red, a hazard band) stand by the monsters; shot until their health runs out they go off a moment
+later, and a blast lights the barrels in its reach, so a row goes off one by one. Braziers and vents along the lava
+burn with flames, smoke and a flickering light. With no see-through in the 3D pass, every effect is a solid shape that
+shrinks as it fades: bright fireballs (they bloom), dark smoke, tumbling debris that bounces, a shock ring on the
+floor; a white glint where a pellet strikes.
+
 ## Sound and music
 Open.
 

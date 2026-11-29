@@ -28,3 +28,4 @@ GAME_EVENT(CAMPAIGN_WON, "campaign_won")   /* the last level's exit */
 GAME_EVENT(OBJECTIVE_STEP, "objective_step") /* a terminal was switched on; value = how many are on now */
 GAME_EVENT(OBJECTIVE_DONE, "objective_done") /* the level's last terminal: its exit opens; value = the level's number */
 GAME_EVENT(EXIT_LOCKED, "exit_locked")       /* the player stepped onto a locked exit; value = terminals still off */
+GAME_EVENT(EXPLOSION, "explosion")         /* a blast (a barrel, a rocket); value = its distance from the player, metres */

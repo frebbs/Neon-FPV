@@ -7,6 +7,8 @@
  * a little), slow down in the air, move, and age; an effect whose age has
  * reached its life is put out. How long, how fast, how big, how heavy and
  * how slowed each kind is: tune.effect_* (one column per kind).
+ * An effect given a floor (a blast's debris) bounces on it, losing most of
+ * its speed each time.
  * ============================================================================= */
 #include "game/effects.h"
 
@@ -45,7 +47,23 @@ void effects_burst(Effects *e, EffectKind kind, Vec3 pos, Vec3 normal, int count
         f->age = 0.0f;
         f->life = tune.effect_life[kind] * rng_float_range(rng, 0.6f, 1.0f);
         f->size = tune.effect_size[kind] * rng_float_range(rng, 0.7f, 1.3f);
+        f->floor_y = EFFECT_NO_FLOOR;
+        f->spin = rng_float_range(rng, 0.0f, 6.28f);
     }
+}
+
+Effect *effects_spawn(Effects *e, EffectKind kind, Vec3 pos, Vec3 vel, Rng *rng)
+{
+    if (kind < 0 || kind >= EFFECT_KIND_COUNT) kind = EFFECT_PUFF;
+    Effect *f = &e->items[e->next];
+    e->next = (e->next + 1) % EFFECT_MAX;
+    *f = (Effect){
+        .active = true, .kind = kind, .pos = pos, .prev_pos = pos, .vel = vel, .age = 0.0f,
+        .life = tune.effect_life[kind] * rng_float_range(rng, 0.75f, 1.0f),
+        .size = tune.effect_size[kind] * rng_float_range(rng, 0.8f, 1.2f),
+        .floor_y = EFFECT_NO_FLOOR, .spin = rng_float_range(rng, -12.0f, 12.0f),
+    };
+    return f;
 }
 
 void effects_tick(Effects *e, float dt)
@@ -58,6 +76,12 @@ void effects_tick(Effects *e, float dt)
         /* The air slows it: a share of the speed lost per second (never more than all of it). */
         f->vel = vec3_scale(f->vel, SDL_max(0.0f, 1.0f - tune.effect_drag[f->kind] * dt));
         f->pos = vec3_add(f->pos, vec3_scale(f->vel, dt));
+        if (f->pos.y < f->floor_y && f->vel.y < 0.0f) {
+            /* A bounce: up again with a third of the speed it fell at, and slowed along the floor. */
+            f->pos.y = f->floor_y;
+            f->vel = vec3(f->vel.x * 0.5f, -f->vel.y * 0.35f, f->vel.z * 0.5f);
+            f->spin *= 0.5f;
+        }
         f->age += dt;
         if (f->age >= f->life) f->active = false;
     }

@@ -206,6 +206,7 @@ void world_cheat_set_noclip(World *w, bool on)
 void fpv_dev_keys(World *w, const Input *in)
 {
     if (input_pressed(in, ACTION_DEV_GAME_1)) world_cheat_set_noclip(w, !w->player.noclip);
+    fx_dev_tick(w);   /* NEON_FPV_FX: barrels going off before the player (game/fx_dev.c) */
 }
 
 void world_cheat_clear_wave(World *w)

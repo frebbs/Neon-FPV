@@ -62,6 +62,8 @@ typedef enum ThingType {
     THING_ARMOUR_YELLOW,
     THING_TERMINAL,        /* the objective: a console to switch on with USE (yaw: where its screen faces; game/objective.h) */
     THING_BEACON,          /* the objective: a lamp that lights once the level's terminals are all on */
+    THING_BARREL,          /* an explosive barrel standing here (game/barrel.h) */
+    THING_FIRE,            /* a burning brazier: flames, smoke, a flickering light (game/barrel.h) */
     THING_TYPE_COUNT
 } ThingType;
 

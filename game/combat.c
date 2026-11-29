@@ -34,6 +34,7 @@ void combat_start(World *w)
     }
     w->zombie_clock = 1.0f;   /* the first one a moment after the start */
     campaign_populate(w);
+    hazards_start(w);
 }
 
 int world_monsters_alive(const World *w)
@@ -128,6 +129,7 @@ static void tick_shot(World *w, const Input *in)
     depth3_camera_axes(p->yaw, p->pitch, &fwd, &right, &up);
     Volley *v = &w->last_volley;
     shotgun_fire(&w->gun, &w->level, world_eye(w, 1.0f), fwd, right, up, targets, count, &w->rng, v);
+    hazards_take_volley(w, v);   /* pellets that stop on a barrel first (game/barrel.h) */
     w->volley_age = 0.0f;
     world_emit(w, EVT_SHOT_FIRED, 0);
     shake_add(&w->shake, 0.15f, 1.0f);
@@ -216,6 +218,7 @@ void combat_tick(World *w, const Input *in, float dt)
     tick_shot(w, in);
     tick_monsters(w, dt);
     tick_projectiles(w, dt);
+    hazards_tick(w, dt);
     Player *p = &w->player;
     hurt_player(w, vitals_lava(&w->vitals, p->in_lava && !w->dead, dt));
     const Vec3 centre = pmove_centre(p->pos, p->crouched), half = pmove_half(p->crouched);
@@ -245,4 +248,16 @@ void combat_level_start(World *w)
     w->dead = false;
     w->protect_time = 0.0f;
     campaign_populate(w);
+    hazards_start(w);
+}
+
+/* For the blasts (game/explosion.c): the same kill and hurt as a shot's and a blow's. */
+void combat_monster_killed(World *w, const Monster *m)
+{
+    monster_killed(w, m);
+}
+
+void combat_hurt_player(World *w, int amount)
+{
+    hurt_player(w, amount);
 }

@@ -291,11 +291,11 @@ TF(projectile_life, 0.1f, 30.0f,
    "a shot that has hit nothing in this many seconds is gone")
 
 TSECTION("What is seen of the fight (effects, the gun in view, pickups, the HUD)")
-TFA(effect_life, 4, 0.01f, 10.0f, "seconds each kind of effect lasts (at most; some go sooner)", "spark puff blood ember")
-TFA(effect_speed, 4, 0.0f, 50.0f, "how fast each kind is thrown out, metres per second (at most)", "spark puff blood ember")
-TFA(effect_size, 4, 0.001f, 1.0f, "how big each kind is, metres", "spark puff blood ember")
-TFA(effect_gravity, 4, -50.0f, 100.0f, "how hard each kind falls, metres per second per second (below 0: it rises)", "spark puff blood ember")
-TFA(effect_drag, 4, 0.0f, 50.0f, "the share of its speed each kind loses per second in the air", "spark puff blood ember")
+TFA(effect_life, 10, 0.01f, 10.0f, "seconds each kind of effect lasts (at most; some go sooner)", "spark puff blood ember fireball smoke flame debris shockwave glint")
+TFA(effect_speed, 10, 0.0f, 50.0f, "how fast each kind is thrown out, metres per second (at most)", "spark puff blood ember fireball smoke flame debris shockwave glint")
+TFA(effect_size, 10, 0.001f, 20.0f, "how big each kind is, metres", "spark puff blood ember fireball smoke flame debris shockwave glint")
+TFA(effect_gravity, 10, -50.0f, 100.0f, "how hard each kind falls, metres per second per second (below 0: it rises)", "spark puff blood ember fireball smoke flame debris shockwave glint")
+TFA(effect_drag, 10, 0.0f, 50.0f, "the share of its speed each kind loses per second in the air", "spark puff blood ember fireball smoke flame debris shockwave glint")
 TF(tracer_time, 0.0f, 1.0f,
    "seconds the pellets' tracers show after a shot")
 TF(tracer_width, 0.0001f, 0.05f,
@@ -461,3 +461,56 @@ TF(fog_falloff, 0.0f, 1.0f,
    "how fast the fog thins with height, per metre (0 = as thick at every height)")
 TF(sun_scatter, 0.0f, 4.0f,
    "how much the fog glows with the sun's colour, looking towards the sun")
+/* ---- Blasts, barrels and fires (game/explosion.c, game/barrel.c, game/effects_draw.c) ---- */
+TF(blast_self_share, 0.0f, 1.0f,
+   "the share of the damage the player takes from their own blast")
+TF(blast_push, 0.0f, 60.0f,
+   "how hard a blast throws the player at its heart, metres per second")
+TF(blast_shake, 0.0f, 1.0f,
+   "the screen shake of a blast at the player's feet (0..1)")
+TF(blast_shake_range, 0.1f, 200.0f,
+   "how far away a blast still shakes the screen, metres")
+TI(blast_fireballs, 0, 64,
+   "fireballs a blast throws out (besides the big one at its heart)")
+TI(blast_smoke, 0, 64,
+   "puffs of smoke a blast leaves")
+TI(blast_debris, 0, 64,
+   "hot chunks a blast throws out")
+TI(blast_sparks, 0, 128,
+   "sparks a blast throws out (half as many embers)")
+TF(blast_ring_reach, 0.0f, 4.0f,
+   "how far the shock ring runs along the floor, times the blast's radius")
+TF(blast_light_radius, 0.0f, 60.0f,
+   "how far a blast's flash lights, times its radius / 6")
+TF(blast_light_strength, 0.0f, 50.0f,
+   "how bright a blast's flash is at its start")
+TF(blast_light_time, 0.01f, 5.0f,
+   "seconds a blast's flash takes to fade")
+TI(barrel_health, 1, 1000,
+   "the damage a barrel takes before it goes off")
+TF(barrel_half_width, 0.05f, 2.0f,
+   "a barrel's half width, metres")
+TF(barrel_height, 0.1f, 4.0f,
+   "a barrel's height, metres")
+TF(barrel_shot_fuse, 0.0f, 5.0f,
+   "seconds from a barrel's last hit to its blast")
+TF(barrel_chain_delay, 0.0f, 5.0f,
+   "seconds from a blast to a barrel beside it going off (more the farther it was)")
+TF(barrel_blast_radius, 0.1f, 30.0f,
+   "how far a barrel's blast reaches, metres")
+TF(barrel_blast_damage, 0.0f, 500.0f,
+   "a barrel's blast's damage at its heart")
+TF(brazier_height, 0.0f, 3.0f,
+   "how high a brazier's flames start above the floor, metres")
+TI(lava_vents, 0, 8,
+   "fires burning along each lava brush (where there is open air above it)")
+TF(fire_flame_interval, 0.005f, 2.0f,
+   "seconds between a fire's flames")
+TF(fire_smoke_interval, 0.01f, 5.0f,
+   "seconds between a fire's puffs of smoke")
+TF(fire_active_range, 1.0f, 500.0f,
+   "fires farther than this from the player make no flames, metres")
+TF(fire_light_radius, 0.0f, 40.0f,
+   "how far a fire's flickering light reaches, metres")
+TF(fire_light_strength, 0.0f, 20.0f,
+   "how bright a fire's light is")

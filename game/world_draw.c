@@ -18,6 +18,7 @@
 #include "game/scene3d.h"
 #include "game/actor_draw.h"
 #include "game/objective_draw.h"
+#include "game/effects_draw.h"
 #include "render/font.h"
 #include "ui/hud.h"   /* hud_size: bigger with Settings > Accessibility > HUD SIZE */
 
@@ -42,6 +43,7 @@ static void draw_extra(Depth3 *d, const void *ctx)
     const ExtraCtx *x = ctx;   /* the void pointer back to what draw_scene gave */
     actors_draw(d, x->w, x->alpha);
     objective_draw(d, x->w, x->alpha);   /* terminals, the locked exit's field, the beacon */
+    effects_draw(d, x->w, x->alpha);
     depth3_end_casters(d);   /* the gun in hand casts no shadow on the world */
     if (!x->w->dead) viewmodel_draw(d, x->w, x->alpha);
 }
@@ -52,6 +54,7 @@ static void draw_scene(const World *w, Renderer *r, float alpha)
     scene3d_fill(&scene, &w->level, world_eye(w, alpha), world_yaw(w, alpha), world_pitch(w, alpha), w->time);
     actors_add_lights(&scene, w);
     objective_add_lights(&scene, w);
+    effects_add_lights(&scene, w);
     const ExtraCtx ctx = { w, alpha };
     scene3d_draw(r, &w->level, &scene, draw_extra, &ctx);
 }

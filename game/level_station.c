@@ -197,6 +197,15 @@ static void build_things(Level *l)
     level_thing(l, THING_HEALTH, vec3(-12, 0, 18), 0);
     level_thing(l, THING_ARMOUR_YELLOW, vec3(22, PLATFORM, 30), 0);
     level_exit(l, vec3(0, 0.04f, 28.5f));   /* on its pad */
+    /* Explosive barrels by the monsters (game/barrel.h): round the reactor's
+     * zombies and its brute, by the cargo bay's brute and stalker; a brazier
+     * of burning fuel in the cargo bay. */
+    static const float BARRELS[][2] = {
+        { -13.0f, -9.0f }, { -12.3f, -9.6f }, { 13.0f, -9.0f }, { 13.6f, -8.4f }, { 3.5f, 8.5f },
+        { -7.0f, 27.0f }, { -7.7f, 27.6f }, { 20.0f, 16.5f },
+    };
+    for (int i = 0; i < (int)SDL_arraysize(BARRELS); i++) level_thing(l, THING_BARREL, vec3(BARRELS[i][0], 0, BARRELS[i][1]), 0);
+    level_thing(l, THING_FIRE, vec3(-20, 0, 20), 0);
 }
 
 /* The bot's walk: out of the airlock, up the west side of the reactor room,

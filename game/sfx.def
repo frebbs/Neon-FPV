@@ -82,3 +82,9 @@ GAME_SFX(CAMPAIGN_WON, "campaign_won", { .layer_count = 2, .layers = {
 
 GAME_SFX_IMPORTANT(EXIT_CHIME)
 GAME_SFX_IMPORTANT(CAMPAIGN_WON)
+
+/* A blast: a deep thump falling away under a long roar of noise that starts as a bright crack. */
+GAME_SFX(EXPLOSION, "explosion", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 120, .freq_end = 32, .duration = 0.7f, .attack = 0.002f, .decay_power = 1.3f, .volume = 0.6f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_NOISE, .freq_start = 6000, .freq_end = 120, .duration = 1.3f, .attack = 0.002f, .decay_power = 1.8f, .volume = 0.55f, .filter_start = 0.9f, .filter_end = 0.04f } } })
+GAME_SFX_IMPORTANT(EXPLOSION)

@@ -81,6 +81,15 @@ sun, the level's point lights and distance fog; fine seams and panel lines drawn
 glowing materials (lava, light strips) that bloom through the engine's post-processing. A colour palette of a
 science-fiction setting rather than pure neon. The picture is drawn at the window's full resolution (up to 4K).
 
+Decided 2026-11-29: blasts, fire and hit feedback (game/explosion.c, game/barrel.c, game/effects_draw.c). A blast's
+damage falls off in a straight line to nothing at its radius, measured to the nearest point of a box; a wall between
+the heart and a thing shelters it. The player takes half of their own blast and is thrown by any (a rocket jump).
+Explosive barrels (red, a hazard band) stand by the monsters; shot until their health runs out they go off a moment
+later, and a blast lights the barrels in its reach, so a row goes off one by one. Braziers and vents along the lava
+burn with flames, smoke and a flickering light. With no see-through in the 3D pass, every effect is a solid shape that
+shrinks as it fades: bright fireballs (they bloom), dark smoke, tumbling debris that bounces, a shock ring on the
+floor; a white glint where a pellet strikes.
+
 ## Sound and music
 Open.
 

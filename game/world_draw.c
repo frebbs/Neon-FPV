@@ -17,6 +17,7 @@
 #include "core/tuning.h"
 #include "game/scene3d.h"
 #include "game/actor_draw.h"
+#include "game/effects_draw.h"
 #include "render/font.h"
 #include "ui/hud.h"   /* hud_size: bigger with Settings > Accessibility > HUD SIZE */
 
@@ -40,6 +41,7 @@ static void draw_extra(Depth3 *d, const void *ctx)
 {
     const ExtraCtx *x = ctx;   /* the void pointer back to what draw_scene gave */
     actors_draw(d, x->w, x->alpha);
+    effects_draw(d, x->w, x->alpha);
     if (!x->w->dead) viewmodel_draw(d, x->w, x->alpha);
 }
 
@@ -48,6 +50,7 @@ static void draw_scene(const World *w, Renderer *r, float alpha)
     Depth3Scene scene;
     scene3d_fill(&scene, &w->level, world_eye(w, alpha), world_yaw(w, alpha), world_pitch(w, alpha), w->time);
     actors_add_lights(&scene, w);
+    effects_add_lights(&scene, w);
     const ExtraCtx ctx = { w, alpha };
     scene3d_draw(r, &w->level, &scene, draw_extra, &ctx);
 }

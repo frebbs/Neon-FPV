@@ -60,6 +60,8 @@ typedef enum ThingType {
     THING_HEALTH,
     THING_ARMOUR_GREEN,
     THING_ARMOUR_YELLOW,
+    THING_BARREL,          /* an explosive barrel standing here (game/barrel.h) */
+    THING_FIRE,            /* a burning brazier: flames, smoke, a flickering light (game/barrel.h) */
     THING_TYPE_COUNT
 } ThingType;
 

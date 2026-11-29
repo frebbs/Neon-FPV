@@ -4,6 +4,12 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: Neon Kit 0.27
+**For a player:** the view turns with the mouse between game ticks: no tick of lag.
+
+**For a developer:** `NEON_GAME_NEEDS_KIT` is 0.27, the engine version with `GAME_FRAME_INPUT` (until now on an
+engine branch; the game used it when present).
+
 ## 0.2.0 (2026-11-29, alpha): the campaign
 The second Linux release (`neon-fpv-0.2.0-linux-x86_64.tar.gz`): the campaign of three levels with its story and
 objectives, five kinds of monster, three weapons, Quake's movement, explosions, fire and shadows. Built on Neon Kit

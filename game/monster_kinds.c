@@ -155,14 +155,13 @@ void spitter_chase(Monster *m, const Level *l, Nav *nav, Vec3 target, Rng *rng, 
         return;
     }
     if (nav != NULL && nav->built) mind_find_way(m, nav, target, dt);
-    mind_turn_towards(m, mind_yaw_to(m->body.pos, target), dt);
-    if (d < tune.spitter_near) {
-        const Vec3 away = flat_dir(target, m->body.pos);
-        const Vec3 probe = vec3_add(m->body.pos, vec3_scale(away, BACK_PROBE));
-        if (nav == NULL || !nav->built || nav_line(nav, m->node, m->body.pos, probe, -1)) {
-            m->aim = probe;
-            mind_walk_to(m, probe, dt, cmd);   /* faces away a moment and backs off */
-        }
+    const Vec3 away = flat_dir(target, m->body.pos);
+    const Vec3 probe = vec3_add(m->body.pos, vec3_scale(away, BACK_PROBE));
+    if (d < tune.spitter_near && (nav == NULL || !nav->built || nav_line(nav, m->node, m->body.pos, probe, -1))) {
+        m->aim = probe;
+        mind_walk_to(m, probe, dt, cmd);   /* turns away and backs off (it turns back to shoot) */
+    } else {
+        mind_turn_towards(m, mind_yaw_to(m->body.pos, target), dt);   /* stands its ground */
     }
     if (m->special_clock <= 0.0f && m->body.on_ground) {
         mind_set_state(m, MONSTER_SHOOT);

@@ -70,4 +70,4 @@ set(NEON_GAME_SHADERS
 )
 
 # The game's own tests (tests/test_<name>.c in this folder).
-set(NEON_GAME_TESTS fpv move combat monster level)
+set(NEON_GAME_TESTS fpv move combat monster level kinds)

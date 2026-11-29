@@ -32,6 +32,13 @@ enum { BLOCK = 16, MAX_TOPS = 16 };
 
 /* The current flow field: the row of Nav.flows that nav_flow last chose. */
 #define FLOW(n) ((n)->flows[(n)->flow_slot])
+
+/* |x|, inline (SDL_fabsf is a call into the SDL library: the build makes
+ * millions of these). */
+static inline float absf(float x)
+{
+    return x < 0.0f ? -x : x;
+}
 /* And its search's queue. */
 #define HEAP(n)       ((n)->heap[(n)->flow_slot])
 #define HEAP_POS(n)   ((n)->heap_pos[(n)->flow_slot])
@@ -292,7 +299,7 @@ static bool lands(const Local *s, Vec3 at, float height)
     const Vec3 from = vec3(at.x, height + half.y, at.z);
     Trace3 t;
     local_trace(s, from, vec3(at.x, at.y + half.y - SAME_FLOOR, at.z), half, &t);
-    return !t.start_solid && SDL_fabsf(t.end.y - half.y - at.y) < LANDS_WITHIN;
+    return !t.start_solid && absf(t.end.y - half.y - at.y) < LANDS_WITHIN;
 }
 
 static void set_link(Nav *n, int from, int d, int to)
@@ -315,7 +322,7 @@ static void link_pair(Nav *n, const Local *s, int u, int v, int d)
     float height;
     if (!sweep(s, pa, pb, &height)) return;
     /* Level with each other (most pairs): swept clear at their height, the box is already on both. */
-    const bool level = SDL_fabsf(dy) <= LIFT && height <= SDL_max(a->y, b->y) + LIFT;
+    const bool level = absf(dy) <= LIFT && height <= SDL_max(a->y, b->y) + LIFT;
     if (a_to_b && (level || lands(s, pb, height))) set_link(n, u, d, v);
     if (b_to_a && (level || lands(s, pa, height))) set_link(n, v, opposite(d), u);
 }
@@ -364,7 +371,7 @@ static void mark_edges(Nav *n)
         NavNode *v = &n->nodes[u];
         int level = 0;
         for (int d = 0; d < NAV_DIRS; d++) {
-            if (v->links & (1u << d)) level += SDL_fabsf(n->nodes[link_target(n, u, d)].y - v->y) <= tune.step_height;
+            if (v->links & (1u << d)) level += absf(n->nodes[link_target(n, u, d)].y - v->y) <= tune.step_height;
         }
         if (level < NAV_DIRS) v->flags |= NAV_EDGE;
     }
@@ -432,7 +439,7 @@ int nav_find(const Nav *n, Vec3 feet, float below)
 /* What a step from 'from' in direction d costs, metres: its length, more along an edge. */
 static float step_cost(const Nav *n, int from, int d)
 {
-    const float length = (d & 1) ? n->cell * SDL_sqrtf(2.0f) : n->cell;
+    const float length = (d & 1) ? n->cell * 1.41421356f : n->cell;   /* a diagonal: the cell times the square root of 2 */
     return (n->nodes[from].flags & NAV_EDGE) ? length * (1.0f + tune.zombie_edge_cost) : length;
 }
 

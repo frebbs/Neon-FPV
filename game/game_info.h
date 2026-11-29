@@ -47,4 +47,9 @@ bool fpv_sound_for_event(const GameEvent *e, SfxId *id, float *volume);
 #define GAME_SOUND_FOR_EVENT fpv_sound_for_event
 
 #define GAME_DEV_KEYS(w, in) fpv_dev_keys((w), (in))
+
+/* Every drawn frame of play: the mouse's motion since the last tick, kept
+ * for the drawing (the view turns with it between ticks: world_yaw). */
+void fpv_frame_input(struct World *w, const struct Input *in);
+#define GAME_FRAME_INPUT fpv_frame_input
 #define GAME_DEV_HELP "F2  NOCLIP: FLY THROUGH WALLS"

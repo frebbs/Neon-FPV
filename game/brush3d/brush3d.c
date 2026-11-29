@@ -7,6 +7,14 @@
 
 #include <SDL3/SDL.h>
 
+/* |x|, written here so the compiler puts it inline: SDL_fabsf is a call
+ * into the SDL library, and a trace takes three per plane of every brush
+ * it tests. */
+static inline float absf(float x)
+{
+    return x < 0.0f ? -x : x;
+}
+
 /* How far from a plane still counts as ON it, in the world's units: the
  * corners where three planes meet are found by cutting, and rounding makes
  * them miss each plane by a hair. */
@@ -174,7 +182,7 @@ void brush3_trace_clip(Trace3 *t, const Brush3 *b, int index, Vec3 start, Vec3 e
         const Plane3 p = i < b->plane_count ? b->planes[i] : bevel(b, i - b->plane_count);
         const Vec3 n = p.normal;
         /* The plane grown by the box: as far out as the box's farthest corner reaches. */
-        const float dist = p.dist + SDL_fabsf(n.x) * half.x + SDL_fabsf(n.y) * half.y + SDL_fabsf(n.z) * half.z;
+        const float dist = p.dist + absf(n.x) * half.x + absf(n.y) * half.y + absf(n.z) * half.z;
         const float d1 = vec3_dot(n, start) - dist;   /* > 0: outside this plane */
         const float d2 = vec3_dot(n, end) - dist;
         if (d2 > 0.0f) gets_out = true;

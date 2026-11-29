@@ -144,7 +144,9 @@ bool level_gather(const Level *l, Vec3 lo, Vec3 hi, Uint64 *set)
     SDL_memcpy(set, g->wide, sizeof g->wide);
     for (int z = r[1]; z <= r[3]; z++) {
         for (int x = r[0]; x <= r[2]; x++) {
-            const int s = z * g->side_x + x;
+            /* unsigned: the square's number is never negative (square_range clamps). */
+            const unsigned s = (unsigned)(z * g->side_x + x);
+            if (s >= (unsigned)(LEVEL_GRID_SIDE * LEVEL_GRID_SIDE)) continue;
             for (int k = g->first[s]; k < g->first[s + 1]; k++) set[g->refs[k] / 64] |= (Uint64)1 << (g->refs[k] % 64);
         }
     }

@@ -115,6 +115,14 @@ typedef struct World {
     Campaign   campaign;            /* which level, and how it goes (game/campaign.h) */
     Rng        fx_rng;              /* the effects' own randomness: never changes how the game plays */
 
+    /* For the DRAWING only (the rules never read them): the mouse's motion
+     * since the last tick (fpv_frame_input), and whether the last tick
+     * turned by the mouse. The view is drawn at the last tick's direction
+     * plus that motion, not blended between ticks: it follows the mouse
+     * with no tick of lag and turns evenly. */
+    float      look_dx, look_dy;    /* window pixels, as Input.mouse_dx */
+    bool       mouse_turned;
+
     EventQueue events;          /* kit: this tick's events; the App dispatches them */
 } World;
 
@@ -153,5 +161,12 @@ void world_cheat_clear_wave(World *w);
 Vec3  world_eye(const World *w, float alpha);
 /* How many monsters are alive. */
 int   world_monsters_alive(const World *w);
+/* The view's direction to draw: blended between the last two ticks, or,
+ * while the mouse turns it, the last tick's plus the mouse's motion since
+ * (look_dx / look_dy). */
 float world_yaw(const World *w, float alpha);
 float world_pitch(const World *w, float alpha);
+
+/* GAME_FRAME_INPUT: keeps the mouse's motion since the last tick for the
+ * drawing (nothing while the player cannot look: down, or the game over). */
+void fpv_frame_input(World *w, const Input *in);

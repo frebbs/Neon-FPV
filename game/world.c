@@ -103,6 +103,8 @@ void world_update(World *w, const Input *in, float dt)
         return;
     }
     look(p, in, dt);
+    w->mouse_turned = in->mouse_dx != 0.0f || in->mouse_dy != 0.0f;
+    w->look_dx = w->look_dy = 0.0f;   /* used by this tick: the next frame brings what has come since */
     const MoveCmd cmd = move_cmd(in);
     if (p->noclip_ending && level_box_fits(&w->level, pmove_centre(p->pos, p->crouched), pmove_half(p->crouched))) {
         p->noclip = p->noclip_ending = false;
@@ -125,15 +127,30 @@ Vec3 world_eye(const World *w, float alpha)
     return vec3_add(feet, vec3(0.0f, p->prev_eye + (p->eye - p->prev_eye) * alpha, 0.0f));
 }
 
+/* True while the view follows the mouse directly (see World.look_dx). */
+static bool mouse_drawn(const World *w)
+{
+    return w->mouse_turned || w->look_dx != 0.0f || w->look_dy != 0.0f;
+}
+
 float world_yaw(const World *w, float alpha)
 {
+    if (mouse_drawn(w)) return w->player.yaw + w->look_dx * tune.mouse_sensitivity;
     /* The short way round from the last tick's yaw (it may have wrapped past pi). */
     return w->player.prev_yaw + angle_delta(w->player.prev_yaw, w->player.yaw) * alpha;
 }
 
 float world_pitch(const World *w, float alpha)
 {
+    if (mouse_drawn(w)) return clampf(w->player.pitch + w->look_dy * tune.mouse_sensitivity, -tune.pitch_limit, tune.pitch_limit);
     return w->player.prev_pitch + (w->player.pitch - w->player.prev_pitch) * alpha;
+}
+
+void fpv_frame_input(World *w, const Input *in)
+{
+    const bool looking = w->phase == PHASE_PLAYING && !w->dead;
+    w->look_dx = looking ? in->mouse_dx_pending : 0.0f;
+    w->look_dy = looking ? in->mouse_dy_pending : 0.0f;
 }
 
 bool world_hiscore_counts(const World *w)

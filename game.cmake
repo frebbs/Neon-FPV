@@ -22,7 +22,7 @@ set(NEON_GAME_EXE neon_fpv)
 # The oldest engine version this game builds with. The build stops with a
 # clear message on an older engine; the engine's CHANGELOG.md says what each
 # version changed for a game.
-set(NEON_GAME_NEEDS_KIT 0.26)   # NEON_GAME_SHADERS, GAME_GPU_SHUTDOWN
+set(NEON_GAME_NEEDS_KIT 0.26)   # NEON_GAME_SHADERS, GAME_GPU_SHUTDOWN; GAME_FRAME_INPUT (engine branch feature/frame-input, unreleased)
 
 # The game's own files in its release folder (the engine's
 # tools/release/package.sh), each at its path in this repository.
@@ -67,6 +67,25 @@ set(NEON_GAME_SOURCES
         game/depth3d/depth3d.c
         game/brush3d/brush3d.c
 )
+
+# A Debug build optimises the game's few heavy METHOD files (the brushes'
+# traces, the level's grid, the walking map, the 3D pass and its shapes):
+# without it a Debug build plays at a fraction of the speed (the sanitizers
+# and -O0 together), and a played Debug build stutters. The sanitizers stay
+# on; the game's rules (world, combat, monsters, pmove) stay at -O0, to step
+# through. -DNEON_FPV_FAST_DEBUG=OFF puts these back to -O0 too.
+option(NEON_FPV_FAST_DEBUG "Optimise the game's heavy method files in a Debug build" ON)
+if(NEON_FPV_FAST_DEBUG)
+    set_source_files_properties(
+            ${NEON_GAME_DIR}/game/brush3d/brush3d.c
+            ${NEON_GAME_DIR}/game/level.c
+            ${NEON_GAME_DIR}/game/level_grid.c
+            ${NEON_GAME_DIR}/game/level_draw.c
+            ${NEON_GAME_DIR}/game/nav.c
+            ${NEON_GAME_DIR}/game/depth3d/depth3d.c
+            ${NEON_GAME_DIR}/game/shape3d.c
+            PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
+endif()
 
 # The game's own GPU shaders, compiled by the engine into the game's shaders/
 # folder beside the engine's (render/shader.h loads them by name).

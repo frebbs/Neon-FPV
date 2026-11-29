@@ -16,7 +16,9 @@
  * slow (a level has hundreds of brushes; the build makes about ten traces a
  * node), so the grid is built in BLOCKS of columns, each with the short list
  * of the brushes near it (a "Local"), and the traces here go through that
- * list only.
+ * list only. The blocks can also be built a few at a time, one share per
+ * tick (nav_build_begin, nav_build_step), so a level's start does not
+ * freeze the game while its map is drawn up.
  *
  * The flow field is Dijkstra's search with a binary heap ("priority
  * queue") kept in the Nav, so a search allocates nothing.
@@ -346,21 +348,26 @@ static void link_column(Nav *n, const Local *s, int cx, int cz)
 
 typedef void (*ColumnPass)(Nav *n, const Local *s, int cx, int cz);
 
-/* Runs one pass over the grid, block by block, each block with its brushes. */
-static void run_pass(Nav *n, const Level *l, ColumnPass pass)
+/* How many blocks of BLOCK x BLOCK columns cover the grid. */
+static int block_count(const Nav *n)
+{
+    return ((n->side_x + BLOCK - 1) / BLOCK) * ((n->side_z + BLOCK - 1) / BLOCK);
+}
+
+/* Runs one pass over block number 'block' of the grid (counted along x,
+ * then z), with the brushes near it. */
+static void run_block(Nav *n, const Level *l, ColumnPass pass, int block)
 {
     /* A block's brushes: those within reach of a box in it or its neighbours. */
     const float reach = pmove_half(false).x + n->cell * 1.5f;
+    const int across = (n->side_x + BLOCK - 1) / BLOCK;
+    const int bx = (block % across) * BLOCK, bz = (block / across) * BLOCK;
+    const int ex = SDL_min(bx + BLOCK, n->side_x), ez = SDL_min(bz + BLOCK, n->side_z);
     Local s;
-    for (int bz = 0; bz < n->side_z; bz += BLOCK) {
-        for (int bx = 0; bx < n->side_x; bx += BLOCK) {
-            const int ex = SDL_min(bx + BLOCK, n->side_x), ez = SDL_min(bz + BLOCK, n->side_z);
-            local_gather(&s, l, n->x0 + (float)bx * n->cell - reach, n->z0 + (float)bz * n->cell - reach,
-                         n->x0 + (float)(ex - 1) * n->cell + reach, n->z0 + (float)(ez - 1) * n->cell + reach);
-            for (int cz = bz; cz < ez; cz++) {
-                for (int cx = bx; cx < ex; cx++) pass(n, &s, cx, cz);
-            }
-        }
+    local_gather(&s, l, n->x0 + (float)bx * n->cell - reach, n->z0 + (float)bz * n->cell - reach,
+                 n->x0 + (float)(ex - 1) * n->cell + reach, n->z0 + (float)(ez - 1) * n->cell + reach);
+    for (int cz = bz; cz < ez; cz++) {
+        for (int cx = bx; cx < ex; cx++) pass(n, &s, cx, cz);
     }
 }
 
@@ -377,7 +384,7 @@ static void mark_edges(Nav *n)
     }
 }
 
-void nav_build(Nav *n, const Level *l)
+void nav_build_begin(Nav *n, const Level *l)
 {
     n->built = false;
     n->node_count = 0;
@@ -391,11 +398,31 @@ void nav_build(Nav *n, const Level *l)
         n->heap_count[s] = 0;
     }
     SDL_memset(n->seen, 0, sizeof n->seen);
+    n->search_budget = -1;
     grid_setup(n, l);
-    run_pass(n, l, build_column);
-    run_pass(n, l, link_column);
+    n->build_step = 0;
+    n->build_steps = 2 * block_count(n);   /* every block's nodes, then every block's links */
+}
+
+bool nav_build_step(Nav *n, const Level *l, int blocks)
+{
+    if (n->built) return true;
+    const int per_pass = block_count(n);
+    /* The same blocks in the same order as a build in one go: the same nav. */
+    for (; blocks > 0 && n->build_step < n->build_steps; blocks--, n->build_step++) {
+        const bool nodes = n->build_step < per_pass;
+        run_block(n, l, nodes ? build_column : link_column, nodes ? n->build_step : n->build_step - per_pass);
+    }
+    if (n->build_step < n->build_steps) return false;
     mark_edges(n);
     n->built = true;
+    return true;
+}
+
+void nav_build(Nav *n, const Level *l)
+{
+    nav_build_begin(n, l);
+    nav_build_step(n, l, n->build_steps);
 }
 
 /* ---- Finding and following ---------------------------------------------------- */
@@ -570,11 +597,14 @@ static bool settled(const Nav *n, int node)
 
 /* Dijkstra's search, going on from where it stopped: takes out the nearest
  * queued node and offers its neighbours shorter walks, until 'node' is
- * settled (-1: until the queue is empty). */
-static void search_until(Nav *n, int node)
+ * settled (-1: until the queue is empty). 'budget': it stops there too
+ * once the tick's share of nodes (Nav.search_budget) is spent. */
+static void search_until(Nav *n, int node, bool budget)
 {
     while (HEAP_COUNT(n) > 0) {
         if (node >= 0 && settled(n, node)) return;
+        if (budget && n->search_budget == 0) return;   /* the rest on a later tick */
+        if (budget && n->search_budget > 0) n->search_budget--;
         const int u = heap_pop(n);
         const NavNode *a = &n->nodes[u];
         const int cx = a->col % n->side_x, cz = a->col / n->side_x;
@@ -616,13 +646,24 @@ void nav_select(Nav *n, int target)
 void nav_reach(Nav *n, int node)
 {
     if (!n->built || n->flow_target < 0 || node < 0 || node >= n->node_count) return;
-    search_until(n, node);
+    search_until(n, node, true);
+}
+
+void nav_budget(Nav *n, int nodes)
+{
+    n->search_budget = nodes;
+}
+
+bool nav_known(const Nav *n, int node)
+{
+    if (!n->built || n->flow_target < 0 || node < 0 || node >= n->node_count) return false;
+    return settled(n, node) || HEAP_COUNT(n) == 0;
 }
 
 void nav_flow(Nav *n, int target)
 {
     nav_select(n, target);
-    if (n->built && n->flow_target == target) search_until(n, -1);
+    if (n->built && n->flow_target == target) search_until(n, -1, false);
 }
 
 /* ---- Nearest nodes ---------------------------------------------------------------- */

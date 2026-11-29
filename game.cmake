@@ -75,6 +75,7 @@ set(NEON_GAME_SOURCES
         game/viewmodel.c
         game/shape3d.c
         game/demo_bot.c
+        game/bot_way.c
         game/backdrop.c
         game/ship.c
         game/loadout.c
@@ -105,6 +106,7 @@ if(NEON_FPV_FAST_DEBUG)
             ${NEON_GAME_DIR}/game/level_grid.c
             ${NEON_GAME_DIR}/game/level_draw.c
             ${NEON_GAME_DIR}/game/nav.c
+            ${NEON_GAME_DIR}/game/bot_way.c
             ${NEON_GAME_DIR}/game/depth3d/depth3d.c
             ${NEON_GAME_DIR}/game/shape3d.c
             ${NEON_GAME_DIR}/game/flora_draw.c

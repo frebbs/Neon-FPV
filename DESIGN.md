@@ -86,6 +86,10 @@ all three. Keys 1 2 3 or the mouse wheel change weapons: the one in hand goes do
 fires meanwhile. Firing with no ammo clicks and changes to the best weapon that has some (plasma, then the shotgun,
 the rocket launcher last). A new weapon better than the one in hand is switched to when picked up. The demo's bot
 never runs out.
+Decided 2026-11-29 (tuning from play): rockets must not make light work of the brute. A rocket's blast does 85 at its
+heart (20 more to a monster struck directly), so a brute takes three where a zombie takes one; the launcher comes with
+6 rockets and a crate holds 4. Every level places ammunition, the forest too (it had none: a player arriving short had
+nothing to fight with).
 
 ## Structure: waves, levels, modes
 Open. For stage 4 (decided 2026-11-29, a test): a death costs one of the engine's lives and the player comes back at
@@ -192,7 +196,8 @@ sees, such as the pane of a window, are brushes of an invisible material (`MAT_C
   chosen circles; the route is the path, so it always stays walkable.
 - **THE FOREST** is the campaign's third level: an alien jungle under a violet dusk, thick fog and a great ringed
   moon; a winding path, a clearing of ruins (an arch, a stepped platform, broken pillars), a glowing toxic pool (it
-  hurts as lava does), the exit on a ruined dais; 18 monsters of every kind. The outpost has a sparse scatter of the
+  hurts as lava does), the exit on a ruined dais; 17 monsters of every kind (one drone fewer by the first vent since 2026-11-29: four
+  monsters met the player there at once), shells, rockets and cells along the path. The outpost has a sparse scatter of the
   same flora.
 
 ## Build order (milestones)
@@ -210,7 +215,9 @@ sees, such as the pane of a window, are brushes of an invisible material (`MAT_C
 4c. **Content** (2026-11-29): the weapons and ammunition (rocket launcher, plasma rifle), objectives and the story,
    blasts, fire, explosive barrels, deaths and gore, sun shadows and a planet's sky, alien flora, a third level (the
    forest).
-5. **The game round it:** the bot, the HUD, how to play, achievements, the README's media.
+5. **The game round it:** the bot, the HUD, how to play, achievements, the README's media. The bot plays a level
+   through (2026-11-29): the terminals in the order the level places them, then the exit, by its own way over the
+   walking map.
 
 ## Open questions
 The structure (levels, modes), scoring, sound and music, the name; listed in HANDOVER.md.

@@ -39,6 +39,7 @@ static World *build(int level)
     w->campaign.level = level;
     campaign_build_level(w);
     combat_level_start(w);
+    nav_build_step(&w->nav, &w->level, w->nav.build_steps);   /* the walking map whole now, not over the first ticks */
     return w;
 }
 
@@ -245,6 +246,46 @@ static void test_bot_fights(void)
     }
 }
 
+/* Plays the bot on 'w' (immortal) for at most 'seconds', until the level
+ * changes or the game ends. True if it left the level by its exit. */
+static bool bot_leaves_level(World *w, int seconds)
+{
+    static Input in;   /* static: the bot remembers what was held between ticks */
+    SDL_memset(&in, 0, sizeof in);
+    const int level = w->campaign.level;
+    for (int t = 0; t < GAME_TICK_RATE * seconds; t++) {
+        const int terminals = w->campaign.objective.done_count;   /* before the exit starts the next level's */
+        demo_bot_input(w, &in, (Uint64)t);
+        world_update(w, &in, GAME_TICK_DT);
+        if (saw_event(w, EVT_LEVEL_EXIT, level + 1)) {
+            printf("  level %d: the bot left by the exit after %.1f s, %d terminal(s) switched on, %d kills\n",
+                   level + 1, (double)t / (double)GAME_TICK_RATE, terminals, w->kills);
+            return true;
+        }
+    }
+    printf("  level %d: the bot did not reach the exit in %d s (at %.1f, %.1f, %.1f; %d of %d terminals)\n", level + 1,
+           seconds, (double)w->player.pos.x, (double)w->player.pos.y, (double)w->player.pos.z,
+           w->campaign.objective.done_count, w->campaign.objective.needed);
+    return false;
+}
+
+/* TD-010: the bot finishes levels. On level 1 by its own play: it switches
+ * on the terminals and walks out by the exit. On every level with the
+ * objective done for it (NEON_OBJECTIVE=done's way): it heads for the exit. */
+static void test_bot_finishes(void)
+{
+    World *w = build(0);
+    world_cheat_set_immortal(w, true);
+    CHECK(bot_leaves_level(w, 240));
+    CHECK(w->campaign.level == 1);
+    for (int i = 0; i < campaign_level_count(); i++) {
+        w = build(i);
+        world_cheat_set_immortal(w, true);
+        objective_force_done(w);
+        CHECK(bot_leaves_level(w, 180));
+    }
+}
+
 int main(void)
 {
     printf("test_campaign\n");
@@ -255,5 +296,6 @@ int main(void)
     test_level_kills();
     test_determinism();
     test_bot_fights();
+    test_bot_finishes();
     return test_finish();
 }

@@ -29,6 +29,9 @@
  * one search. It is run again only when the player has moved to another
  * node, and the monsters ask for it a few times a second.
  *
+ * Building it can be spread over the first ticks of a level (nav_build_begin
+ * and nav_build_step): the monsters wait until it is whole.
+ *
  * Ownership: a Nav is plain data (fixed arrays, no pointers, no malloc), kept
  * in the World (about 1.5 MB: the World is static). Building it is pure: the
  * same level always gives the same nav. Node and column numbers are 16-bit
@@ -74,6 +77,8 @@ typedef struct Nav {
     NavNode nodes[NAV_MAX_NODES];
     int     node_count;
     int     dropped;                       /* nodes refused (a full array or column): should stay 0 */
+    int     build_step;                    /* a build spread over ticks: the blocks of columns done so far ... */
+    int     build_steps;                   /* ... of these (nav_build_step) */
 
     /* The flow fields (nav_flow). Several are KEPT, each leading to its own
      * target node: the player's, and the places monsters that cannot reach
@@ -92,12 +97,24 @@ typedef struct Nav {
     Uint16  heap[NAV_FLOW_SLOTS][NAV_MAX_NODES];      /* the search's queue: a binary heap of node numbers, nearest first */
     Uint16  heap_pos[NAV_FLOW_SLOTS][NAV_MAX_NODES];  /* where each node is in it (0xFFFF: not there) */
     int     heap_count[NAV_FLOW_SLOTS];
+    int     search_budget;                 /* nodes nav_reach may still take out this tick; -1: no limit (nav_budget) */
     Uint16  scratch[NAV_MAX_NODES];        /* nav_nearest_reachable's own queue */
     Uint8   seen[NAV_MAX_NODES];           /* and what it has met */
 } Nav;
 
-/* Builds the nav of 'l' (a few milliseconds for the hangar). */
+/* Builds the nav of 'l' in one go (a few milliseconds for the hangar, about
+ * 20 for the outpost in a Release build). */
 void nav_build(Nav *n, const Level *l);
+
+/* The same build SPREAD over several calls, so no one tick pays for all of
+ * it (TD-007: the level-start hitch). nav_build_begin empties the nav and
+ * lays out its grid; each nav_build_step then builds 'blocks' more blocks
+ * of 16 x 16 columns (the outpost has a few hundred) and returns true once
+ * the nav is whole (built). Until then the nav answers as an unbuilt one
+ * (no nodes found). 'l' must be the same, unchanged level at every step;
+ * the result is the same nav as nav_build's, node for node. */
+void nav_build_begin(Nav *n, const Level *l);
+bool nav_build_step(Nav *n, const Level *l, int blocks);
 
 /* The node a body with its feet at 'feet' stands on: in its own column (or,
  * failing that, the nearest of the 8 round it), the highest node no higher
@@ -120,6 +137,19 @@ void nav_select(Nav *n, int target);
  * NAV_FAR: no way). A monster needs only the field from where it stands:
  * the search stops at the furthest monster instead of covering the map. */
 void nav_reach(Nav *n, int node);
+
+/* Limits how many nodes the nav_reach calls from now on may search, in all
+ * (-1: no limit, as after nav_build). The World sets it each tick, so a
+ * search across a whole big map (the first of a level, or a far new goal)
+ * is spread over a few ticks instead of stalling one: a nav_reach that
+ * runs out leaves its node's walk unknown (nav_known) until a later tick
+ * goes on with it. nav_flow ignores it. */
+void nav_budget(Nav *n, int nodes);
+
+/* True once the current field's walk at 'node' is final: reached by the
+ * search, or the search is over (then NAV_FAR is truly "no way"). False
+ * while a budgeted search has not got there yet. */
+bool nav_known(const Nav *n, int node);
 
 /* nav_select, then the whole search (every node's walk final). */
 void nav_flow(Nav *n, int target);

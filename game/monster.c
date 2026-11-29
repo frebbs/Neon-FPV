@@ -243,14 +243,16 @@ void mind_find_way(Monster *m, Nav *nav, Vec3 target, float dt)
         if (goal_stale(m, nav, target)) {
             m->goal_for = m->player_node;
             m->goal = m->player_node;
-            nav_select(nav, m->goal);
-            nav_reach(nav, m->node);
-            if (m->node >= 0 && nav_walk(nav, m->node) >= NAV_FAR) m->goal = nav_nearest_reachable(nav, m->node, target);
         }
     }
     if (m->goal >= 0) {   /* shared: another monster may have led it elsewhere */
         nav_select(nav, m->goal);
-        nav_reach(nav, m->node);   /* the search only as far as this monster */
+        nav_reach(nav, m->node);   /* the search only as far as this monster (and the tick's budget) */
+        /* No way to the player: as near as it can get instead. Asked only
+         * once the search has truly finished (nav_known), not while a
+         * budgeted search is still on its way here. */
+        const bool no_way = m->node >= 0 && nav_known(nav, m->node) && nav_walk(nav, m->node) >= NAV_FAR;
+        if (no_way && m->goal == m->goal_for) m->goal = nav_nearest_reachable(nav, m->node, target);
     }
 }
 

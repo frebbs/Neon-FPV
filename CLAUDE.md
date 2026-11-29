@@ -87,8 +87,9 @@ chat only.
 - **Never work on `main` directly** (after the first commit). Each feature gets its own branch (`feature/...`).
 - Commit when the maintainer approves; merging to `main` needs a go-ahead. After a merge, delete the branch.
 - Commit messages end with the Co-Authored-By attribution line.
-- **No remote yet.** When there is one it is `origin`, a private GitLab; a public GitHub copy is made from a filtered
-  clone by a publish script outside this repository: never add a GitHub remote here. Don't push anywhere unless asked.
+- **Remotes:** `origin` is a private GitLab. The public GitHub copy (`frebbs/Neon-FPV`) is made from a filtered clone
+  by a publish script outside this repository (the author's address rewritten, HANDOVER.md left out, the clips on a
+  `media` branch): never add a GitHub remote here. Don't push anywhere unless asked.
 
 ## Documentation
 Keep current as part of each change: `HANDOVER.md` (end of every session: state, branch, next steps, open questions),

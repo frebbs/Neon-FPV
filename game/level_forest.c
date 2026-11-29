@@ -20,6 +20,12 @@
  *   - back down the west side, past a broken wall, to the start.
  * The route the bot walks IS the path: flora_scatter keeps every tree off
  * it, so it stays a clear, walkable way (tests/test_campaign.c walks it).
+ * The objective (game/objective.h, the words in game/story.c): three SPORE
+ * VENTS, consoles that cap the shafts the spores rise from: one beside the
+ * path in the south, one at the east foot of the platform in the clearing,
+ * one on the north path; the beacon on the altar wakes when all three are
+ * sealed and the exit's dais opens. They are placed before the jungle's
+ * scatter, so no tree grows into them.
  * Monsters: every kind, more than the station: spitters on the ruins,
  * brutes in the open, drones over the clearing and the pool.
  * ============================================================================= */
@@ -28,6 +34,7 @@
 #include <SDL3/SDL.h>
 #include "game/flora.h"
 #include "game/monster.h"   /* MonsterKind */
+#include "game/objective.h" /* level_terminal, level_beacon */
 
 /* Light colours (HDR: 1 is bright). */
 static const Color TOXIC_GLOW = { 0.50f, 1.80f, 0.40f, 1 };
@@ -172,6 +179,13 @@ static void build_things(Level *l)
     level_thing(l, THING_HEALTH, vec3(-34, 0, 16), 0);
     level_thing(l, THING_HEALTH, vec3(4, 0, 44), 0);
     level_exit(l, vec3(-22, DAIS_TOP + 0.04f, 44));   /* on its pad */
+    /* The objective: three spore vents, each facing the open path (yaw: a
+     * quarter turn faces east, +x; a half turn south, -z), and the beacon on
+     * the altar's glowing top. */
+    level_terminal(l, vec3(-14.6f, 0, -18.0f), PI * 0.5f);   /* west of the path, south */
+    level_terminal(l, vec3(9.0f, 0, 6.0f), PI * 0.5f);       /* the clearing, by the platform's east side */
+    level_terminal(l, vec3(8.0f, 0, 43.4f), PI);             /* north of the path, north */
+    level_beacon(l, vec3(0.0f, TIER * 3 + 1.1f, 8.5f));
 }
 
 /* The bot's walk, which is the path: west and north through the trees,

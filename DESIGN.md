@@ -99,7 +99,9 @@ outpost has been dark for nine days and nobody beyond the sky knows. Each level 
    the tower's mast lights and calls the station in orbit.
 2. **The orbital station:** it answers with silence; its reactor runs hot and the cargo bay is sealed. Open the two
    coolant valves to vent the core; the station's logs say the spores came from below.
-3. **The forest** (a level being built): go down to where it began. Its words have a slot in `game/story.c`.
+3. **The forest:** go down to where it began. Under the ruins of an older people three SPORE VENTS breathe spores
+   into the dusk (one by the path in the south, one in the clearing by the stepped platform, one on the north path).
+   Seal all three and the beacon on the altar wakes and the exit's dais opens.
 The ending: the signal carries beyond the sky; someone is coming. The words are data (`game/story.c`), written in the
 HUD's font (capitals, no commas).
 Decided 2026-11-29: each level has an OBJECTIVE, data-driven (`game/objective.h`): it places TERMINALS (a console with

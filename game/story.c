@@ -10,7 +10,8 @@
  *   2 ORBITAL STATION: the station answers with silence. Its reactor runs
  *     hot and the cargo bay is sealed: open two coolant valves to vent it;
  *     the logs say the spores came from below.
- *   3 THE FOREST (a level being built): go down where it began.
+ *   3 THE FOREST: go down to where it began. Three spore vents breathe
+ *     out of the old ruins; seal them and the altar's beacon opens the way.
  * ============================================================================= */
 #include "game/story.h"
 
@@ -28,11 +29,11 @@ static const LevelStory STORIES[] = {
         "OPEN THE TWO COOLANT VALVES TO VENT THE CORE." },
       "COOLANT VALVES", "E: OPEN VALVE", "VALVE OPEN", "CORE VENTED: THE CARGO BAY IS OPEN",
       "BAY SEALED: OPEN THE VALVES" },
-    { { "THE STATION LOGS NAME ONE PLACE.",
-        "THE SPORES CAME UP OUT OF THE DEEP FOREST.",
-        "GO DOWN TO WHERE IT BEGAN." },
-      "SIGNAL MASTS", "E: WAKE MAST", "MAST AWAKE", "THE WAY ON IS OPEN",
-      "THE WAY IS SHUT" },
+    { { "THE LOGS POINT DOWN: INTO THE DEEP FOREST.",
+        "UNDER THE RUINS THREE VENTS BREATHE SPORES INTO THE DUSK.",
+        "SEAL THE SPORE VENTS. GO DOWN TO WHERE IT BEGAN." },
+      "SPORE VENTS", "E: SEAL VENT", "VENT SEALED", "THE ALTAR WAKES: THE DAIS IS OPEN",
+      "THE DAIS IS SHUT: SEAL THE VENTS" },
 };
 enum { STORY_COUNT = (int)(sizeof STORIES / sizeof STORIES[0]) };
 

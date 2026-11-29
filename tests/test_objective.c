@@ -74,6 +74,7 @@ static void test_terminals_placed(void)
 {
     CHECK(level(0)->campaign.objective.needed == 3);
     CHECK(level(1)->campaign.objective.needed == 2);
+    CHECK(level(2)->campaign.objective.needed == 3);
     for (int n = 0; n < campaign_level_count(); n++) {
         World *w = level(n);
         for (int k = 0; k < w->campaign.objective.needed; k++) {

@@ -438,3 +438,26 @@ TF(beacon_sweep_rate, 0.0f, 10.0f,
    "how fast the lit beacon's beams sweep round, radians per second")
 TF(beacon_beam_length, 0.0f, 60.0f,
    "how long the lit beacon's beams are, metres")
+/* ---- Rendering: sun shadows and the air (game/depth3d/, game/scene3d.c) ---- */
+TI(shadow_map_size, 0, 8192,
+   "the sun's shadow map, texels a side (0 = no shadows; 4096 is sharp, 2048 cheaper)")
+TF(shadow_range, 5.0f, 500.0f,
+   "how far round the eye the sun's shadows reach, metres (the map is twice this wide)")
+TF(shadow_far_range, 5.0f, 1000.0f,
+   "how far round the eye the softer far shadows reach, metres (beyond: no shadow)")
+TF(shadow_depth, 5.0f, 2000.0f,
+   "how far the shadow map reaches towards and away from the sun from its middle, metres")
+TF(shadow_normal_bias, 0.0f, 1.0f,
+   "metres a point is moved out along its face before the shadow test (more: no speckles, less: no gaps)")
+TF(shadow_slope_bias, 0.0f, 20.0f,
+   "the shadow pass's depth bias, scaled by a face's slope to the sun")
+TF(shadow_strength, 0.0f, 1.0f,
+   "how much of the sun's light a shadow takes away (1 = all of it)")
+TF(cloud_speed, 0.0f, 200.0f,
+   "how fast the clouds of a planet's sky drift, metres a second")
+TF(cloud_cover, 0.0f, 1.0f,
+   "how much of a planet's sky the clouds cover (0 = none)")
+TF(fog_falloff, 0.0f, 1.0f,
+   "how fast the fog thins with height, per metre (0 = as thick at every height)")
+TF(sun_scatter, 0.0f, 4.0f,
+   "how much the fog glows with the sun's colour, looking towards the sun")

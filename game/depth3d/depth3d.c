@@ -5,6 +5,7 @@
  * format and its shader loader only.
  * ============================================================================= */
 #include "game/depth3d/depth3d.h"
+#include "game/depth3d/depth3d_shadow.h"   /* the sun's shadow pass */
 
 #include <stddef.h>          /* offsetof */
 
@@ -24,9 +25,18 @@ typedef struct FragmentUniforms {
     float planet[4];
     float planet_color[4];
     float sky[4];
+    float shadow[4];   /* x: one texel of the shadow map (uv), y: the shadow's strength (0: none) */
+    float air[4];      /* x: cloud speed, y: cloud cover, z: the fog's falloff with height, w: sun scatter */
     float light_pos[DEPTH3_MAX_LIGHTS][4];
     float light_color[DEPTH3_MAX_LIGHTS][4];
 } FragmentUniforms;
+
+/* The vertex shader's uniform block (depth3d.vert), in the same std140 way. */
+typedef struct VertexUniforms {
+    float view_projection[16];   /* the camera: world to clip space */
+    float sun_matrix[DEPTH3_SHADOW_CASCADES][16];   /* the sun: world to each shadow map (depth3_shadow_matrix) */
+    float shadow_bias[4];        /* x, y: metres out along the normal before the near, far shadow test */
+} VertexUniforms;
 
 /* ---- Pure helpers ----------------------------------------------------------- */
 
@@ -152,7 +162,7 @@ static SDL_GPUTextureFormat pick_depth_format(SDL_GPUDevice *gpu)
 static SDL_GPUGraphicsPipeline *make_pipeline(Depth3 *d)
 {
     SDL_GPUShader *vs = shader_load(d->gpu, "depth3d.vert.spv", SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
-    SDL_GPUShader *fs = shader_load(d->gpu, "depth3d.frag.spv", SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 1);
+    SDL_GPUShader *fs = shader_load(d->gpu, "depth3d.frag.spv", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);   /* 1 sampler: the shadow map */
     SDL_GPUGraphicsPipeline *pipeline = NULL;
     if (vs != NULL && fs != NULL) {
         const SDL_GPUVertexBufferDescription buffer = {
@@ -246,6 +256,7 @@ void depth3_shutdown(Depth3 *d)
         return;
     }
     release_targets(d);
+    depth3_shadow_release(d);
     if (d->pipeline != NULL) SDL_ReleaseGPUGraphicsPipeline(d->gpu, d->pipeline);
     if (d->vertex_buffer != NULL) SDL_ReleaseGPUBuffer(d->gpu, d->vertex_buffer);
     if (d->transfer != NULL) SDL_ReleaseGPUTransferBuffer(d->gpu, d->transfer);
@@ -289,6 +300,7 @@ bool depth3_begin(Depth3 *d, Renderer *r)
 {
     d->count = 0;
     d->dropped = 0;
+    d->cast_end = UINT32_MAX;   /* everything casts until depth3_end_casters */
     d->in_frame = false;
     if (d->collecting) {
         d->in_frame = d->vertices != NULL;
@@ -332,11 +344,21 @@ static void fill_uniforms(const Depth3Scene *s, FragmentUniforms *u)
     set4(u->planet, planet.x, planet.y, planet.z, s->planet_radius);
     set4(u->planet_color, s->planet_color.r, s->planet_color.g, s->planet_color.b, 0.0f);
     set4(u->sky, s->sky_zenith.r, s->sky_zenith.g, s->sky_zenith.b, (float)s->sky);
+    const bool shadows = s->shadow_map_size > 0;
+    set4(u->shadow, shadows ? 1.0f / (float)s->shadow_map_size : 0.0f,
+         shadows ? SDL_clamp(s->shadow_strength, 0.0f, 1.0f) : 0.0f, 0.0f, 0.0f);
+    set4(u->air, s->cloud_speed, SDL_clamp(s->cloud_cover, 0.0f, 1.0f), SDL_max(s->fog_falloff, 0.0f),
+         SDL_max(s->sun_scatter, 0.0f));
     for (int i = 0; i < lights; i++) {
         const Depth3Light *l = &s->lights[i];
         set4(u->light_pos[i], l->pos.x, l->pos.y, l->pos.z, SDL_max(l->radius, 0.001f));
         set4(u->light_color[i], l->color.r, l->color.g, l->color.b, 0.0f);
     }
+}
+
+void depth3_end_casters(Depth3 *d)
+{
+    if (d->in_frame) d->cast_end = d->count;
 }
 
 void depth3_end(Depth3 *d, Renderer *r, const Depth3Scene *scene)
@@ -354,6 +376,15 @@ void depth3_end(Depth3 *d, Renderer *r, const Depth3Scene *scene)
         SDL_UploadToGPUBuffer(copy, &src, &dst, true);
         SDL_EndGPUCopyPass(copy);
     }
+
+    /* The sun's view first: the main pass reads it. */
+    VertexUniforms vu;
+    SDL_memset(&vu, 0, sizeof vu);
+    for (int c = 0; c < DEPTH3_SHADOW_CASCADES; c++) depth3_shadow_matrix(scene, c, vu.sun_matrix[c]);
+    /* The far map's texels are wider: its push out along the normal grows with them. */
+    vu.shadow_bias[0] = scene->shadow_normal_bias;
+    vu.shadow_bias[1] = scene->shadow_normal_bias * SDL_max(scene->shadow_far_range / SDL_max(scene->shadow_range, 1.0f), 1.0f);
+    const bool shadow_ok = depth3_shadow_pass(d, r, scene, &vu.sun_matrix[0][0]);
 
     const bool msaa = d->color_msaa != NULL;
     SDL_GPUColorTargetInfo color = {
@@ -378,15 +409,16 @@ void depth3_end(Depth3 *d, Renderer *r, const Depth3Scene *scene)
         SDL_Log("depth3: SDL_BeginGPURenderPass failed: %s", SDL_GetError());
         return;
     }
-    if (d->count > 0) {
-        float view_projection[16];
-        depth3_view_projection(scene, (float)d->width / (float)d->height, view_projection);
+    if (d->count > 0 && shadow_ok) {
+        depth3_view_projection(scene, (float)d->width / (float)d->height, vu.view_projection);
         FragmentUniforms uniforms;
         fill_uniforms(scene, &uniforms);
         SDL_BindGPUGraphicsPipeline(pass, d->pipeline);
         const SDL_GPUBufferBinding binding = { .buffer = d->vertex_buffer, .offset = 0 };
         SDL_BindGPUVertexBuffers(pass, 0, &binding, 1);
-        SDL_PushGPUVertexUniformData(r->cmd, 0, view_projection, sizeof view_projection);
+        const SDL_GPUTextureSamplerBinding shadow = { .texture = d->shadow_map, .sampler = d->shadow_sampler };
+        SDL_BindGPUFragmentSamplers(pass, 0, &shadow, 1);
+        SDL_PushGPUVertexUniformData(r->cmd, 0, &vu, sizeof vu);
         SDL_PushGPUFragmentUniformData(r->cmd, 0, &uniforms, sizeof uniforms);
         SDL_DrawGPUPrimitives(pass, d->count, 1, 0, 0);
     }

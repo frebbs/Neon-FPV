@@ -42,6 +42,7 @@ static void draw_extra(Depth3 *d, const void *ctx)
     const ExtraCtx *x = ctx;   /* the void pointer back to what draw_scene gave */
     actors_draw(d, x->w, x->alpha);
     objective_draw(d, x->w, x->alpha);   /* terminals, the locked exit's field, the beacon */
+    depth3_end_casters(d);   /* the gun in hand casts no shadow on the world */
     if (!x->w->dead) viewmodel_draw(d, x->w, x->alpha);
 }
 

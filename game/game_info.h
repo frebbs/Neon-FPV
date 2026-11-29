@@ -47,6 +47,9 @@ bool fpv_sound_for_event(const GameEvent *e, SfxId *id, float *volume);
 #define GAME_SOUND_FOR_EVENT fpv_sound_for_event
 
 #define GAME_DEV_KEYS(w, in) fpv_dev_keys((w), (in))
+/* Debug builds: the game's own scene variables (NEON_FPV_LEVEL, NEON_OBJECTIVE, NEON_SPOT: game/dev_scene.c). */
+void fpv_dev_scene(struct World *w, int stage);
+#define GAME_DEV_SCENE(w, stage) fpv_dev_scene((w), (stage))
 
 /* Every drawn frame of play: the mouse's motion since the last tick, kept
  * for the drawing (the view turns with it between ticks: world_yaw). */
@@ -54,6 +57,3 @@ void fpv_frame_input(struct World *w, const struct Input *in);
 #define GAME_FRAME_INPUT fpv_frame_input
 #define GAME_DEV_HELP "F2  NOCLIP: FLY THROUGH WALLS"
 
-/* Debug snapshot runs: the game's own NEON_ variables (game/dev_scene.c). */
-void fpv_dev_scene(struct World *w, int after);
-#define GAME_DEV_SCENE(w, after) fpv_dev_scene((w), (after))

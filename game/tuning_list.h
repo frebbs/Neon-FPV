@@ -316,6 +316,26 @@ TF(pickup_bob, 0.0f, 1.0f,
    "how far a pickup bobs up and down, metres")
 TF(pickup_bob_rate, 0.0f, 20.0f,
    "how fast a pickup bobs, radians per second")
+TF(exit_pulse_rate, 0.0f, 30.0f,
+   "how fast an exit pad's glow pulses, radians per second")
+TF(exit_rise_rate, 0.0f, 5.0f,
+   "how many times a second each ring of light rises up an exit's column")
+TF(exit_column_height, 0.1f, 10.0f,
+   "how high the rings of light rise above an exit pad, metres")
+TF(exit_light_radius, 0.0f, 50.0f,
+   "how far an exit pad lights, metres (0: no light)")
+TF(exit_light_strength, 0.0f, 20.0f,
+   "how bright an exit pad's light is (1: as a lamp)")
+TF(projectile_light_radius, 0.0f, 50.0f,
+   "how far a monster's shot in flight lights, metres (0: no light)")
+TF(projectile_light_strength, 0.0f, 20.0f,
+   "how bright a monster's shot's light is (1: as a lamp)")
+TF(spitter_swell_time, 0.01f, 5.0f,
+   "seconds the spitter's acid sac takes to swell to full as it winds up a shot (drawing only)")
+TF(drone_glow_time, 0.01f, 5.0f,
+   "seconds the drone's eye takes to burn to full as it winds up a shot (drawing only)")
+TF(drone_tilt, 0.0f, 1.0f,
+   "how far a drone tilts into its motion, radians per metre per second")
 TF(hurt_vignette, 0.0f, 1.0f,
    "how strong the red at the screen's edges is after damage (0..1)")
 

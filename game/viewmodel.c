@@ -16,6 +16,10 @@
  * It bobs while walking (with pmove_ground_speed), jumps back and tips up
  * with the gun's kick (prev_kick..kick between ticks), and shows a flash at
  * the muzzle while gun.flash lasts.
+ *
+ * THE LIGHTS (actors_add_lights): the muzzle flash's, each monster's shot
+ * in flight (green acid, an orange bolt) and each exit pad's, added to the
+ * level's lights picked for this frame.
  * ============================================================================= */
 #include "game/actor_draw.h"
 
@@ -126,26 +130,56 @@ void viewmodel_draw(Depth3 *d, const World *w, float alpha)
     draw_flash(d, w, &g);
 }
 
-void actors_add_lights(Depth3Scene *scene, const World *w)
+/* Adds 'l' to the frame's lights; when they are full it takes the place of
+ * the weakest (reach x brightness), if it is stronger. */
+static void push_light(Depth3Scene *scene, Depth3Light l)
 {
-    if (w->dead || w->gun.flash <= 0.0f || tune.muzzle_light_radius <= 0.0f) return;
-    const float s = SDL_clamp(w->gun.flash / SDL_max(tune.shotgun_flash_time, 0.001f), 0.0f, 1.0f);
-    const float k = tune.muzzle_light_strength * s;
-    const Depth3Light flash = { viewmodel_muzzle(w, 1.0f), tune.muzzle_light_radius, { FLASH.r * k, FLASH.g * k, FLASH.b * k, 1 } };
     if (scene->light_count < DEPTH3_MAX_LIGHTS) {
-        scene->lights[scene->light_count++] = flash;
+        scene->lights[scene->light_count++] = l;
         return;
     }
-    /* Full: the flash takes the place of the weakest light (reach x brightness). */
     int weakest = 0;
     float least = 0.0f;
     for (int i = 0; i < scene->light_count; i++) {
-        const Depth3Light *l = &scene->lights[i];
-        const float strength = l->radius * (l->color.r + l->color.g + l->color.b);
+        const Depth3Light *s = &scene->lights[i];
+        const float strength = s->radius * (s->color.r + s->color.g + s->color.b);
         if (i == 0 || strength < least) {
             weakest = i;
             least = strength;
         }
     }
-    scene->lights[weakest] = flash;
+    if (l.radius * (l.color.r + l.color.g + l.color.b) > least) scene->lights[weakest] = l;
+}
+
+static Depth3Light light_of(Vec3 pos, float radius, Color c, float k)
+{
+    return (Depth3Light){ pos, radius, { c.r * k, c.g * k, c.b * k, 1 } };
+}
+
+static const Color ACID_LIGHT = { 0.4f, 1.0f, 0.2f, 1 };
+static const Color BOLT_LIGHT = { 1.0f, 0.4f, 0.12f, 1 };
+static const Color EXIT_LIGHT = { 0.35f, 1.0f, 0.85f, 1 };
+
+void actors_add_lights(Depth3Scene *scene, const World *w)
+{
+    if (tune.exit_light_radius > 0.0f) {
+        const float pulse = 0.8f + 0.2f * SDL_sinf(w->time * tune.exit_pulse_rate);
+        for (int i = 0; i < w->level.thing_count; i++) {
+            const LevelThing *t = &w->level.things[i];
+            if (t->type != THING_EXIT) continue;
+            push_light(scene, light_of(vec3_add(t->pos, vec3(0, 1.0f, 0)), tune.exit_light_radius, EXIT_LIGHT,
+                                       tune.exit_light_strength * pulse));
+        }
+    }
+    if (tune.projectile_light_radius > 0.0f) {
+        for (int i = 0; i < PROJECTILE_MAX; i++) {
+            const Projectile *p = &w->projectiles[i];
+            if (!p->active) continue;
+            const Color c = p->kind == PROJECTILE_BOLT ? BOLT_LIGHT : ACID_LIGHT;
+            push_light(scene, light_of(p->pos, tune.projectile_light_radius, c, tune.projectile_light_strength));
+        }
+    }
+    if (w->dead || w->gun.flash <= 0.0f || tune.muzzle_light_radius <= 0.0f) return;
+    const float s = SDL_clamp(w->gun.flash / SDL_max(tune.shotgun_flash_time, 0.001f), 0.0f, 1.0f);
+    push_light(scene, light_of(viewmodel_muzzle(w, 1.0f), tune.muzzle_light_radius, FLASH, tune.muzzle_light_strength * s));
 }

@@ -72,6 +72,39 @@ switches on the terminals, walks to the exit and on into the next level. Tuning 
   `monster` (the spread build equals the one-go build; a budgeted search ends with the same walk), `weapons` (a
   brute takes at least three rockets; the forest places ammo).
 
+## Unreleased: doors and keycards
+**For a player:** doorways have DOORS. They slide open (up into the lintel, sideways into the wall, or, in the
+forest's ancient arch, down into the moss) as you come near, stay open while anyone is about and slide shut behind
+you; monsters open plain doors too. Some doors are LOCKED, their light strips red, blue or yellow: they open only once
+you carry the KEYCARD of that colour, a glowing card turning over the floor somewhere in the level; without it a door
+tells you "YOU NEED THE BLUE KEY", and monsters never pass it. The keys you hold show as coloured cards above your
+health; a new level starts with none (a death within a level keeps them). The outpost's hall has two doors and a red
+key, which opens the store room in the hut on the mesa (health, rockets, shells); the station's airlock and cargo bay
+have doors, the middle one locked blue (the key waits up on the east catwalk); the forest has a stone gate in its
+south arch and a vault in the west, locked yellow (the key lies on the north path). No locked door stands on the only
+way to an exit.
+
+**For a developer:**
+- `game/door.h`, `door.c`: the rules. A door is a `LevelDoor` in the `Level` (a box slab, its slide, its key,
+  how open it is); the rest (keys held, keycards taken, hold timers, messages) is the World's `Doors`.
+  `level_door`, `level_keycard` build them; `doors_start` (from `campaign_build_level`) and `doors_tick` (from
+  `combat_tick`) run them. New things `THING_KEY_RED`, `_BLUE`, `_YELLOW`.
+- The traces see doors where they are now: `level_trace`, `level_point_solid` and `level_box_fits` test each door's
+  slab moved by its slide (the move shifted back instead, the same fraction); a door hit is `LEVEL_DOOR_HIT + k` in
+  `Trace3.hit`, and `level_hit_material` gives a brush's or a door's material (`pmove.c` uses it). Splats skip doors.
+- `game/nav.c`: a fourth pass cuts every link through a locked door's slab, so the monsters' map never passes it;
+  plain doors stay in the map (they open as a monster comes).
+- `game/door_draw.c`: doors and keycards in the 3D pass (they cast shadows), their lights, the keys on the HUD and
+  the messages. Events `EVT_DOOR_OPEN`, `EVT_DOOR_CLOSE` (quieter far off), `EVT_DOOR_LOCKED`, `EVT_KEY_PICKUP`
+  with their own synth sounds (`door_open`, `door_close`, `door_locked`, `keycard`).
+- Tuning: `door_trigger_range`, `door_lock_range`, `door_speed`, `door_hold_time`, `door_message_time`,
+  `keycard_spin_rate`, `keycard_light_radius`, `keycard_light_strength`, `door_light_radius`,
+  `door_light_strength`. Debug: `NEON_FPV_KEYS=1` holds every key.
+- Tests: `tests/test_door.c` (traces through a shut, half-open and open door; plain and locked doors, keycards, a door
+  never closing on a body, the walking map, every level's doors and keys, the bot through a doorway);
+  `test_campaign.c` walks every route with the doors working (the outpost's route steps a little north of the
+  walkway's middle); `test_level.c`'s tour stands the doors open.
+
 ## 0.2.0 (2026-11-29, alpha): the campaign
 The second Linux release (`neon-fpv-0.2.0-linux-x86_64.tar.gz`): the campaign of three levels with its story and
 objectives, five kinds of monster, three weapons, Quake's movement, explosions, fire and shadows. Built on Neon Kit

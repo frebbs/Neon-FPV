@@ -53,6 +53,7 @@ void campaign_build_level(World *w)
     c->level_monsters = 0;
     c->kills_at_start = w->kills;
     objective_start(w);
+    doors_start(w);   /* no keys, every door shut (game/door.h) */
 }
 
 bool campaign_level_places_monsters(const World *w)

@@ -33,3 +33,9 @@ GAME_EVENT_SOUND(BODY_THUD, BODY_THUD, 0.6f)          /* a brute's louder (game/
 GAME_EVENT_SOUND(WEAPON_SWITCH, WEAPON_SWITCH, 0.6f)
 GAME_EVENT_SOUND(WEAPON_EMPTY, DRY_CLICK, 0.7f)
 GAME_EVENT_SOUND(PLASMA_HIT, PLASMA_HIT, 0.45f)
+
+/* Doors and keycards (game/door.h) */
+GAME_EVENT_SOUND(DOOR_OPEN, DOOR_OPEN, 0.8f)            /* quieter far away (game/sound_pick.c) */
+GAME_EVENT_SOUND(DOOR_CLOSE, DOOR_CLOSE, 0.7f)          /* quieter far away (game/sound_pick.c) */
+GAME_EVENT_SOUND(DOOR_LOCKED, DOOR_LOCKED, 0.8f)
+GAME_EVENT_SOUND(KEY_PICKUP, KEYCARD, 0.9f)

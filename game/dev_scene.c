@@ -23,6 +23,8 @@
  *                           player (game/gore.h: fpv_gore_dev_scene)
  *   NEON_FPV_FX=1 or lava   a row of barrels blown up every few seconds
  *                           (game/fx_dev.c)
+ *   NEON_FPV_KEYS=1         every keycard held: the locked doors open
+ *                           (game/door.h)
  *
  * The engine calls fpv_dev_scene twice (stage 0 before its NEON_WAVE jump,
  * 1 after); the level and the weapons are set at stage 0, the rest at stage
@@ -103,6 +105,7 @@ static void dev_objective_and_spot(World *w)
         spot = *end == ',' ? end + 1 : end;
     }
     pmove_spawn(&w->player, vec3(v[0], v[1], v[2]), v[3]);
+    w->player.prev_pos = w->player.pos;
     w->player.pitch = w->player.prev_pitch = v[4];
     w->cheated = true;
 }
@@ -115,6 +118,10 @@ void fpv_dev_scene(struct World *w, int stage)
         dev_weapon(w);
     } else {
         dev_objective_and_spot(w);
+        if (SDL_getenv("NEON_FPV_KEYS") != NULL) {   /* every key (a new level takes them away again) */
+            for (int k = KEY_RED; k < KEY_COUNT; k++) w->doors.keys[k] = true;
+            w->cheated = true;
+        }
     }
     fpv_gore_dev_scene(w, stage);
 }

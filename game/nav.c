@@ -384,6 +384,56 @@ static void mark_edges(Nav *n)
     }
 }
 
+/* True if the walk from a to b (feet, seen from above) passes through the
+ * box lo..hi in x and z: the segment clipped by the box's two slabs. */
+static bool walk_crosses(Vec3 a, Vec3 b, Vec3 lo, Vec3 hi)
+{
+    float t0 = 0.0f, t1 = 1.0f;
+    const float from[2] = { a.x, a.z }, way[2] = { b.x - a.x, b.z - a.z };
+    const float box_lo[2] = { lo.x, lo.z }, box_hi[2] = { hi.x, hi.z };
+    for (int k = 0; k < 2; k++) {
+        if (absf(way[k]) < 1e-6f) {
+            if (from[k] < box_lo[k] || from[k] > box_hi[k]) return false;   /* beside it all the way */
+            continue;
+        }
+        float e0 = (box_lo[k] - from[k]) / way[k], e1 = (box_hi[k] - from[k]) / way[k];
+        if (e0 > e1) {
+            const float swap = e0;
+            e0 = e1;
+            e1 = swap;
+        }
+        t0 = SDL_max(t0, e0);
+        t1 = SDL_min(t1, e1);
+        if (t0 > t1) return false;
+    }
+    return true;
+}
+
+/* Pass 4: a LOCKED door (level.h) is a wall to the monsters for good (it
+ * opens only for the player), so every link whose walk passes through its
+ * slab, grown by the body's half width, is cut. A plain door stays out of
+ * the map: it opens as a monster comes to it (game/door.c). */
+static void block_locked_doors(Nav *n, const Level *l)
+{
+    const Vec3 half = pmove_half(false);
+    for (int k = 0; k < l->door_count; k++) {
+        const LevelDoor *door = &l->doors[k];
+        if (door->key == KEY_NONE) continue;
+        const Vec3 lo = vec3_sub(door->slab.mins, vec3(half.x, 0.0f, half.z));
+        const Vec3 hi = vec3_add(door->slab.maxs, vec3(half.x, 0.0f, half.z));
+        for (int u = 0; u < n->node_count; u++) {
+            NavNode *v = &n->nodes[u];
+            for (int d = 0; d < NAV_DIRS; d++) {
+                if (!(v->links & (1u << d))) continue;
+                const Vec3 a = nav_pos(n, u), b = nav_pos(n, link_target(n, u, d));
+                const float bottom = SDL_min(a.y, b.y), top = SDL_max(a.y, b.y) + half.y * 2.0f;
+                if (top < lo.y || bottom > hi.y || !walk_crosses(a, b, lo, hi)) continue;
+                v->links &= (Uint8)~(1u << d);
+            }
+        }
+    }
+}
+
 void nav_build_begin(Nav *n, const Level *l)
 {
     n->built = false;
@@ -414,6 +464,7 @@ bool nav_build_step(Nav *n, const Level *l, int blocks)
         run_block(n, l, nodes ? build_column : link_column, nodes ? n->build_step : n->build_step - per_pass);
     }
     if (n->build_step < n->build_steps) return false;
+    block_locked_doors(n, l);   /* once the links are all made */
     mark_edges(n);
     n->built = true;
     return true;

@@ -24,6 +24,7 @@ without rewriting.
 | `game/nav.c` | `systems/nav3d.h` | A walking map for monsters built from brush levels: a grid of standing spots at several heights, links by step and drop swept with the body's box, lava left out, edge costs, a flow field to a target, straight-line checks. Not yet generic: it reads `Level` and the game's tuning. | Stage 4, in the game |
 | `game/shape3d.c` | `render3d/shape3d.h` | Posed solid shapes for the depth pass: frames of a point, three axes and a scale, with limbs hanging off a parent; boxes, tapers, prisms, pyramids, quads facing the eye, streaks. | Stage 4, in the game |
 | `game/pmove.c` | `physics/pmove.h` | Quake's player movement for a box: friction, ground and air acceleration (strafe-jumping), gravity, jumps, the slide move, steps up and down, a ground check by slope, crouching, the eye's easing. Not yet generic: it traces through a `Level` (`level_trace`) and reads the game's tuning. A candidate once it takes a trace callback and its numbers in a struct. | Stage 3, in the game |
+| `game/door.c`, the doors in `level_trace` | `physics/brush3d.h` movers, `systems/doors.h` | MOVERS: solids that move by an offset, traced by shifting the move back by it (the same fraction), with a hit number of their own; doors that open for whoever is near and may pass, wait, never close on a body; keys by colour. Generic in idea; tied for now to `Level`, the World's monsters and the game's tuning. | Doors and keycards (2026-11-29), in the game |
 
 ## Gaps found in the engine
 | Gap | Found by | Workaround in the game |

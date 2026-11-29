@@ -17,6 +17,9 @@
  *     tune.zombie_max_drop (off a ledge; a drop is one way), with nothing
  *     in the way (a box swept from one to the other: walls, columns,
  *     crates, railings stop it);
+ *   - no link through a LOCKED door's slab (game/door.h): only the player
+ *     with its key passes it; a plain door is left out of the map (it
+ *     opens as a monster comes to it);
  *   - an EDGE flag on a node that cannot walk level to all 8 round it: the
  *     foot of a wall, the rim of a pit, the side of a bridge. Walking along
  *     an edge costs more (tune.zombie_edge_cost), so paths keep to the

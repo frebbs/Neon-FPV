@@ -616,3 +616,27 @@ TIA(loadout_armour, 3, 0, 1000, "armour points worn at the start (0: none)", "tr
 TIA(loadout_armour_type, 3, 0, 2, "the kind of that armour (0 green, 1 yellow, 2 red: armour_absorb)", "trooper demolition scout")
 TFA(loadout_speed, 3, 0.3f, 3.0f, "x the walking and running speed (move_speed, crouch_speed)", "trooper demolition scout")
 TIA(loadout_unlock_level, 3, 0, 99, "the campaign level (from 1) whose exit opens the loadout (0: the first game started; the trooper is always open)", "trooper demolition scout")
+
+
+/* ---- Doors and keycards (game/door.c, game/door_draw.c) ---- */
+TSECTION("Doors and keycards")
+TF(door_trigger_range, 0.2f, 20.0f,
+   "how near a door's slab someone who may pass it must come for it to open, metres")
+TF(door_lock_range, 0.1f, 10.0f,
+   "how near a locked door the player must come, without its key, to be told which key it needs, metres")
+TF(door_speed, 0.1f, 50.0f,
+   "how fast a door slides open or shut, metres per second")
+TF(door_hold_time, 0.0f, 60.0f,
+   "seconds a door stays open after the last one near it has gone")
+TF(door_message_time, 0.5f, 20.0f,
+   "seconds a door's message (YOU NEED THE BLUE KEY, BLUE KEY) stays on the HUD")
+TF(keycard_spin_rate, 0.0f, 20.0f,
+   "how fast a keycard lying in the level turns, radians per second")
+TF(keycard_light_radius, 0.0f, 20.0f,
+   "how far a keycard's glow lights round it, metres (0: no light)")
+TF(keycard_light_strength, 0.0f, 10.0f,
+   "how bright a keycard's light is")
+TF(door_light_radius, 0.0f, 20.0f,
+   "how far a locked door's coloured strips light round it, metres (0: no light)")
+TF(door_light_strength, 0.0f, 10.0f,
+   "how bright a locked door's light is")

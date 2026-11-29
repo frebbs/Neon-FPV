@@ -13,6 +13,7 @@
 #include <SDL3/SDL.h>
 #include "core/tuning.h"
 #include "game/campaign.h"
+#include "game/objective.h"
 #include "game/depth3d/depth3d.h"   /* depth3_camera_axes: the same axes the drawing uses */
 
 void combat_start(World *w)
@@ -27,7 +28,7 @@ void combat_start(World *w)
     int n = 0;
     for (int i = 0; i < l->thing_count && n < PICKUP_MAX; i++) {
         const LevelThing *t = &l->things[i];
-        if (t->type >= THING_HEALTH && t->type < THING_TYPE_COUNT) {
+        if (t->type >= THING_HEALTH && t->type - THING_HEALTH < PICKUP_TYPE_COUNT) {   /* the pickups' things only */
             pickup_place(&w->pickups[n++], (PickupType)(t->type - THING_HEALTH), t->pos);
         }
     }
@@ -223,6 +224,7 @@ void combat_tick(World *w, const Input *in, float dt)
         pickup_tick(k, dt);
         if (!w->dead && pickup_touch(k, centre, half, &w->vitals)) world_emit(w, EVT_PICKUP, (int)k->type);
     }
+    objective_tick(w, in, dt);   /* USE on a terminal (game/objective.h) */
     campaign_tick(w, dt);
 }
 
@@ -235,7 +237,7 @@ void combat_level_start(World *w)
     int n = 0;
     for (int i = 0; i < l->thing_count && n < PICKUP_MAX; i++) {
         const LevelThing *t = &l->things[i];
-        if (t->type >= THING_HEALTH && t->type < THING_TYPE_COUNT) {
+        if (t->type >= THING_HEALTH && t->type - THING_HEALTH < PICKUP_TYPE_COUNT) {   /* the pickups' things only */
             pickup_place(&w->pickups[n++], (PickupType)(t->type - THING_HEALTH), t->pos);
         }
     }

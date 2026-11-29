@@ -46,6 +46,11 @@ set(NEON_GAME_SOURCES
         game/flora.c
         game/combat.c
         game/campaign.c
+        game/objective.c
+        game/objective_draw.c
+        game/hud_objective.c
+        game/story.c
+        game/dev_scene.c
         game/projectile.c
         game/monster_draw.c
         game/actor_draw.c
@@ -101,4 +106,4 @@ set(NEON_GAME_SHADERS
 set(NEON_GAME_TOOLS tick_profile)
 
 # The game's own tests (tests/test_<name>.c in this folder).
-set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw)
+set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw objective)

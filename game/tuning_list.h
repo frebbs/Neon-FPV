@@ -416,3 +416,25 @@ TI(level_bonus, 0, 100000,
    "points for finishing a level (x the difficulty's multiplier)")
 TF(level_banner_time, 0.0f, 30.0f,
    "seconds the level's number and name stay on the HUD at its start")
+
+/* ---- The objective (game/objective.c, game/objective_draw.c, game/hud_objective.c) ---- */
+TF(terminal_use_range, 0.5f, 6.0f,
+   "how near the eye must be to a terminal's screen for USE to work, metres")
+TF(terminal_use_angle, 0.05f, 1.5f,
+   "how far off the middle of the view a terminal's screen may be for USE to work, radians")
+TF(objective_message_time, 0.5f, 20.0f,
+   "seconds a message of the objective (RELAY ONLINE, EXIT LOCKED) stays on the HUD")
+TF(exit_field_height, 0.5f, 10.0f,
+   "how tall the force field over a locked exit is, metres")
+TF(terminal_light_radius, 0.0f, 20.0f,
+   "how far a terminal's screen lights round it, metres (0: no light)")
+TF(terminal_light_strength, 0.0f, 10.0f,
+   "how bright a terminal's light is")
+TF(beacon_light_radius, 0.0f, 120.0f,
+   "how far the lit beacon lights round it, metres")
+TF(beacon_light_strength, 0.0f, 20.0f,
+   "how bright the lit beacon's light is")
+TF(beacon_sweep_rate, 0.0f, 10.0f,
+   "how fast the lit beacon's beams sweep round, radians per second")
+TF(beacon_beam_length, 0.0f, 60.0f,
+   "how long the lit beacon's beams are, metres")

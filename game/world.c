@@ -211,9 +211,10 @@ void fpv_dev_keys(World *w, const Input *in)
 void world_cheat_clear_wave(World *w)
 {
     w->cheated = true;
+    objective_force_done(w);   /* the level's objective done: its exit opens */
 }
 
 void world_cheat_skip_wave(World *w)
 {
-    w->cheated = true;
+    campaign_skip_level(w);    /* on to the next level (marks the run cheated) */
 }

@@ -7,6 +7,7 @@
 #include "core/config.h"
 #include "core/tuning.h"
 #include "game/level.h"
+#include "game/objective.h"
 
 
 /* The leg of the level's demo route the tick falls in: the route's seconds
@@ -93,6 +94,24 @@ static void tour(const World *w, Input *in, Uint64 tick)
     in->down[ACTION_JUMP] = leg->hop && facing && dist > 3.0f && (running || !p->on_ground);
 }
 
+/* A terminal still off within reach: stand, turn to its screen, and press
+ * USE (every other tick, so each press is a new one) once it is in the
+ * view. False when there is none: the tour goes on. */
+static bool use_terminal(const World *w, Input *in, Uint64 tick)
+{
+    const int i = objective_nearby(w, tune.terminal_use_range + 0.6f);
+    if (i < 0) return false;
+    const Player *p = &w->player;
+    const Vec3 to = vec3_sub(objective_screen(&w->level.things[i]), world_eye(w, 1.0f));
+    const float flat = SDL_sqrtf(to.x * to.x + to.z * to.z);
+    aim(p, in, SDL_atan2f(to.x, to.z), SDL_atan2f(-to.y, flat), 0.3f, 0.12f);
+    in->move_x = 0.0f;
+    /* Out of reach (a little too far): step in towards it. */
+    in->move_y = vec3_length(to) > tune.terminal_use_range - 0.3f ? -0.4f : 0.0f;
+    in->down[ACTION_USE] = objective_target(w) == i && (tick % 2) == 0;
+    return true;
+}
+
 void demo_bot_input(const World *w, Input *in, Uint64 tick)
 {
     for (int a = 0; a < ACTION_COUNT; a++) in->was_down[a] = in->down[a];
@@ -101,7 +120,7 @@ void demo_bot_input(const World *w, Input *in, Uint64 tick)
     const int target = visible_monster(w, world_eye(w, 1.0f));
     if (target >= 0) {
         fight(w, in, &w->monsters[target]);
-    } else {
+    } else if (!use_terminal(w, in, tick)) {
         tour(w, in, tick);
     }
     if (w->phase == PHASE_GAME_OVER) in->down[ACTION_FIRE] = (tick % 30) == 0;

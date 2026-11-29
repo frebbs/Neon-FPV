@@ -18,6 +18,7 @@
 #include "core/tuning.h"
 #include "game/combat.h"
 #include "game/demo_bot.h"
+#include "game/objective.h"
 #include "game/pmove.h"
 
 static World g_world;
@@ -130,9 +131,11 @@ static void test_routes(void)
     }
 }
 
-/* Puts the player's feet on the level's exit pad. */
+/* Opens the level's exit (its objective done: game/objective.h) and puts
+ * the player's feet on its pad. */
 static void step_on_exit(World *w)
 {
+    objective_force_done(w);
     const LevelThing *e = find_exit(&w->level);
     CHECK(e != NULL);
     if (e != NULL) pmove_spawn(&w->player, vec3_add(e->pos, vec3(0, 0.05f, 0)), 0.0f);

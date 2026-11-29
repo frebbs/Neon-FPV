@@ -4,7 +4,8 @@
  * A table of levels, each a builder function (game/level_*.c) and a name.
  * The World plays them in order: campaign_build_level builds the current
  * one, campaign_populate stands its monsters where the level placed them,
- * and campaign_tick watches the exit: touching it scores a bonus, emits
+ * and campaign_tick watches the exit: locked until the level's objective
+ * is done (game/objective.h); touching it then scores a bonus, emits
  * EVT_LEVEL_EXIT, and builds the next level (or, after the last, wins).
  * A level that places no monsters (the hangar, which the tests use) keeps
  * stage 4's loop of one zombie at a time.
@@ -50,6 +51,7 @@ void campaign_build_level(World *w)
     c->level_kills = 0;
     c->level_monsters = 0;
     c->kills_at_start = w->kills;
+    objective_start(w);
 }
 
 bool campaign_level_places_monsters(const World *w)
@@ -150,5 +152,21 @@ void campaign_tick(World *w, float dt)
     c->level_time += dt;
     c->level_kills = w->kills - c->kills_at_start;
     if (!campaign_level_places_monsters(w)) one_zombie(w, dt);
-    if (!w->dead && !c->won && w->phase == PHASE_PLAYING && on_exit(w)) finish_level(w);
+    const bool on = !w->dead && !c->won && w->phase == PHASE_PLAYING && on_exit(w);
+    if (objective_at_exit(w, on)) finish_level(w);   /* a locked exit only says so */
+}
+
+void campaign_skip_level(World *w)
+{
+    Campaign *c = &w->campaign;
+    w->cheated = true;
+    if (c->won || c->level + 1 >= LEVEL_COUNT) {
+        w->wave++;   /* no level after it: only the count goes up (the engine's NEON_WAVE loop waits for it) */
+        return;
+    }
+    c->level++;
+    w->wave = c->level + 1;
+    campaign_build_level(w);
+    combat_level_start(w);
+    world_emit(w, EVT_WAVE_STARTED, 0);
 }

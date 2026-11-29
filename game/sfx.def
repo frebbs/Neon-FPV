@@ -82,3 +82,22 @@ GAME_SFX(CAMPAIGN_WON, "campaign_won", { .layer_count = 2, .layers = {
 
 GAME_SFX_IMPORTANT(EXIT_CHIME)
 GAME_SFX_IMPORTANT(CAMPAIGN_WON)
+
+/* ---- The objective (game/objective.h) ---- */
+
+/* A terminal comes on: a quick climbing blip of three notes a fifth apart over a soft click. */
+GAME_SFX(TERMINAL_ON, "terminal_on", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 660, .freq_end = 660, .duration = 0.32f, .attack = 0.002f, .decay_power = 1.1f, .volume = 0.18f, .duty = 0.25f, .filter_start = 0.7f, .filter_end = 0.5f, .steps = 3, .step_ratio = 1.498f },
+        { .wave = WAVE_NOISE, .freq_start = 3000, .freq_end = 800, .duration = 0.05f, .attack = 0.001f, .decay_power = 1.5f, .volume = 0.2f, .filter_start = 0.6f, .filter_end = 0.2f } } })
+
+/* The last terminal: the power comes up, a long rising saw hum under a bright climbing chime. */
+GAME_SFX(POWER_UP, "power_up", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 55, .freq_end = 220, .duration = 1.4f, .attack = 0.2f, .decay_power = 0.9f, .volume = 0.35f, .filter_start = 0.08f, .filter_end = 0.45f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 440, .freq_end = 440, .duration = 1.3f, .attack = 0.01f, .decay_power = 1.0f, .volume = 0.3f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 4, .step_ratio = 1.26f } } })
+
+/* A locked exit: two low flat buzzes, a square falling a little under a muffled thud. */
+GAME_SFX(ACCESS_DENIED, "access_denied", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 180, .freq_end = 150, .duration = 0.42f, .attack = 0.003f, .decay_power = 0.7f, .volume = 0.22f, .duty = 0.45f, .filter_start = 0.35f, .filter_end = 0.2f, .steps = 2, .step_ratio = 0.94f },
+        { .wave = WAVE_SINE, .freq_start = 90, .freq_end = 60, .duration = 0.2f, .attack = 0.002f, .decay_power = 1.4f, .volume = 0.35f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+
+GAME_SFX_IMPORTANT(POWER_UP)

@@ -72,6 +72,26 @@ it protects more than what is worn. Pickups come back 20 s after they are taken.
 Open. For stage 4 (decided 2026-11-29, a test): a death costs one of the engine's lives and the player comes back at
 the start with full health; the game ends when the lives run out.
 
+## The story and the objectives
+Decided 2026-11-29: the story. The player is the last technician of RELAY SEVEN, a signal outpost on Ossery, a dusk
+world under a ringed gas giant. Spores came up out of the deep forest; the colonists who breathed them turned. The
+outpost has been dark for nine days and nobody beyond the sky knows. Each level is a step:
+1. **The outpost:** restore the three power relays (round the landing field, in the hall, on the tower) so the beacon on
+   the tower's mast lights and calls the station in orbit.
+2. **The orbital station:** it answers with silence; its reactor runs hot and the cargo bay is sealed. Open the two
+   coolant valves to vent the core; the station's logs say the spores came from below.
+3. **The forest** (a level being built): go down to where it began. Its words have a slot in `game/story.c`.
+The ending: the signal carries beyond the sky; someone is coming. The words are data (`game/story.c`), written in the
+HUD's font (capitals, no commas).
+Decided 2026-11-29: each level has an OBJECTIVE, data-driven (`game/objective.h`): it places TERMINALS (a console with
+a screen, red while off, green once on), switched on with USE (E) when near (2.4 m from the screen), in front and
+looking at it. The exit is LOCKED until every terminal of the level is on: a red cage of light stands over its pad, and
+stepping on it only says so. Then the exit opens and the level's BEACON (if it has one) lights. A level with no
+terminals has its exit open from the start. The HUD shows the count ("POWER RELAYS 1 / 3"), a USE prompt at a
+terminal, short messages ("RELAY ONLINE", "PAD LOCKED"), and the level's briefing under its name at its start.
+Decided 2026-11-29: a terminal switched on stays on after a death within the level (the player comes back at the start
+with the work kept); a new level starts its own objective from nothing.
+
 ## Scoring and progression
 Open.
 

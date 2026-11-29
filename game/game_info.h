@@ -53,3 +53,7 @@ bool fpv_sound_for_event(const GameEvent *e, SfxId *id, float *volume);
 void fpv_frame_input(struct World *w, const struct Input *in);
 #define GAME_FRAME_INPUT fpv_frame_input
 #define GAME_DEV_HELP "F2  NOCLIP: FLY THROUGH WALLS"
+
+/* Debug snapshot runs: the game's own NEON_ variables (game/dev_scene.c). */
+void fpv_dev_scene(struct World *w, int after);
+#define GAME_DEV_SCENE(w, after) fpv_dev_scene((w), (after))

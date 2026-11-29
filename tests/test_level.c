@@ -74,6 +74,7 @@ static void test_things(void)
     int monsters = 0, far = 0, health = 0, armour = 0;
     for (int i = 0; i < l->thing_count; i++) {
         const LevelThing *t = &l->things[i];
+        if (t->type == THING_TERMINAL || t->type == THING_BEACON) continue;   /* solid themselves: tests/test_objective.c */
         const bool monster = t->type == THING_MONSTER_SPAWN;
         const Vec3 half = monster ? pmove_half(false) : vec3(0.25f, 0.25f, 0.25f);
         if (!stands(l, t->pos, half)) fprintf(stderr, "thing %d at (%.1f, %.1f, %.1f) does not stand\n", i, (double)t->pos.x, (double)t->pos.y, (double)t->pos.z);

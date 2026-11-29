@@ -13,6 +13,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include "game/objective.h"
 
 typedef struct World World;
 
@@ -23,6 +24,7 @@ typedef struct Campaign {
     int   level_monsters; /* monsters placed in it at its start */
     bool  won;            /* the last level's exit was reached */
     int   kills_at_start; /* World.kills when the level began (level_kills counts from it) */
+    Objective objective;  /* what the level asks before its exit opens (game/objective.h) */
 } Campaign;
 
 /* How many levels the campaign has. */
@@ -42,5 +44,10 @@ void campaign_build_level(World *w);
 /* Places the level's monsters (called by combat_start, after the nav is built). */
 void campaign_populate(World *w);
 
-/* One tick (from combat_tick, while playing): the exit, the next level. */
+/* One tick (from combat_tick, while playing): the exit (locked until the
+ * level's objective is done: game/objective.h), the next level. */
 void campaign_tick(World *w, float dt);
+
+/* The dev cheat "skip a wave" (NEON_WAVE=2 in a snapshot run): straight on
+ * to the next level, with no bonus; nothing on the last. */
+void campaign_skip_level(World *w);

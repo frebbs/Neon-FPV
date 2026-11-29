@@ -60,6 +60,8 @@ typedef struct Depth3Vertex {
     float r, g, b;        /* the surface's own colour (albedo), 0..1 */
     float emissive;       /* its own glow: 0 = none; the colour times this is added, unlit (may exceed 1: it blooms) */
     float pattern;        /* surface detail drawn by the shader: a DEPTH3_PATTERN_ value */
+    float see_through;    /* 0 = solid (the default a zeroed vertex gets) .. 1 = invisible: SCREEN-DOOR
+                           * transparency, see depth3_set_see_through */
 } Depth3Vertex;
 
 /* The surface details depth3d.frag draws per pixel (its PATTERN_ constants). */
@@ -83,8 +85,8 @@ typedef enum Depth3Sky {
                               * the sun's disc and glow, a ringed planet seen through the air, drifting clouds */
 } Depth3Sky;
 
-/* Vertices a frame: 3 per triangle, so about 87,000 triangles; 44 bytes each
- * (11.5 MB of GPU buffer, once). */
+/* Vertices a frame: 3 per triangle, so about 87,000 triangles; 48 bytes each
+ * (12.6 MB of GPU buffer, once). */
 enum { DEPTH3_MAX_VERTICES = 262144 };
 /* Point lights a frame (MAX_LIGHTS in depth3d.frag: keep the two equal). */
 enum { DEPTH3_MAX_LIGHTS = 16 };
@@ -157,6 +159,7 @@ typedef struct Depth3 {
     Uint32        count, capacity;
     Uint32        dropped;        /* vertices refused this frame (the buffer was full): should stay 0 */
     Uint32        cast_end;       /* vertices before this cast shadows (depth3_end_casters); all by default */
+    float         see_through;    /* what depth3_polygon gives its vertices (depth3_set_see_through); 0 each frame */
     bool          collecting;     /* no GPU: depth3_begin_collect */
     bool          in_frame;       /* between depth3_begin and depth3_end */
 } Depth3;
@@ -187,6 +190,15 @@ void depth3_vertices(Depth3 *d, const Depth3Vertex *vertices, Uint32 count);
  * material. */
 void depth3_polygon(Depth3 *d, const Vec3 *points, int count, Vec3 normal, Color albedo, float emissive,
                     Depth3Pattern pattern);
+
+/* SEE-THROUGH by "screen door": polygons added from now on (depth3_polygon,
+ * and the shapes built on it) get this see-through, 0 (solid) .. 1 (gone).
+ * There is no blending in this pass (it needs no sorting that way): the
+ * fragment shader instead leaves out that share of the pixels, in a fixed
+ * 4 x 4 dither pattern, and the bloom and multisampling blur what is left
+ * into a soft veil. Faces more than half see-through cast no shadow. Set it
+ * back to 0 when done; depth3_begin does too. */
+void depth3_set_see_through(Depth3 *d, float see_through);
 
 /* Vertices added from now on this frame cast NO shadow (the gun in the
  * player's hands: it is near the eye, not in the world). They are still

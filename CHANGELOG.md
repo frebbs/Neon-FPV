@@ -15,7 +15,7 @@ Explosive red barrels go off in chains; braziers and the lava burn with flames a
 when hit, fall by how they were struck (the brute topples, the drone spins down and breaks up), and a big enough blow
 bursts them apart, leaving splats. The sun casts real shadows; planet skies have drifting clouds, a glowing sun and
 fog that is thicker low down and glows towards the sun. Alien trees and rocks stand round the outpost and sway in the
-wind.
+wind. Smoke is a grey-brown veil that grows and thins away; fireballs and dust fade out at their end.
 
 **For a developer:**
 - `game/weapons.c`, `viewmodel_arms.c`, `arms_draw.c`, `hud_weapons.c`: the `Arsenal` (weapons owned, ammo,
@@ -35,6 +35,9 @@ wind.
   seed with detail by distance; `flora_scatter`; the forest as the campaign's level 3.
 - Debug scene variables in one place, `game/dev_scene.c`: `NEON_FPV_LEVEL` (from 1), `NEON_FPV_WEAPON`,
   `NEON_OBJECTIVE=done`, `NEON_SPOT`, `NEON_FPV_KILLCAM`, `NEON_FPV_FX`.
+- `game/depth3d`: SCREEN-DOOR see-through. `Depth3Vertex.see_through` (0 solid .. 1 gone; 48 bytes a vertex now),
+  set for the polygons that follow by `depth3_set_see_through`; `depth3d.frag` leaves out that share of the pixels in
+  a 4 x 4 Bayer dither. Faces more than half see-through cast no shadow. Tuning: `smoke_opacity`, `dust_opacity`.
 - Tests: `objective`, `render`, `fx`, `flora`, `gore`, `weapons` (31 in all).
 
 ## Unreleased: performance

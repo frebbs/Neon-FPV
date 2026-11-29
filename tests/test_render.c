@@ -135,6 +135,28 @@ static void test_casters_mark(void)
     CHECK(d.cast_end == 3);
 }
 
+/* Screen-door see-through: polygons take the value set (clamped 0..1), it
+ * stays until changed, and a new frame starts solid. */
+static void test_see_through(void)
+{
+    static Depth3Vertex buffer[64];
+    Depth3 d;
+    depth3_begin_collect(&d, buffer, 64);
+    CHECK(depth3_begin(&d, NULL));
+    const Vec3 tri[3] = { vec3(0, 0, 0), vec3(1, 0, 0), vec3(0, 1, 0) };
+    depth3_polygon(&d, tri, 3, vec3(0, 0, 1), (Color){ 1, 1, 1, 1 }, 0.0f, DEPTH3_PATTERN_PLAIN);
+    depth3_set_see_through(&d, 0.4f);
+    depth3_polygon(&d, tri, 3, vec3(0, 0, 1), (Color){ 1, 1, 1, 1 }, 0.0f, DEPTH3_PATTERN_PLAIN);
+    depth3_set_see_through(&d, 7.0f);
+    depth3_polygon(&d, tri, 3, vec3(0, 0, 1), (Color){ 1, 1, 1, 1 }, 0.0f, DEPTH3_PATTERN_PLAIN);
+    CHECK(buffer[0].see_through == 0.0f && buffer[2].see_through == 0.0f);
+    CHECK(near_f(buffer[3].see_through, 0.4f, 1e-6f) && near_f(buffer[5].see_through, 0.4f, 1e-6f));
+    CHECK(buffer[6].see_through == 1.0f);
+    depth3_end(&d, NULL, NULL);
+    CHECK(depth3_begin(&d, NULL));
+    CHECK(d.see_through == 0.0f);
+}
+
 /* scene3d_fill hands the tuned shadow and air values to the pass. */
 static void test_scene_fill(void)
 {
@@ -154,6 +176,7 @@ int main(void)
     test_shadow_snaps();
     test_shadow_overhead_sun();
     test_casters_mark();
+    test_see_through();
     test_scene_fill();
     return test_finish();
 }

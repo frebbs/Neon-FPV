@@ -132,7 +132,7 @@ void depth3_polygon(Depth3 *d, const Vec3 *points, int count, Vec3 normal, Color
     Depth3Vertex v = {
         .nx = normal.x, .ny = normal.y, .nz = normal.z,
         .r = albedo.r, .g = albedo.g, .b = albedo.b,
-        .emissive = emissive, .pattern = (float)pattern,
+        .emissive = emissive, .pattern = (float)pattern, .see_through = d->see_through,
     };
     Depth3Vertex a = v, b = v, c = v;
     a.x = points[0].x; a.y = points[0].y; a.z = points[0].z;
@@ -174,7 +174,8 @@ static SDL_GPUGraphicsPipeline *make_pipeline(Depth3 *d)
             { .location = 0, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, .offset = offsetof(Depth3Vertex, x) },
             { .location = 1, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, .offset = offsetof(Depth3Vertex, nx) },
             { .location = 2, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, .offset = offsetof(Depth3Vertex, r) },
-            { .location = 3, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, .offset = offsetof(Depth3Vertex, emissive) },
+            /* emissive, pattern, see_through: three floats side by side */
+            { .location = 3, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, .offset = offsetof(Depth3Vertex, emissive) },
         };
         const SDL_GPUColorTargetDescription target = { .format = POSTFX_HDR_FORMAT };   /* opaque: no blending */
         const SDL_GPUGraphicsPipelineCreateInfo info = {
@@ -301,6 +302,7 @@ bool depth3_begin(Depth3 *d, Renderer *r)
     d->count = 0;
     d->dropped = 0;
     d->cast_end = UINT32_MAX;   /* everything casts until depth3_end_casters */
+    d->see_through = 0.0f;      /* solid until depth3_set_see_through */
     d->in_frame = false;
     if (d->collecting) {
         d->in_frame = d->vertices != NULL;
@@ -354,6 +356,11 @@ static void fill_uniforms(const Depth3Scene *s, FragmentUniforms *u)
         set4(u->light_pos[i], l->pos.x, l->pos.y, l->pos.z, SDL_max(l->radius, 0.001f));
         set4(u->light_color[i], l->color.r, l->color.g, l->color.b, 0.0f);
     }
+}
+
+void depth3_set_see_through(Depth3 *d, float see_through)
+{
+    d->see_through = SDL_clamp(see_through, 0.0f, 1.0f);
 }
 
 void depth3_end_casters(Depth3 *d)

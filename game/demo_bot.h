@@ -1,8 +1,10 @@
 /* =============================================================================
  * game/demo_bot.h: a simple player made of code
  *
- * Stage 1: it flies a tour of the test level, turning towards one place
- * after another (each for a few seconds) and flying ahead. It only reads
+ * Stage 3: it walks a tour of the test level on foot, turning towards one
+ * place after another (each for a few seconds) and walking ahead: over the
+ * lava pit's bridge, up the stairs to the gallery, up the ramp to the deck,
+ * hopping on some legs. It only reads
  * what a player could see, and has no randomness or memory of its own (the
  * place it heads for follows from the tick), so the same World always gets
  * the same inputs: good for the attract mode, the snapshots and the tests.

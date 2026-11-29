@@ -167,7 +167,7 @@ static void test_hangar(void)
     CHECK(level_pick_lights(l, l->spawn, lights, 4) == 4);
 }
 
-/* ---- The player (stage 1: flight) --------------------------------------------- */
+/* ---- The player ------------------------------------------------------------------ */
 
 static void test_start(void)
 {
@@ -186,11 +186,13 @@ static void ticks(World *w, const Input *in, int n)
     for (int t = 0; t < n; t++) world_update(w, in, GAME_TICK_DT);
 }
 
-/* Forward at yaw 0 flies north; strafing right flies east; JUMP rises. */
+/* With the NOCLIP cheat: forward at yaw 0 flies north; strafing right
+ * flies east; JUMP rises. (Walking: tests/test_move.c.) */
 static void test_fly(void)
 {
     static World w;
     start_game(&w, 1, DIFFICULTY_NORMAL);
+    world_cheat_set_noclip(&w, true);
     Input in;
     SDL_memset(&in, 0, sizeof in);
     const Vec3 start = w.player.pos;

@@ -2,10 +2,10 @@
  * game/world.h: one play session of Neon FPV (all the state of a game in
  * progress)
  *
- * STAGE 1 (DESIGN.md, build order): a free-flying camera in the test level
- * (a hangar on a space station). There is nothing to shoot yet; walking,
- * collision and gravity come in stage 3, the shotgun and the zombie in
- * stage 4. The kit's screens round the game (menus, settings, scores) work
+ * STAGE 3 (DESIGN.md, build order): the player walks, runs, jumps and
+ * crouches through the test level (a hangar on a space station) with
+ * Quake's movement (game/pmove.h). There is nothing to shoot yet: the
+ * shotgun and the zombie come in stage 4. The kit's screens round the game (menus, settings, scores) work
  * as before.
  *
  * The World is plain data plus the rules that change it. It never draws
@@ -41,6 +41,7 @@
 #include "core/game_mode.h"
 #include "game/ship.h"
 #include "game/level.h"
+#include "game/pmove.h"   /* Player */
 
 /* kit: the screens ask for PHASE_PLAYING (play time counts) and
  * PHASE_GAME_OVER (the score tables, "play again"). */
@@ -60,15 +61,6 @@ typedef struct GameSetup {
     ShipType   ship;            /* the "craft" of the launch screen (game/ship.h); 0 = the first */
     bool       cheat_ship;      /* that craft is only open thanks to the dev cheat: the run is marked cheated */
 } GameSetup;
-
-/* The player: for now an eye that flies (stage 1). 'prev_' values are the
- * last tick's, so drawing can go smoothly between ticks. */
-typedef struct Player {
-    Vec3  pos, prev_pos;        /* the EYE, metres */
-    Vec3  vel;                  /* metres per second */
-    float yaw, prev_yaw;        /* radians: 0 looks north (+z), a quarter turn east (+x) */
-    float pitch, prev_pitch;    /* radians DOWN from level, within +-tune.pitch_limit */
-} Player;
 
 typedef struct World {
     GameSetup  setup;           /* kit: how this game was started ("play again" reuses it) */
@@ -123,6 +115,7 @@ void  world_apply_autofire(const World *w, Input *in);
 
 /* Dev cheats (Debug builds bind keys to them; the tests call them directly).
  * Each marks the run cheated. Skipping and clearing a wave mean nothing yet. */
+void world_cheat_set_noclip(World *w, bool on);   /* fly through everything (F2) */
 void world_cheat_set_infinite_lives(World *w, bool on);
 void world_cheat_set_immortal(World *w, bool on);
 void world_cheat_skip_wave(World *w);

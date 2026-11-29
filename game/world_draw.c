@@ -45,16 +45,19 @@ static void draw_hud(const World *w, Renderer *r)
     const float m = tune.hud_margin, y = tune.hud_text_y;
     const float size = hud_size(r, tune.hud_text_size, tune.hud_large_scale) * 0.8f;
     char text[96];   /* snprintf never writes past 'sizeof text' bytes */
-    font_draw_text(r, "STAGE 1: FREE FLIGHT", vec2(m, y), size, FONT_ALIGN_LEFT, HUD_COLOR);
-    const Vec3 p = w->player.pos;
-    snprintf(text, sizeof text, "X %.1f  Y %.1f  Z %.1f", (double)p.x, (double)p.y, (double)p.z);
+    const Player *pl = &w->player;
+    font_draw_text(r, pl->noclip ? "NOCLIP" : "STAGE 3: MOVEMENT", vec2(m, y), size, FONT_ALIGN_LEFT, HUD_COLOR);
+    const Vec3 p = pl->pos;
+    /* The horizontal speed is what strafe-jumping raises: worth seeing while trying it. */
+    snprintf(text, sizeof text, "SPEED %.1f   X %.1f  Y %.1f  Z %.1f%s", (double)pmove_ground_speed(pl), (double)p.x,
+             (double)p.y, (double)p.z, pl->in_lava ? "   LAVA" : "");
     font_draw_text(r, text, vec2(m, y + size * 1.7f), size * 0.8f, FONT_ALIGN_LEFT, HUD_DIM);
     const Depth3 *d = scene3d_depth(r);
     if (d != NULL && d->dropped > 0) {
         snprintf(text, sizeof text, "3D DROPPED %u", (unsigned)d->dropped);
         font_draw_text(r, text, vec2(m, y + size * 3.2f), size * 0.8f, FONT_ALIGN_LEFT, (Color){ 1, 0.3f, 0.2f, 1 });
     }
-    font_draw_text(r, "MOUSE LOOK   WASD MOVE   SPACE UP   CTRL DOWN   ESC MENU",
+    font_draw_text(r, "MOUSE LOOK   WASD MOVE   SPACE JUMP   CTRL CROUCH   ESC MENU",
                    vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT - m - size), size * 0.7f, FONT_ALIGN_CENTER, HUD_DIM);
     if (w->cheated && !w->demo) {
         font_draw_text(r, "DEV", vec2((float)GAME_WIDTH - m, y), size * 0.7f, FONT_ALIGN_RIGHT, (Color){ 1.0f, 0.55f, 0.1f, 1.0f });

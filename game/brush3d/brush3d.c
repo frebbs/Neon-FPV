@@ -33,6 +33,27 @@ void brush3_box(Brush3 *b, Vec3 mins, Vec3 maxs, int material)
     b->material = material;
 }
 
+/* Shrinks mins and maxs to the corners of the faces: after a cut or round
+ * a prism the box round it may stick out, and its planes serve as the
+ * traces' bevels, which must touch the solid. */
+static void fit_bounds(Brush3 *b)
+{
+    Vec3 face[BRUSH3_MAX_FACE_POINTS];
+    Vec3 lo = b->maxs, hi = b->mins;
+    bool any = false;
+    for (int p = 0; p < b->plane_count; p++) {
+        const int n = brush3_face(b, p, face);
+        for (int k = 0; k < n; k++) {
+            lo = vec3(SDL_min(lo.x, face[k].x), SDL_min(lo.y, face[k].y), SDL_min(lo.z, face[k].z));
+            hi = vec3(SDL_max(hi.x, face[k].x), SDL_max(hi.y, face[k].y), SDL_max(hi.z, face[k].z));
+            any = true;
+        }
+    }
+    if (!any) return;   /* cut away to nothing: keep the old box */
+    b->mins = lo;
+    b->maxs = hi;
+}
+
 bool brush3_cut(Brush3 *b, Vec3 point, Vec3 normal)
 {
     if (b->plane_count >= BRUSH3_MAX_PLANES) return false;
@@ -40,6 +61,7 @@ bool brush3_cut(Brush3 *b, Vec3 point, Vec3 normal)
     if (len <= 0.0f) return false;
     const Vec3 n = vec3_scale(normal, 1.0f / len);
     set_plane(&b->planes[b->plane_count++], n, vec3_dot(n, point));
+    fit_bounds(b);
     return true;
 }
 
@@ -61,6 +83,7 @@ void brush3_prism(Brush3 *b, Vec3 base, float radius, float height, int sides, i
     const float corner = radius / SDL_cosf(SDL_PI_F / (float)sides);
     b->mins = vec3(base.x - corner, base.y, base.z - corner);
     b->maxs = vec3(base.x + corner, base.y + height, base.z + corner);
+    fit_bounds(b);   /* an odd number of sides has no corner on some axes */
 }
 
 /* Cuts polygon 'in' (n points) by plane 'p', keeping the inside (dot <=
@@ -120,6 +143,83 @@ bool brush3_contains(const Brush3 *b, Vec3 p, float margin)
         if (vec3_dot(b->planes[i].normal, p) - b->planes[i].dist > -margin) return false;
     }
     return true;
+}
+
+/* ---- Traces ----------------------------------------------------------------- */
+
+void brush3_trace_begin(Trace3 *t)
+{
+    SDL_memset(t, 0, sizeof *t);
+    t->fraction = 1.0f;
+    t->hit = -1;
+}
+
+/* The bevel planes: the six of the brush's own box. */
+static Plane3 bevel(const Brush3 *b, int i)
+{
+    static const Vec3 AXES[3] = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
+    const Vec3 n = AXES[i / 2];
+    const float hi = i / 2 == 0 ? b->maxs.x : i / 2 == 1 ? b->maxs.y : b->maxs.z;
+    const float lo = i / 2 == 0 ? b->mins.x : i / 2 == 1 ? b->mins.y : b->mins.z;
+    return (i % 2 == 0) ? (Plane3){ n, hi } : (Plane3){ vec3_scale(n, -1.0f), -lo };
+}
+
+void brush3_trace_clip(Trace3 *t, const Brush3 *b, int index, Vec3 start, Vec3 end, Vec3 half)
+{
+    float enter = -1.0f, leave = 1.0f;   /* the latest way in, the earliest way out */
+    Vec3 enter_normal = vec3(0, 0, 0);
+    bool starts_out = false, gets_out = false;
+    const int count = b->plane_count + 6;
+    for (int i = 0; i < count; i++) {
+        const Plane3 p = i < b->plane_count ? b->planes[i] : bevel(b, i - b->plane_count);
+        const Vec3 n = p.normal;
+        /* The plane grown by the box: as far out as the box's farthest corner reaches. */
+        const float dist = p.dist + SDL_fabsf(n.x) * half.x + SDL_fabsf(n.y) * half.y + SDL_fabsf(n.z) * half.z;
+        const float d1 = vec3_dot(n, start) - dist;   /* > 0: outside this plane */
+        const float d2 = vec3_dot(n, end) - dist;
+        if (d2 > 0.0f) gets_out = true;
+        if (d1 > 0.0f) starts_out = true;
+        /* Outside this plane all the way (or moving away): the brush is missed. */
+        if (d1 > 0.0f && (d2 >= BRUSH3_TRACE_EPSILON || d2 >= d1)) return;
+        if (d1 <= 0.0f && d2 <= 0.0f) continue;   /* inside it all the way: says nothing */
+        if (d1 > d2) {   /* going in: stop EPSILON before the plane */
+            const float f = SDL_max((d1 - BRUSH3_TRACE_EPSILON) / (d1 - d2), 0.0f);
+            if (f > enter) {
+                enter = f;
+                enter_normal = n;
+            }
+        } else {         /* coming out */
+            const float f = SDL_min((d1 + BRUSH3_TRACE_EPSILON) / (d1 - d2), 1.0f);
+            if (f < leave) leave = f;
+        }
+    }
+    if (!starts_out) {   /* it began inside: it may leave, but nothing is "touched" */
+        t->start_solid = true;
+        if (!gets_out) {
+            t->all_solid = true;
+            t->fraction = 0.0f;
+            t->hit = index;
+        }
+        return;
+    }
+    if (enter < leave && enter > -1.0f && enter < t->fraction) {
+        t->fraction = SDL_max(enter, 0.0f);
+        t->normal = enter_normal;
+        t->hit = index;
+    }
+}
+
+void brush3_trace_finish(Trace3 *t, Vec3 start, Vec3 end)
+{
+    t->end = t->fraction >= 1.0f ? end : vec3_lerp(start, end, t->fraction);
+}
+
+bool brush3_trace_may_touch(const Brush3 *b, Vec3 start, Vec3 end, Vec3 half)
+{
+    const float m = BRUSH3_TRACE_EPSILON * 2.0f;
+    return SDL_min(start.x, end.x) - half.x - m <= b->maxs.x && SDL_max(start.x, end.x) + half.x + m >= b->mins.x &&
+           SDL_min(start.y, end.y) - half.y - m <= b->maxs.y && SDL_max(start.y, end.y) + half.y + m >= b->mins.y &&
+           SDL_min(start.z, end.z) - half.z - m <= b->maxs.z && SDL_max(start.z, end.z) + half.z + m >= b->mins.z;
 }
 
 float brush3_polygon_area(const Vec3 *points, int count)

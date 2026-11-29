@@ -29,6 +29,15 @@ bunny-hopping work), gravity, jumping, stepping up stairs, sliding along walls a
 Quake: armour takes a share of the damage, pickups restore both. Lava hurts while standing in it.
 Built in stages: a free-flying camera first (stage 1), the movement and collision in stage 3.
 
+Decided 2026-11-29: Quake's numbers, at 32 of its units to the metre (`data/tuning.cfg`): a body 0.8 m wide and 1.8 m
+tall (1.2 m crouched), the eye at 1.6 m, a run of 10 m/s, gravity 25 m/s², a jump of 8.4 m/s, steps up to 0.55 m,
+walkable slopes up to 45 degrees, and QuakeWorld's air acceleration with its small cap (0.94 m/s), which is what makes
+strafe-jumping work. No friction on the tick a jump goes off, so bunny-hopping keeps its speed.
+Decided 2026-11-29: holding JUMP hops again on landing (`jump_hold_repeats` 1; 0 gives Quake's need for a new press).
+Decided 2026-11-29: falling 60 m below the start puts the player back at the start.
+Decided 2026-11-29: the free flight of stage 1 stays as a Debug-only NOCLIP cheat (F2), which marks the run as
+cheated.
+
 ## Controls
 Decided 2026-11-29: mouse and keyboard first: the mouse looks, W A S D move, Space jumps, left Ctrl crouches, the left
 mouse button fires, E uses; the arrow keys and a gamepad's right stick look too. Every control can be rebound.
@@ -71,15 +80,18 @@ rooms seen from inside correctly. The game adds a DEPTH-BUFFERED 3D PASS of its 
 engine candidate (`game/depth3d/`, ENGINE_CANDIDATES.md): it records its own GPU render pass on the frame's command
 buffer (a depth texture, 4x multisampling, a lighting shader) into an HDR texture, which is then drawn as one picture
 through the engine's batch, so the engine's bloom and tone mapping still apply and the HUD is drawn on top as usual.
-The brush geometry (`game/brush3d/`) is an engine candidate too. Collision against brushes and the Quake movement
-follow in stage 3.
+The brush geometry (`game/brush3d/`) is an engine candidate too.
+Decided 2026-11-29: collision is Quake's: an axis-aligned box swept through the brushes, each brush's planes pushed out
+by the box's size and the box's own planes tested as bevels (`game/brush3d/`). Solids the player meets but never
+sees, such as the pane of a window, are brushes of an invisible material (`MAT_CLIP`).
 
 ## Build order (milestones)
 1. **The depth renderer** (decided 2026-11-29): the game's GPU pass and lighting shader; brushes and their faces; a
    test level built in code (a hangar on a space station, with stairs, a ramp, a lava pit and a window on space);
    a free-flying camera with mouse-look.
 2. **Level building:** more brush shapes and materials, the level helpers, a first real level.
-3. **Quake movement:** collision with brushes (sweeps, sliding, steps), gravity, jumping, air control.
+3. **Quake movement:** collision with brushes (sweeps, sliding, steps), gravity, jumping, air control. Built
+   (2026-11-29): box traces, `game/pmove.c`, crouching, the bot's tour on foot, the tests in `tests/test_move.c`.
 4. **The shotgun and the zombie:** the pellets, the gun in view, the zombie's walking and attack, health, armour,
    lava damage.
 5. **The game round it:** the bot, the HUD, how to play, achievements, the README's media.

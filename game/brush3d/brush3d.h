@@ -17,9 +17,9 @@
  *     found by starting with a big square on the plane and cutting it by
  *     every other plane (brush3_face). Faces of a convex solid are convex
  *     polygons, ready for depth3_polygon.
- *   - COLLISION (later stages): a box moved against a brush is a point moved
- *     against the planes pushed out by the box's size, the method of the
- *     Quake engine's "clip brushes".
+ *   - COLLISION: a box moved against a brush is a point moved against the
+ *     planes pushed out by the box's size, the method of the Quake engine's
+ *     "clip brushes" (brush3_trace_clip, below).
  *
  * Axes as in render3d/math3d.h: x east, y up, z north.
  * ============================================================================= */
@@ -40,9 +40,9 @@ typedef struct Plane3 {
 typedef struct Brush3 {
     Plane3 planes[BRUSH3_MAX_PLANES];
     int    plane_count;
-    /* A box round the whole solid (made with it; cutting only makes the
-     * solid smaller, so it stays a box round it). It sizes the squares the
-     * faces are cut from, and is a quick first test for collisions. */
+    /* The box round the whole solid, fitted to its corners after every cut.
+     * It sizes the squares the faces are cut from, is a quick first test
+     * for collisions, and its planes are the traces' bevels. */
     Vec3   mins, maxs;
     int    material;      /* the caller's own number (what it is made of, how it looks) */
 } Brush3;
@@ -74,3 +74,46 @@ bool brush3_contains(const Brush3 *b, Vec3 p, float margin);
 
 /* The area of a flat polygon of 'count' points (for tests and level checks). */
 float brush3_polygon_area(const Vec3 *points, int count);
+
+/* ---- Collision: a box swept through brushes ("traces") ----------------------
+ *
+ * A TRACE moves an upright box (its centre and half size) in a straight
+ * line from 'start' to 'end' and says how far it got before touching a
+ * brush. The Quake way: a box touching the brush is its centre inside the
+ * brush grown by the box, so every plane moves out by dot(|normal|, half)
+ * and the box becomes a point. The point's line enters the grown solid
+ * where it has crossed in through every plane: the LAST plane it enters
+ * by, before it leaves by any. The six planes of the brush's own box
+ * (mins, maxs) are always tested too ("bevels"): without them the grown
+ * planes of a slanted face would stick out past its corners.
+ *
+ * The box always stops BRUSH3_TRACE_EPSILON short of a surface, so the
+ * next trace starts outside it; one with start == end tests whether a box
+ * fits where it is (start_solid). Edges where a slanted face meets
+ * another face off the axes have no bevel of their own: near them a box
+ * may stop a little early (TECH_DEBT.md, TD-006). */
+#define BRUSH3_TRACE_EPSILON (1.0f / 256.0f)
+
+typedef struct Trace3 {
+    float fraction;      /* 0..1: the share of the move made before the first touch (1: nothing touched) */
+    Vec3  end;           /* where the box's centre stops */
+    Vec3  normal;        /* the outward normal of the surface touched (when fraction < 1) */
+    int   hit;           /* the caller's number of the brush touched, -1 none */
+    bool  start_solid;   /* the box started inside a brush */
+    bool  all_solid;     /* ... and never got out of it: the move is refused (fraction 0) */
+} Trace3;
+
+/* Starts a trace (nothing touched yet). */
+void brush3_trace_begin(Trace3 *t);
+
+/* Clips the move of the box (centre start..end, 'half' its half size) by
+ * one brush, numbered 'index' by the caller: a nearer touch replaces the
+ * trace's. Call it for every brush the move might touch, then finish. */
+void brush3_trace_clip(Trace3 *t, const Brush3 *b, int index, Vec3 start, Vec3 end, Vec3 half);
+
+/* Works out 'end' from the fraction. */
+void brush3_trace_finish(Trace3 *t, Vec3 start, Vec3 end);
+
+/* True if the box round the move (start..end grown by 'half') overlaps the
+ * brush's own box: the cheap test before brush3_trace_clip. */
+bool brush3_trace_may_touch(const Brush3 *b, Vec3 start, Vec3 end, Vec3 half);

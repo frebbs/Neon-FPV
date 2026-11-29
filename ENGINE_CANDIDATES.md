@@ -20,7 +20,8 @@ without rewriting.
 | Code | Would be in the engine | What it is | Status |
 |---|---|---|---|
 | `game/depth3d/` (`depth3d.h`, `depth3d.c`, `game/shaders/depth3d.*`) | `render3d/depth3d.h`, `assets/shaders/depth3d.*` | A depth-buffered, lit 3D pass beside the 2D batch: its own GPU render pass on the frame's command buffer (reversed infinite depth, 4x MSAA, per-pixel sun, ambient and 16 point lights, fog, surface patterns), drawn into the scene as one HDR picture so bloom and tone mapping still apply. A collecting mode and pure camera maths for headless tests. | Stage 1, in the game |
-| `game/brush3d/` | `physics/brush3d.h` | Convex solids made of planes: boxes, cuts (ramps), prisms; faces by clipping; point inside. The base for drawing and (stage 3) colliding with Quake-style level geometry. | Stage 1, in the game |
+| `game/brush3d/` | `physics/brush3d.h` | Convex solids made of planes: boxes, cuts (ramps), prisms; faces by clipping; point inside; box traces (`brush3_trace_*`, `Trace3`) by Quake's clip-brush method (planes pushed out by the box's size, the box's planes as bevels, stopping 1/256 m short). The base for drawing and colliding with Quake-style level geometry. No edge bevels yet (TD-006). | Stages 1 and 3, in the game |
+| `game/pmove.c` | `physics/pmove.h` | Quake's player movement for a box: friction, ground and air acceleration (strafe-jumping), gravity, jumps, the slide move, steps up and down, a ground check by slope, crouching, the eye's easing. Not yet generic: it traces through a `Level` (`level_trace`) and reads the game's tuning. A candidate once it takes a trace callback and its numbers in a struct. | Stage 3, in the game |
 
 ## Gaps found in the engine
 | Gap | Found by | Workaround in the game |

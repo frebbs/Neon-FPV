@@ -11,6 +11,7 @@ void level_draw(Depth3 *d, const Level *l)
     for (int i = 0; i < l->brush_count; i++) {
         const Brush3 *b = &l->brushes[i];
         const MaterialDef *m = material_def(b->material);
+        if (m->invisible) continue;
         for (int p = 0; p < b->plane_count; p++) {
             const int n = brush3_face(b, p, face);
             if (n >= 3) depth3_polygon(d, face, n, b->planes[p].normal, m->albedo, m->emissive, (Depth3Pattern)m->pattern);

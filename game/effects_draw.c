@@ -2,11 +2,13 @@
  * game/effects_draw.c: the blasts, fires and barrels, and their light (see
  * effects_draw.h)
  *
- * There is no see-through in the 3D pass: every effect is a solid shape,
- * and a fading one SHRINKS rather than thins. A fireball is two discs
- * facing the eye (a hot core in front of a cooler shell), very bright
- * (emissive well over 1, so the engine's bloom makes it glow); smoke is a
- * dark disc that grows as it rises; a flame is a tongue (a streak wide at
+ * The 3D pass has no blending, but it has SCREEN-DOOR see-through
+ * (depth3_set_see_through: a dithered share of the pixels left out), so a
+ * fading effect THINS away. A fireball is two discs facing the eye (a hot
+ * core in front of a cooler shell), very bright (emissive well over 1, so
+ * the engine's bloom makes it glow), thinning out at its end; smoke is a
+ * grey-brown veil (tune.smoke_opacity at first) that grows as it rises and
+ * thins to nothing, and casts no shadow once it is thin; a flame is a tongue (a streak wide at
  * its foot, pointed at its tip) that flickers; debris is a small tumbling
  * box, glowing hot at first; the shock ring is a flat band on the floor.
  * Colours and shapes are art direction and live here; lifetimes, speeds
@@ -23,8 +25,8 @@ static const Color FIRE_WHITE = { 1.00f, 0.95f, 0.80f, 1 };
 static const Color FIRE_GOLD  = { 1.00f, 0.72f, 0.25f, 1 };
 static const Color FIRE_RED   = { 0.95f, 0.30f, 0.06f, 1 };
 static const Color EMBER_DARK = { 0.35f, 0.08f, 0.03f, 1 };
-static const Color SMOKE_WARM = { 0.30f, 0.26f, 0.23f, 1 };
-static const Color SMOKE_DARK = { 0.16f, 0.15f, 0.15f, 1 };
+static const Color SMOKE_WARM = { 0.46f, 0.40f, 0.34f, 1 };
+static const Color SMOKE_DARK = { 0.36f, 0.34f, 0.32f, 1 };
 static const Color DEBRIS     = { 0.16f, 0.15f, 0.14f, 1 };
 static const Color BARREL_RED = { 0.62f, 0.07f, 0.05f, 1 };
 static const Color BARREL_RIM = { 0.20f, 0.05f, 0.04f, 1 };
@@ -56,20 +58,25 @@ static void draw_fireball(const View *v, const Effect *e, Vec3 pos, float t)
 {
     const float grow = 1.0f - (1.0f - SDL_min(1.0f, t * 3.0f)) * (1.0f - SDL_min(1.0f, t * 3.0f));   /* fast, then slow */
     const float fade = t > 0.6f ? 1.0f - (t - 0.6f) * 1.6f : 1.0f;
-    const float s = e->size * (0.3f + 0.7f * grow) * fade;
+    const float s = e->size * (0.3f + 0.7f * grow) * (0.6f + 0.4f * fade);   /* shrinks a little ... */
+    depth3_set_see_through(v->d, t > 0.55f ? (t - 0.55f) / 0.45f : 0.0f);   /* ... and thins away at its end */
     const Color c = t < 0.3f ? color_mix(FIRE_WHITE, FIRE_GOLD, t / 0.3f) : color_mix(FIRE_RED, EMBER_DARK, (t - 0.3f) / 0.7f);
     const float glow = 10.0f * (1.0f - t) * (1.0f - t) + 0.4f;
     disc(v, pos, s, 10, e->spin, (Paint){ c, glow });
     /* The core: hotter, smaller, a little nearer the eye so it shows in front. */
     const Vec3 front = vec3_add(pos, vec3_scale(vec3_normalise(vec3_sub(v->eye, pos), vec3(0, 0, -1)), s * 0.3f));
     disc(v, front, s * 0.55f, 8, e->spin + 0.4f, (Paint){ color_mix(FIRE_WHITE, FIRE_RED, t), glow * 1.4f });
+    depth3_set_see_through(v->d, 0.0f);
 }
 
 static void draw_smoke(const View *v, const Effect *e, Vec3 pos, float t)
 {
-    const float s = e->size * (0.3f + 1.7f * SDL_sqrtf(t)) * (t > 0.8f ? (1.0f - t) / 0.2f : 1.0f);
+    const float s = e->size * (0.3f + 1.7f * SDL_sqrtf(t));   /* it keeps growing ... */
     const float glow = t < 0.2f ? 0.8f * (1.0f - t * 5.0f) : 0.0f;   /* lit from inside at first */
+    const float opacity = tune.smoke_opacity * (1.0f - t) * (1.0f - t * 0.5f);   /* ... and thins to nothing */
+    depth3_set_see_through(v->d, 1.0f - opacity);
     disc(v, pos, s, 8, e->spin, (Paint){ color_mix(SMOKE_WARM, SMOKE_DARK, SDL_min(1.0f, t * 2.0f)), glow + 0.02f });
+    depth3_set_see_through(v->d, 0.0f);
 }
 
 static void draw_flame(const View *v, const Effect *e, Vec3 pos, float t, float time)

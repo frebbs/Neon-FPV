@@ -90,9 +90,11 @@ static void draw_effect(Depth3 *d, const Effect *e, float alpha, Vec3 eye, Vec3 
         break;
     }
     case EFFECT_PUFF: {
-        /* Grey dust growing, then shrinking away (there is no see-through). */
-        const float s = e->size * (0.5f + 1.5f * t) * (1.0f - t * t);
-        shape_quad_facing(d, pos, right, up, s, (Paint){ { 0.42f, 0.42f, 0.44f, 1 }, 0.05f });
+        /* Grey dust growing and thinning away (screen-door see-through: depth3_set_see_through). */
+        const float s = e->size * (0.5f + 1.5f * t);
+        depth3_set_see_through(d, 1.0f - tune.dust_opacity * (1.0f - t));
+        shape_quad_facing(d, pos, right, up, s, (Paint){ { 0.48f, 0.46f, 0.44f, 1 }, 0.05f });
+        depth3_set_see_through(d, 0.0f);
         break;
     }
     case EFFECT_BLOOD:

@@ -296,6 +296,8 @@ TFA(effect_speed, 10, 0.0f, 50.0f, "how fast each kind is thrown out, metres per
 TFA(effect_size, 10, 0.001f, 20.0f, "how big each kind is, metres", "spark puff blood ember fireball smoke flame debris shockwave glint")
 TFA(effect_gravity, 10, -50.0f, 100.0f, "how hard each kind falls, metres per second per second (below 0: it rises)", "spark puff blood ember fireball smoke flame debris shockwave glint")
 TFA(effect_drag, 10, 0.0f, 50.0f, "the share of its speed each kind loses per second in the air", "spark puff blood ember fireball smoke flame debris shockwave glint")
+TF(smoke_opacity, 0.0f, 1.0f, "how solid a blast's smoke is when new, 0..1 (it thins to nothing as it rises)")
+TF(dust_opacity, 0.0f, 1.0f, "how solid a strike's puff of dust is when new, 0..1 (it thins to nothing)")
 TF(tracer_time, 0.0f, 1.0f,
    "seconds the pellets' tracers show after a shot")
 TF(tracer_width, 0.0001f, 0.05f,

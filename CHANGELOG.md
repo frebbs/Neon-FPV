@@ -4,6 +4,18 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: see-through smoke
+**For a player:** smoke after a blast is a light grey-brown veil that grows and thins away, not a heavy dark disc;
+fireballs and dust puffs thin out at their end; a burst throws fewer chunks and drops of blood.
+
+**For a developer:**
+- `game/depth3d`: SCREEN-DOOR see-through. `Depth3Vertex.see_through` (0 solid .. 1 gone; 48 bytes a vertex now),
+  set for the polygons that follow by `depth3_set_see_through`; `depth3d.frag` leaves out that share of the pixels in
+  a 4 x 4 Bayer dither (shifted by the value, so overlapping veils thicken). Faces more than half see-through cast no
+  shadow (`shadow3d.vert`).
+- Tuning: `smoke_opacity` (0.6), `dust_opacity` (0.7); `gib_chunks` 6 -> 3, `gib_drops` 12 -> 6,
+  `gore_drops_max` 8 -> 5.
+
 ## Unreleased: performance
 **For a player:** smooth play. The outpost's fights stuttered: every monster that could not reach the player searched
 the whole walking map again every tick. The view now turns with the mouse between game ticks: no tick of lag, no uneven

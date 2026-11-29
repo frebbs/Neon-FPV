@@ -113,10 +113,10 @@ static SDL_GPUGraphicsPipeline *make_shadow_pipeline(Depth3 *d, float slope_bias
         const SDL_GPUVertexBufferDescription buffer = {
             .slot = 0, .pitch = sizeof(Depth3Vertex), .input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX,
         };
-        /* Only the position and the material (to leave out the sky and glowing things). */
+        /* Only the position and the material (to leave out the sky, glowing and see-through things). */
         const SDL_GPUVertexAttribute attributes[2] = {
             { .location = 0, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, .offset = offsetof(Depth3Vertex, x) },
-            { .location = 1, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, .offset = offsetof(Depth3Vertex, emissive) },
+            { .location = 1, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, .offset = offsetof(Depth3Vertex, emissive) },
         };
         const SDL_GPUGraphicsPipelineCreateInfo info = {
             .vertex_shader = vs,

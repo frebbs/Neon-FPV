@@ -17,7 +17,7 @@
 layout(location = 0) in vec3 v_world;
 layout(location = 1) in vec3 v_normal;
 layout(location = 2) in vec3 v_albedo;
-layout(location = 3) in vec2 v_material;   // x: emissive strength, y: pattern
+layout(location = 3) in vec3 v_material;   // x: emissive strength, y: pattern, z: see-through 0..1
 layout(location = 4) in vec3 v_shadow;     // the point on the sun's NEAR shadow map (depth3d.vert)
 layout(location = 5) in vec3 v_shadow_far; // ... and on the FAR one
 
@@ -285,8 +285,24 @@ vec3 sky_atmosphere(vec3 dir)
     return color;
 }
 
+// SCREEN-DOOR see-through: a 4 x 4 ordered ("Bayer") dither. Each pixel of
+// a 4 x 4 block gets its own threshold, 16 steps from 0 to 1, spread so
+// that any share of them is evenly scattered; a pixel whose threshold is
+// below the see-through is left out (discard: no colour, no depth). With
+// the bloom over it, the holes blur into a soft veil.
+float bayer4(vec2 pixel)
+{
+    const float M[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+    ivec2 p = ivec2(mod(pixel, 4.0));
+    return (M[p.y * 4 + p.x] + 0.5) / 16.0;
+}
+
 void main()
 {
+    // The pattern is shifted by the see-through itself, so two veils at different
+    // stages (smoke puffs of different ages) leave out different pixels and
+    // thicken where they overlap, as real smoke does.
+    if (v_material.z > 0.0 && bayer4(gl_FragCoord.xy + floor(v_material.z * 61.0) * vec2(1.0, 3.0)) < v_material.z) discard;
     vec3 n = normalize(v_normal);
     vec3 albedo = v_albedo;
     float emissive = v_material.x;

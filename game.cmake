@@ -32,6 +32,7 @@ set(NEON_GAME_RELEASE_FILES LICENSE)
 set(NEON_GAME_SOURCES
         game/world.c
         game/world_draw.c
+        game/scene3d.c
         game/demo_bot.c
         game/backdrop.c
         game/ship.c

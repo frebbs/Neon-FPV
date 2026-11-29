@@ -122,5 +122,11 @@ TF(spore_size, 0.0f, 100.0f,
    "a falling spore's size, units")
 TF(spore_alpha, 0.0f, 2.0f,
    "a falling spore's brightness")
+TF(title_cam_period, 1.0f, 600.0f,
+   "the title backdrop: seconds the camera takes to glide down the hangar and back")
+TF(title_cam_sway, 0.0f, 1.5f,
+   "the title backdrop: how far the camera turns either way as it glides, radians")
+TF(title_scene_dim, 0.0f, 1.0f,
+   "the title backdrop: how much the hangar is darkened under the menus (0 = not at all)")
 TF(vector_line_width, 0.5f, 20.0f,
    "line width of the vector shapes (GRAPHICS = VECTORS), units")

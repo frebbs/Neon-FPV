@@ -4,23 +4,29 @@
 A new game on Neon Kit, at its first stage: the depth-buffered renderer and a test level. "Neon FPV" is a working
 name.</p>
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/frebbs/Neon-FPV/media/fpv-gameplay.webp" alt="The view flies over the lava pit and down the hangar's hall to a great window on a blue planet" width="800"><br>
+  <sub>Stage 1: over the lava pit and down the hangar to the window, lit per pixel with bloom and fog.</sub>
+</p>
+
 <p align="center"><sub>C17 &middot; SDL3 &middot; SDL_GPU on Vulkan &middot; Linux &middot; built on Neon Kit</sub></p>
 
 ---
 
 Neon FPV (a working name) is a first-person shooter in the line of the 1990s games of the genre, with modern
 controls and Quake-style movement, set on space stations and alien worlds, drawn as solid lit geometry from code. It
-is at its first stage: a camera that flies through a test level, a hangar on a space station.
+is an early alpha, at its first stage: a camera that flies through a test level, a hangar on a space station.
 
-There are no pictures or clips yet: they come with the first milestone of the real game (`docs/media/shots.cfg`).
+This is an early alpha: there is no shooting, no enemies and no walking yet. Quake movement and collision come next,
+then the shotgun and the first enemy.
 
 ## ▸ Download and play
 
-Nothing has been released yet. Once there is a release, ready-made Linux builds will be on the
-[Releases page](../../releases) as `neon-fpv-<version>-linux-x86_64.tar.gz`: unpack it and start `./neon-fpv` in its
-folder; nothing is built or installed. It will need a 64-bit (x86_64) PC, a Vulkan driver and a distribution from 2022
-or newer (glibc 2.35: Ubuntu 22.04, Debian 12, Fedora 36 and later). `./neon-fpv --check` tests the computer without
-playing (exit code 0: it runs here).
+Ready-made Linux builds are on the [Releases page](../../releases) as `neon-fpv-<version>-linux-x86_64.tar.gz`:
+unpack it and start `./neon-fpv` in its folder; nothing is built or installed. It needs a 64-bit (x86_64) PC, a Vulkan
+driver and a distribution from 2022 or newer (glibc 2.35: Ubuntu 22.04, Debian 12, Fedora 36 and later).
+`./neon-fpv --check` tests the computer without playing (exit code 0: it runs here), and the README in the folder says
+what each distribution needs. **The releases so far are alphas:** a level to fly through, not yet a game.
 
 ## ▸ Controls
 
@@ -38,10 +44,40 @@ playing (exit code 0: it runs here).
 
 Every control can be rebound (Settings > Controls), and HOW TO PLAY explains the rest in the game.
 
+## ▸ The game
+
+### The hangar
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/frebbs/Neon-FPV/media/fpv-hangar.webp" alt="The view turns across the hangar deck past two columns with glowing rings and a crate" width="800"><br>
+  <sub>The hangar deck: columns with light rings, strip lights, crates and the window on space.</sub>
+</p>
+
+The first level is a test hangar on a space station, built in code from convex brushes: stairs to a gallery, a ramp, a
+lava pit with a bridge, columns, crates, and a great window on space and a planet. For now the view flies freely (no
+collision yet).
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/media/fpv-lava-pit.jpg" alt="A lava pit with hazard stripes and a bridge, columns and the far window"><br><sub><b>Lava pit:</b> the glowing pit and its bridge, the hall beyond.</sub></td>
+    <td width="33%"><img src="docs/media/fpv-window.jpg" alt="A large window frame with stars and a blue planet behind it"><br><sub><b>The window:</b> the sky with its stars and a planet.</sub></td>
+    <td width="33%"><img src="docs/media/fpv-deck.jpg" alt="The hangar deck with two columns, strip lights and a crate"><br><sub><b>The deck:</b> per-pixel lights, bloom and fog.</sub></td>
+  </tr>
+</table>
+
+## ▸ Screens
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/fpv-title.jpg" alt="The title screen: the logo and menu over a dim view down the hangar"><br><sub><b>Title:</b> the menus over the hangar, drawn live.</sub></td>
+    <td width="50%"><img src="docs/media/fpv-controls.jpg" alt="The controls screen listing every action and its keys"><br><sub><b>Controls:</b> every action can be rebound.</sub></td>
+  </tr>
+</table>
+
 ## ▸ What's new
 
-**0.0.2** (2026-11-29, unreleased): stage 1: a depth-buffered, lit 3D renderer and a test level to fly through. See
-[CHANGELOG.md](CHANGELOG.md).
+**0.1.0** (2026-11-29, alpha): the first Linux release: the depth-buffered, lit 3D renderer and a test hangar to fly
+through. See [CHANGELOG.md](CHANGELOG.md).
 
 ## ▸ Build from source
 

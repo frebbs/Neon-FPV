@@ -1,6 +1,7 @@
 .idea/
 cmake-build-*/
 build/
+build-*/
 *.o
 compile_commands.json
 *.raw

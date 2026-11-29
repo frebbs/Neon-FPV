@@ -4,7 +4,7 @@
 #include "game/level.h"
 
 #include <SDL3/SDL.h>
-#include "game/depth3d/depth3d.h"   /* the pattern numbers */
+#include "render3d/depth3d.h"   /* the pattern numbers */
 
 /* The look of each material: design, so it stays in code. Colours are
  * albedo (0..1, the share of light a surface sends back); 'emissive' is its

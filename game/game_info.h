@@ -31,7 +31,7 @@
  * captured, Input.mouse_dx / mouse_dy count its motion). */
 #define GAME_MOUSE_LOOK   1
 
-/* The 3D pass's GPU objects (game/depth3d/), released by the engine's
+/* The 3D pass's GPU objects (render3d/depth3d.h), released by the engine's
  * shutdown while the GPU device still exists (game/world_draw.c). */
 struct SDL_GPUDevice;
 void fpv_gpu_shutdown(struct SDL_GPUDevice *gpu);

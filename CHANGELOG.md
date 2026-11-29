@@ -4,6 +4,18 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: the 3D pass moves into the engine
+**For a player:** nothing changes: the same picture, the same play.
+
+**For a developer:** the depth-buffered, lit 3D pass (`game/depth3d/`, its shaders `game/shaders/`) and the posed
+shapes (`game/shape3d.c`) are now Neon Kit's (`render3d/depth3d.h`, `render3d/shape3d.h`, the shaders `kit_depth3d.*`
+and `kit_shadow3d.*`; the engine's next version, 0.28, whose number `NEON_GAME_NEEDS_KIT` takes when the engine's branch
+merges). The game keeps its look: `scene3d_look` (`game/scene3d.c`) gives the pass this game's patterns, sky and
+clouds and the tuned veils (`Depth3Look`), every frame. `NEON_GAME_SHADERS` is empty; the moved files left
+`NEON_FPV_FAST_DEBUG` (the engine's `NEON_KIT_FAST_DEBUG` optimises them in a Debug build). `color_mix` is the
+engine's (`render/color.h`). Tests: the pass's maths, marks and shapes moved to the engine's `depth3d` test;
+`render` keeps the scene's tuned values, the game's look, the materials' details and the tuned veils. TD-002 is paid.
+
 ## Unreleased: the art's licence
 **For a developer:** the generated pictures (`assets/textures/`) are CC BY-NC 4.0 (`assets/LICENSE`, shipped in the
 release beside `assets/SOURCES.md`), as Neon Skimmer's art is; the code stays MIT. Decided 2026-11-29.

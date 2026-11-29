@@ -44,7 +44,7 @@ typedef struct MaterialDef {
     const char *name;
     Color       albedo;
     float       emissive;
-    int         pattern;   /* a Depth3Pattern (game/depth3d/depth3d.h): how the shader details it */
+    int         pattern;   /* a Depth3Pattern (render3d/depth3d.h): how the shader details it */
     bool        lava;      /* hurts while touched (stage 4) */
     bool        invisible; /* never drawn; still solid */
 } MaterialDef;
@@ -53,7 +53,7 @@ typedef struct MaterialDef {
 const MaterialDef *material_def(int m);
 
 /* SURFACE DETAIL: the greyscale pictures of fine wear laid over materials
- * (game/depth3d/depth3d.h's details; the files: scene3d.c). A missing file
+ * (render3d/depth3d.h's details; the files: scene3d.c). A missing file
  * leaves its surfaces flat, as they were before details. */
 typedef enum SurfaceDetail {
     SURFACE_NONE,       /* no picture */
@@ -137,7 +137,7 @@ typedef struct LevelLook {
     Color zenith;           /* LEVEL_SKY_ATMOSPHERE: the sky straight up (at the horizon it is 'fog') */
 } LevelLook;
 
-/* The same numbers as Depth3Sky (game/depth3d/depth3d.h), which scene3d.c hands on. */
+/* The same numbers as Depth3Sky (render3d/depth3d.h), which scene3d.c hands on. */
 typedef enum LevelSky {
     LEVEL_SKY_SPACE,        /* stars, a nebula, the planet (the station's window) */
     LEVEL_SKY_ATMOSPHERE,   /* a planet's day or dusk sky over a horizon */

@@ -3,7 +3,7 @@
  * monsters, the pickups, the effects and the pellets' tracers
  *
  * The zombie is game/zombie_draw.c, the gun in view game/viewmodel.c; the
- * shapes they are all made of, game/shape3d.h. Every piece only READS the
+ * shapes they are all made of, render3d/shape3d.h. Every piece only READS the
  * World. Colours and shapes are the art direction and live here; how fast
  * things turn, bob and fade are tuned numbers (tune.pickup_spin...).
  * ============================================================================= */
@@ -13,7 +13,7 @@
 #include "core/config.h"   /* GAME_TICK_DT */
 #include "core/tuning.h"
 #include "game/actor_parts.h"
-#include "game/shape3d.h"
+#include "render3d/shape3d.h"
 #include "game/arms_draw.h"   /* the weapon and ammo pickups, the player's rockets and bolts */
 
 /* ---- Pickups ------------------------------------------------------------------ */

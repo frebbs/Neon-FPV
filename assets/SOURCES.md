@@ -1,6 +1,6 @@
 # Sources of the game's assets
 
-Every file in `textures/` (the surface detail pictures, `game/depth3d/depth3d_detail.c`) was generated on 2026-11-29
+Every file in `textures/` (the surface detail pictures, the engine's `render3d/depth3d_detail.c`) was generated on 2026-11-29
 with **Z-Image-Turbo** (text to image, 1024 x 1024, 8 steps, cfg 1, sampler `res_multistep`, scheduler `simple`,
 16-bit) through the local ComfyUI, art project `neon_fpv_textures` (base seed 4127; each key's seed below; the artkit
 CLI derives a key's seed from the project's, so a key always remakes its picture), then made into a seamless

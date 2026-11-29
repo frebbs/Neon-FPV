@@ -15,7 +15,7 @@
 #include "game/campaign.h"
 #include "game/objective.h"
 #include "game/loadout.h"
-#include "game/depth3d/depth3d.h"   /* depth3_camera_axes: the same axes the drawing uses */
+#include "render3d/depth3d.h"   /* depth3_camera_axes: the same axes the drawing uses */
 
 /* Blocks of the walking map built per tick at a level's start (nav.h's
  * nav_build_step; a method number, not a design one): the outpost's map,

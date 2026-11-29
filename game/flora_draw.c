@@ -25,8 +25,8 @@
 
 #include <SDL3/SDL.h>
 #include "core/tuning.h"
-#include "game/depth3d/depth3d.h"
-#include "game/shape3d.h"   /* Paint, color_mix */
+#include "render3d/depth3d.h"
+#include "render3d/shape3d.h"   /* Paint, color_mix */
 
 static const Vec3 UP = { 0.0f, 1.0f, 0.0f };
 

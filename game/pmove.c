@@ -10,7 +10,7 @@
 
 #include <SDL3/SDL.h>
 #include "core/tuning.h"
-#include "game/depth3d/depth3d.h"   /* depth3_camera_axes: the same axes the drawing uses */
+#include "render3d/depth3d.h"   /* depth3_camera_axes: the same axes the drawing uses */
 
 /* Not design numbers, the method's own: */
 enum { MAX_CLIP_PLANES = 5, MAX_BUMPS = 4 };

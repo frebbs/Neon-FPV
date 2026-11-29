@@ -14,7 +14,7 @@
 #include "core/tuning.h"
 #include "game/world.h"
 #include "game/combat.h"         /* world_emit */
-#include "game/depth3d/depth3d.h"   /* depth3_camera_axes: the view's forward */
+#include "render3d/depth3d.h"   /* depth3_camera_axes: the view's forward */
 
 /* The console's size, metres (the drawing builds it to the same numbers). */
 static const float SCREEN_HEIGHT = 1.15f;   /* the screen's middle above the foot */

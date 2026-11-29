@@ -19,7 +19,7 @@
 #include <SDL3/SDL.h>
 #include "core/config.h"   /* GAME_TICK_DT */
 #include "core/tuning.h"
-#include "game/depth3d/depth3d.h"   /* depth3_camera_axes */
+#include "render3d/depth3d.h"   /* depth3_camera_axes */
 #include "game/world.h"
 
 #ifndef NDEBUG

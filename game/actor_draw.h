@@ -11,7 +11,7 @@
  * ============================================================================= */
 #pragma once
 
-#include "game/depth3d/depth3d.h"
+#include "render3d/depth3d.h"
 #include "game/world.h"
 
 /* The monsters, the pickups and the effects. */

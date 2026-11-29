@@ -1,6 +1,6 @@
 /* =============================================================================
  * game/alien_draw.c: the two aliens, the stalker and the spitter, in solid
- * lit shapes (game/shape3d.h)
+ * lit shapes (render3d/shape3d.h)
  *
  * THE STALKER: thin, pale and quick. It runs bent almost flat, on long
  * jointed legs, its long arms ending in black claws, its narrow skull

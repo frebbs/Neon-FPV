@@ -50,6 +50,8 @@ Debug build's `NEON_SCENE` and snapshot variables to look at the game.
   keeping.
 
 ## Build and run
+`CMakePresets.json` has two profiles (CLion shows them): `debug` (`build/`) and `release` (`build-release/`, as
+shipped: play and measure there).
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build -j 30

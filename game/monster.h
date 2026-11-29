@@ -14,6 +14,20 @@
  * pause), PAIN (a stagger when hurt), DYING (it falls) and then lies DEAD
  * until it is cleared away.
  *
+ * THE KINDS (decided 2026-11-29, DESIGN.md): the same body and mind, each
+ * with its own numbers (monster_stats) and one move of its own:
+ *   - the STALKER runs in fast and LEAPS at the player from mid range (a
+ *     jump aimed to land on it, hurting once on touching it), then crouches;
+ *   - the SPITTER keeps its distance (backs off, comes closer) and SHOOTS
+ *     acid in an arc that lands where the player stands;
+ *   - the BRUTE is slow and tough, and CHARGES straight along a locked line,
+ *     throwing the player (MonsterTick.push) or ending stunned on a wall;
+ *   - the DRONE flies (its own movement, not pmove: a small box traced
+ *     through the brushes), hovers above the player's eye, keeps its range,
+ *     slides sideways round it and SHOOTS bolts; dying, it falls.
+ * The minds of the kinds are in game/monster_kinds.c and game/monster_drone.c;
+ * game/monster_mind.h is what those files share with this one.
+ *
  * Ownership: a Monster is plain data in the World's pool (an 'active' flag,
  * no malloc). Pure: no drawing, no clock; the randomness comes from the
  * caller's Rng.
@@ -72,8 +86,29 @@ typedef struct Monster {
     Vec3         aim;           /* where it walks to now: the player, or a place on the way (feet) */
     bool         sees;          /* it saw the player this tick */
     float        stuck_clock;   /* seconds since it last checked it was getting anywhere */
-    Vec3         stuck_from;    /* where it was then */
+    Vec3         stuck_from;    /* where it was then (the drone: unused) */
+    /* The kinds' own (game/monster_kinds.c, game/monster_drone.c): */
+    float        special_clock; /* seconds until its own move (a leap, a charge, a shot) may start again */
+    Vec3         lock_dir;      /* the way a leap or a charge goes, flat, length 1 */
+    bool         landed;        /* LEAP: back on the ground (state_time counts the crouch from then) */
+    bool         stunned;       /* PAIN: a brute's charge ended on a wall (lasts tune.brute_stun_time) */
+    float        strafe;        /* the drone: +1 slides round the player to its right, -1 to its left */
 } Monster;
+
+/* One kind's numbers, gathered from the tuning (the zombie's own names, or
+ * the kind_* rows): what the minds and the drawing read. */
+typedef struct MonsterStats {
+    int   health;
+    float speed, turn_rate, reach;
+    int   damage;
+    float windup, recover, cooldown;   /* its attack: a blow, or the shot of a spitter or a drone */
+    float pain_time, pain_chance;
+    int   points;
+    float half_width, height;          /* its box (pellets hit it); the drone's is in the air */
+    float eye;                         /* its eyes above its feet (the drone: its middle) */
+} MonsterStats;
+
+MonsterStats monster_stats(MonsterKind kind);
 
 enum { MONSTER_MAX = 32 };
 
@@ -87,6 +122,7 @@ typedef struct MonsterTick {
     int  shot_kind;   /* its ProjectileKind */
     Vec3 shot_from;   /* where it starts */
     Vec3 shot_vel;    /* its velocity, m/s */
+    Vec3 push;        /* with damage: added to the player's velocity (a brute's charge throws it), m/s */
 } MonsterTick;
 
 /* Puts a fresh monster of 'kind' standing at 'feet', facing 'yaw' (a drone

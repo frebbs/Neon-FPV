@@ -38,6 +38,8 @@ set(NEON_GAME_SOURCES
         game/shotgun.c
         game/pickup.c
         game/monster.c
+        game/monster_kinds.c
+        game/monster_drone.c
         game/nav.c
         game/effects.c
         game/combat.c
@@ -69,4 +71,4 @@ set(NEON_GAME_SHADERS
 )
 
 # The game's own tests (tests/test_<name>.c in this folder).
-set(NEON_GAME_TESTS fpv move combat monster level campaign)
+set(NEON_GAME_TESTS fpv move combat monster level campaign kinds)

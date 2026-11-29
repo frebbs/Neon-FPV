@@ -6,7 +6,7 @@
  * the brute) and game/monster_drone.c build on them. Nothing outside those
  * three files includes this header: the rest of the game sees monster.h.
  * Every function here changes only the Monster it is given (and the shared
- * Nav's flow search); none keeps a pointer.
+ * Nav3d's flow search); none keeps a pointer.
  * ============================================================================= */
 #pragma once
 
@@ -31,23 +31,23 @@ void mind_turn_towards(Monster *m, float want, float dt);
 void mind_walk_to(Monster *m, Vec3 aim, float dt, MoveCmd *cmd);
 
 /* Its node and the player's on the nav, and its goal (a few times a second). */
-void mind_find_way(Monster *m, Nav *nav, Vec3 target, float dt);
+void mind_find_way(Monster *m, Nav3d *nav, Vec3 target, float dt);
 
 /* The zombie's CHASE: find the way, walk it; in reach and seeing: begin a
  * blow (state ATTACK, out->swung). Sets m->sees. */
-void mind_chase(Monster *m, const Level *l, Nav *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
+void mind_chase(Monster *m, const Level *l, Nav3d *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
                 MonsterTick *out);
 
 /* The kinds' own minds (game/monster_kinds.c): CHASE with their own move,
  * and the states of those moves. */
-void stalker_chase(Monster *m, const Level *l, Nav *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
+void stalker_chase(Monster *m, const Level *l, Nav3d *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
                    MonsterTick *out);
 void stalker_leap(Monster *m, Vec3 target, bool target_alive, float dt, MonsterTick *out);
-void spitter_chase(Monster *m, const Level *l, Nav *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
+void spitter_chase(Monster *m, const Level *l, Nav3d *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
                    MonsterTick *out);
-void brute_chase(Monster *m, const Level *l, Nav *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
+void brute_chase(Monster *m, const Level *l, Nav3d *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
                  MonsterTick *out);
-void brute_charge(Monster *m, Nav *nav, Vec3 target, bool target_alive, float dt, MoveCmd *cmd, MonsterTick *out);
+void brute_charge(Monster *m, Nav3d *nav, Vec3 target, bool target_alive, float dt, MoveCmd *cmd, MonsterTick *out);
 
 /* SHOOT, for the spitter and the drone: face the player, the wind-up, the
  * shot (out->fired), the pause, back to CHASE. */

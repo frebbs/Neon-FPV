@@ -22,7 +22,7 @@ set(NEON_GAME_EXE neon_fpv)
 # The oldest engine version this game builds with. The build stops with a
 # clear message on an older engine; the engine's CHANGELOG.md says what each
 # version changed for a game.
-set(NEON_GAME_NEEDS_KIT 0.27)   # NEON_GAME_SHADERS, GAME_GPU_SHUTDOWN (0.26); GAME_FRAME_INPUT (0.27)
+set(NEON_GAME_NEEDS_KIT 0.27)   # NEON_GAME_SHADERS, GAME_GPU_SHUTDOWN (0.26); GAME_FRAME_INPUT (0.27); systems/nav3d.h (engine Unreleased: raise to 0.28 when it has its number)
 
 # The game's own files in its release folder (the engine's
 # tools/release/package.sh), each at its path in this repository.
@@ -45,7 +45,7 @@ set(NEON_GAME_SOURCES
         game/monster.c
         game/monster_kinds.c
         game/monster_drone.c
-        game/nav.c
+        game/nav_world.c
         game/effects.c
         game/gibs.c
         game/decals.c
@@ -112,7 +112,9 @@ if(NEON_FPV_FAST_DEBUG)
             ${NEON_GAME_DIR}/game/level.c
             ${NEON_GAME_DIR}/game/level_grid.c
             ${NEON_GAME_DIR}/game/level_draw.c
-            ${NEON_GAME_DIR}/game/nav.c
+            ${NEON_GAME_DIR}/game/nav_world.c
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/systems/nav3d.c        # the engine's walking map (its folder: this file is included from there)
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/systems/nav3d_flow.c
             ${NEON_GAME_DIR}/game/bot_way.c
             ${NEON_GAME_DIR}/game/depth3d/depth3d.c
             ${NEON_GAME_DIR}/game/shape3d.c

@@ -57,7 +57,7 @@ up close. More enemies are open.
 Decided 2026-11-29: the zombie is a humanoid that looks dead (rotting skin, torn clothes, a lolling head, arms
 reaching). Stage 4 is a test of ONE monster's mind: one zombie at a time; when its body is cleared away another rises
 at a spawn point away from the player. No waves yet.
-Decided 2026-11-29: the zombie finds its way with a walking map built from the level's brushes (game/nav.c): round
+Decided 2026-11-29: the zombie finds its way with a walking map built from the level's brushes (the engine's systems/nav3d.h, answered from the level by game/nav_world.c): round
 walls, up stairs and ramps, over bridges, never into lava; it walks straight at the player when the map says that line
 is safe; it always knows where the player is, but a blow needs the player in reach and in sight.
 

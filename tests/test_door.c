@@ -179,11 +179,11 @@ static void test_nav(void)
 {
     for (int k = 0; k < 2; k++) {
         World *w = door_room(k == 0 ? KEY_NONE : KEY_RED);
-        const int from = nav_find(&w->nav, vec3(0, 0, -5), 1.0f), to = nav_find(&w->nav, vec3(0, 0, 5), 1.0f);
+        const int from = nav3d_find(&w->nav, vec3(0, 0, -5), 1.0f), to = nav3d_find(&w->nav, vec3(0, 0, 5), 1.0f);
         CHECK(from >= 0 && to >= 0);
         if (from < 0 || to < 0) continue;
-        nav_flow(&w->nav, to);
-        CHECK(k == 0 ? nav_walk(&w->nav, from) < NAV_FAR : nav_walk(&w->nav, from) >= NAV_FAR);
+        nav3d_flow(&w->nav, to);
+        CHECK(k == 0 ? nav3d_walk(&w->nav, from) < NAV3D_FAR : nav3d_walk(&w->nav, from) >= NAV3D_FAR);
     }
 }
 
@@ -221,12 +221,12 @@ static void test_levels(void)
                 const Vec3 half = pmove_half(false);
                 CHECK(level_box_fits(l, vec3(t->pos.x, t->pos.y + half.y + 0.05f, t->pos.z), half));
                 CHECK(level_point_solid(l, vec3(t->pos.x, t->pos.y - 0.1f, t->pos.z), 0.0f));
-                const int from = nav_find(&w->nav, vec3(l->spawn.x, l->spawn.y - 0.05f, l->spawn.z), 1.0f);
-                const int to = nav_find(&w->nav, t->pos, 1.0f);
+                const int from = nav3d_find(&w->nav, vec3(l->spawn.x, l->spawn.y - 0.05f, l->spawn.z), 1.0f);
+                const int to = nav3d_find(&w->nav, t->pos, 1.0f);
                 CHECK(from >= 0 && to >= 0);
                 if (from >= 0 && to >= 0) {
-                    nav_flow(&w->nav, to);
-                    CHECK(nav_walk(&w->nav, from) < NAV_FAR);   /* reached with no key (the nav never passes a locked door) */
+                    nav3d_flow(&w->nav, to);
+                    CHECK(nav3d_walk(&w->nav, from) < NAV3D_FAR);   /* reached with no key (the nav never passes a locked door) */
                 }
             }
             CHECK(cards == 1);
@@ -313,12 +313,12 @@ static void test_door_look(void)
 static void test_bot_way(void)
 {
     World *w = door_room(KEY_RED);
-    const Nav *n = &w->nav;
-    const int from = nav_find(n, vec3(0, 0, -5), 1.0f), to = nav_find(n, vec3(0, 0, 5), 1.0f);
-    const int a = nav_find(n, vec3(0, 0, -1.2f), 1.0f), b = nav_find(n, vec3(0, 0, 1.2f), 1.0f);
+    const Nav3d *n = &w->nav;
+    const int from = nav3d_find(n, vec3(0, 0, -5), 1.0f), to = nav3d_find(n, vec3(0, 0, 5), 1.0f);
+    const int a = nav3d_find(n, vec3(0, 0, -1.2f), 1.0f), b = nav3d_find(n, vec3(0, 0, 1.2f), 1.0f);
     CHECK(from >= 0 && to >= 0 && a >= 0 && b >= 0);
     if (from < 0 || to < 0 || a < 0 || b < 0) return;
-    CHECK(bot_way_walk(n, NULL, to, from) >= NAV_FAR);
+    CHECK(bot_way_walk(n, NULL, to, from) >= NAV3D_FAR);
     static BotWayExtras x;   /* static: zeroed, and kept off the stack */
     x.bridge_count = 1;
     x.bridge_a[0] = a;
@@ -337,14 +337,14 @@ static void test_bot_way(void)
     x.barrel_count = 1;
     x.barrels[0] = vec3(0, 0, -5.5f);
     x.barrel_reach = 0.9f;
-    const int south = nav_find(n, vec3(0, 0, -8), 1.0f), north = nav_find(n, vec3(0, 0, -3), 1.0f);
+    const int south = nav3d_find(n, vec3(0, 0, -8), 1.0f), north = nav3d_find(n, vec3(0, 0, -3), 1.0f);
     CHECK(south >= 0 && north >= 0);
     if (south < 0 || north < 0) return;
     bool clear = true;
     for (u = south, steps = 0; u != north && u >= 0 && steps < 100; steps++) {
         u = bot_way_next(n, &x, north, u);
         if (u < 0) break;
-        const Vec3 p = nav_pos(n, u);
+        const Vec3 p = nav3d_pos(n, u);
         clear = clear && (SDL_fabsf(p.x) > 0.9f || SDL_fabsf(p.z + 5.5f) > 0.9f);
     }
     CHECK(u == north && clear);

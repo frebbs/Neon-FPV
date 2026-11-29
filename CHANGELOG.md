@@ -4,6 +4,17 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: the walking map moved to the engine
+**For a player:** nothing changes: the monsters find the same ways.
+
+**For a developer:** `game/nav.c` and `game/nav.h` moved to the engine as `systems/nav3d.h` (`Nav3d`, `nav3d_*`,
+`NAV3D_*`), made generic: the map asks the world through callbacks and takes its numbers in a `Nav3dConfig`.
+`game/nav_world.c` is this game's side: the played area, the player's box and the walking numbers from the tuning,
+traces and floors through the brushes near each block, lava as the forbidden spots, locked doors as barriers
+(`nav_build`, `nav_build_begin`, `nav_build_step` keep their names). `game/bot_way.c` uses the engine's
+`nav3d_link_target` and `nav3d_step_cost`. The same map node for node, the same play (`tools/tick_profile.c`: the
+same node counts, kills and exit times; the build's time the same). Needs the engine's `systems/nav3d.h` (0.28).
+
 ## Unreleased: the art's licence
 **For a developer:** the generated pictures (`assets/textures/`) are CC BY-NC 4.0 (`assets/LICENSE`, shipped in the
 release beside `assets/SOURCES.md`), as Neon Skimmer's art is; the code stays MIT. Decided 2026-11-29.

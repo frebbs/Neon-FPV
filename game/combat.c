@@ -17,14 +17,14 @@
 #include "game/loadout.h"
 #include "game/depth3d/depth3d.h"   /* depth3_camera_axes: the same axes the drawing uses */
 
-/* Blocks of the walking map built per tick at a level's start (nav.h's
+/* Blocks of the walking map built per tick at a level's start (nav_world.h's
  * nav_build_step; a method number, not a design one): the outpost's map,
  * the biggest, is whole in under a second, at well under a millisecond a
  * tick in a Release build. */
 enum { NAV_BLOCKS_PER_TICK = 6 };
 
 /* Nodes the monsters' flow searches may take out per tick, all together
- * (nav.h's nav_budget; a method number): a search over the outpost's whole
+ * (nav3d.h's nav3d_budget; a method number): a search over the outpost's whole
  * map (46,000 nodes, as the first one of the level is) takes a quarter of a
  * second instead of stalling one tick: about 3 ms a tick in a Debug build
  * (0.5 in a Release one). Everyday searches stay below it. */
@@ -242,7 +242,7 @@ void combat_tick(World *w, const Input *in, float dt)
      * (TD-007: built in one go it froze the game for a moment at every
      * level start); the monsters wait for it (tick_monsters). */
     nav_build_step(&w->nav, &w->level, NAV_BLOCKS_PER_TICK);
-    nav_budget(&w->nav, NAV_SEARCH_PER_TICK);
+    nav3d_budget(&w->nav, NAV_SEARCH_PER_TICK);
     vitals_tick(&w->vitals, dt);
     shotgun_tick(&w->gun, dt);
     effects_tick(&w->effects, dt);

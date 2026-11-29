@@ -69,7 +69,7 @@ static bool touches_player(const Monster *m, Vec3 target)
 
 /* ---- The stalker ---------------------------------------------------------------- */
 
-void stalker_chase(Monster *m, const Level *l, Nav *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
+void stalker_chase(Monster *m, const Level *l, Nav3d *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
                    MonsterTick *out)
 {
     mind_chase(m, l, nav, target, rng, dt, cmd, out);
@@ -145,7 +145,7 @@ void mind_shoot(Monster *m, const Level *l, Vec3 target, bool target_alive, floa
     }
 }
 
-void spitter_chase(Monster *m, const Level *l, Nav *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
+void spitter_chase(Monster *m, const Level *l, Nav3d *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
                    MonsterTick *out)
 {
     const float d = mind_flat_distance(m->body.pos, target);
@@ -157,7 +157,7 @@ void spitter_chase(Monster *m, const Level *l, Nav *nav, Vec3 target, Rng *rng, 
     if (nav != NULL && nav->built) mind_find_way(m, nav, target, dt);
     const Vec3 away = flat_dir(target, m->body.pos);
     const Vec3 probe = vec3_add(m->body.pos, vec3_scale(away, BACK_PROBE));
-    if (d < tune.spitter_near && (nav == NULL || !nav->built || nav_line(nav, m->node, m->body.pos, probe, -1))) {
+    if (d < tune.spitter_near && (nav == NULL || !nav->built || nav3d_line(nav, m->node, m->body.pos, probe, -1))) {
         m->aim = probe;
         mind_walk_to(m, probe, dt, cmd);   /* turns away and backs off (it turns back to shoot) */
     } else {
@@ -171,7 +171,7 @@ void spitter_chase(Monster *m, const Level *l, Nav *nav, Vec3 target, Rng *rng, 
 
 /* ---- The brute ------------------------------------------------------------------ */
 
-void brute_chase(Monster *m, const Level *l, Nav *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
+void brute_chase(Monster *m, const Level *l, Nav3d *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
                  MonsterTick *out)
 {
     mind_chase(m, l, nav, target, rng, dt, cmd, out);
@@ -179,7 +179,7 @@ void brute_chase(Monster *m, const Level *l, Nav *nav, Vec3 target, Rng *rng, fl
     const float d = mind_flat_distance(m->body.pos, target);
     if (d < tune.brute_charge_min || d > tune.brute_charge_max) return;
     /* Only where the nav says the straight run is all walkable (no lava, no drop). */
-    if (nav != NULL && nav->built && (m->node < 0 || !nav_line(nav, m->node, m->body.pos, target, -1))) return;
+    if (nav != NULL && nav->built && (m->node < 0 || !nav3d_line(nav, m->node, m->body.pos, target, -1))) return;
     mind_set_state(m, MONSTER_CHARGE);
     m->lock_dir = flat_dir(m->body.pos, target);
     m->struck = false;
@@ -194,7 +194,7 @@ static void end_charge(Monster *m)
     m->attack_clock = monster_stats(m->kind).recover;
 }
 
-void brute_charge(Monster *m, Nav *nav, Vec3 target, bool target_alive, float dt, MoveCmd *cmd, MonsterTick *out)
+void brute_charge(Monster *m, Nav3d *nav, Vec3 target, bool target_alive, float dt, MoveCmd *cmd, MonsterTick *out)
 {
     (void)dt;
     const Vec3 d = m->lock_dir;
@@ -216,10 +216,10 @@ void brute_charge(Monster *m, Nav *nav, Vec3 target, bool target_alive, float dt
         return;
     }
     if (nav != NULL && nav->built) {
-        const int here = nav_find(nav, m->body.pos, FIND_BELOW);
+        const int here = nav3d_find(nav, m->body.pos, FIND_BELOW);
         if (here >= 0) m->node = here;
         const Vec3 ahead = vec3_add(m->body.pos, vec3_scale(d, EDGE_PROBE));
-        if (m->node >= 0 && !nav_line(nav, m->node, m->body.pos, ahead, -1)) {
+        if (m->node >= 0 && !nav3d_line(nav, m->node, m->body.pos, ahead, -1)) {
             end_charge(m);   /* the edge of the walkable ground: it pulls up */
             return;
         }

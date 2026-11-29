@@ -111,7 +111,7 @@ typedef struct World {
     float      dead_time;           /* seconds since dying */
     float      protect_time;        /* seconds left of the protection after a respawn */
     Monster    monsters[MONSTER_MAX];
-    Nav        nav;                 /* where the monsters can walk (game/nav.h), built with the level */
+    Nav3d      nav;                 /* where the monsters can walk (systems/nav3d.h, game/nav_world.h), built with the level */
     Pickup     pickups[PICKUP_MAX];
     int        kills;               /* this game */
     float      zombie_clock;        /* no zombie about: seconds until one rises */

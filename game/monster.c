@@ -8,9 +8,9 @@
  * Finding the way (CHASE):
  *   1. where it stands and where the player stands, as nav nodes;
  *   2. a few times a second (tune.zombie_repath) it asks the nav for the
- *      flow field to the player's node (nav_flow: shared by every monster,
+ *      flow field to the player's node (nav3d_flow: shared by every monster,
  *      run again only when the player has moved to another node);
- *   3. if a straight walk to the player is safe (nav_line: linked nodes all
+ *   3. if a straight walk to the player is safe (nav3d_line: linked nodes all
  *      the way: no wall, no gap, no lava), it walks straight at the player;
  *   4. otherwise it follows the flow downhill a few nodes ahead and walks
  *      to the FURTHEST of them it can reach in a straight line: the corners
@@ -163,7 +163,7 @@ void mind_walk_to(Monster *m, Vec3 aim, float dt, MoveCmd *cmd)
 
 /* Hardly moved for a while: veer aside for a moment, to the side the dice
  * say, if the nav says the ground that way is walkable (never off a bridge). */
-static void check_stuck(Monster *m, const Nav *nav, Rng *rng, float dt)
+static void check_stuck(Monster *m, const Nav3d *nav, Rng *rng, float dt)
 {
     m->steer_time = SDL_max(0.0f, m->steer_time - dt);
     m->stuck_clock += dt;
@@ -180,7 +180,7 @@ static void check_stuck(Monster *m, const Nav *nav, Rng *rng, float dt)
         const float steer = side * (i == 0 ? 1.0f : -1.0f) * tune.zombie_veer;
         const Vec3 probe = vec3_add(m->body.pos, vec3(SDL_sinf(base + steer) * VEER_PROBE, 0.0f,
                                                       SDL_cosf(base + steer) * VEER_PROBE));
-        if (nav == NULL || nav_line(nav, m->node, m->body.pos, probe, -1)) {
+        if (nav == NULL || nav3d_line(nav, m->node, m->body.pos, probe, -1)) {
             m->steer = steer;
             m->steer_time = tune.zombie_veer_time;
             return;
@@ -191,21 +191,21 @@ static void check_stuck(Monster *m, const Nav *nav, Rng *rng, float dt)
 /* Where to walk now (see the file's comment): the player, or the furthest
  * node down the flow (to its goal) it can walk to straight. No way on (at
  * its goal, or no way known): its own place, to wait there. */
-static Vec3 choose_aim(const Monster *m, const Nav *nav, Vec3 target)
+static Vec3 choose_aim(const Monster *m, const Nav3d *nav, Vec3 target)
 {
     if (nav == NULL || !nav->built || m->node < 0) return target;   /* off the map: straight at it */
     const Vec3 pos = m->body.pos;
-    if (m->player_node >= 0 && nav_line(nav, m->node, pos, target, m->player_node)) return target;
-    if (m->goal < 0 || nav->flow_target != m->goal || nav_walk(nav, m->node) >= NAV_FAR) return pos;
+    if (m->player_node >= 0 && nav3d_line(nav, m->node, pos, target, m->player_node)) return target;
+    if (m->goal < 0 || nav->flow_target != m->goal || nav3d_walk(nav, m->node) >= NAV3D_FAR) return pos;
     int u = m->node, best = -1;
     for (int k = 0; k < LOOKAHEAD; k++) {
-        const int v = nav_downhill(nav, u);
+        const int v = nav3d_downhill(nav, u);
         if (v < 0) break;
-        if (nav_line(nav, m->node, pos, nav_pos(nav, v), v)) best = v;
+        if (nav3d_line(nav, m->node, pos, nav3d_pos(nav, v), v)) best = v;
         u = v;
     }
-    if (best < 0) best = nav_downhill(nav, m->node);   /* not even one in a straight line: the next */
-    return best < 0 ? pos : nav_pos(nav, best);
+    if (best < 0) best = nav3d_downhill(nav, m->node);   /* not even one in a straight line: the next */
+    return best < 0 ? pos : nav3d_pos(nav, best);
 }
 
 /* Where it stands and where the player stands, as nav nodes, and (a few
@@ -220,22 +220,22 @@ static Vec3 choose_aim(const Monster *m, const Nav *nav, Vec3 target)
  * follows every move; a far one keeps its way a while, and the walking map
  * is searched again less often (each new search must reach the furthest
  * monster that asks for it). */
-static bool goal_stale(const Monster *m, const Nav *nav, Vec3 target)
+static bool goal_stale(const Monster *m, const Nav3d *nav, Vec3 target)
 {
     if (m->goal < 0 || m->goal_for < 0) return true;
     if (m->player_node == m->goal_for) return false;
-    const Vec3 was = nav_pos(nav, m->goal_for), now = nav_pos(nav, m->player_node);
+    const Vec3 was = nav3d_pos(nav, m->goal_for), now = nav3d_pos(nav, m->player_node);
     if (SDL_fabsf(was.y - now.y) > tune.step_height) return true;
     const float moved = mind_flat_distance(was, now);
     return moved > tune.zombie_goal_slack * mind_flat_distance(m->body.pos, target);
 }
 
-void mind_find_way(Monster *m, Nav *nav, Vec3 target, float dt)
+void mind_find_way(Monster *m, Nav3d *nav, Vec3 target, float dt)
 {
-    const int here = nav_find(nav, m->body.pos, FIND_BELOW);
+    const int here = nav3d_find(nav, m->body.pos, FIND_BELOW);
     if (here >= 0 && (m->body.on_ground || m->node < 0)) m->node = here;
-    int player = nav_find(nav, target, TARGET_BELOW);
-    if (player < 0) player = nav_nearest(nav, target, NEAR_RADIUS);
+    int player = nav3d_find(nav, target, TARGET_BELOW);
+    if (player < 0) player = nav3d_nearest(nav, target, NEAR_RADIUS);
     if (player >= 0) m->player_node = player;
     m->path_clock -= dt;
     if (m->path_clock <= 0.0f && m->player_node >= 0) {
@@ -246,18 +246,18 @@ void mind_find_way(Monster *m, Nav *nav, Vec3 target, float dt)
         }
     }
     if (m->goal >= 0) {   /* shared: another monster may have led it elsewhere */
-        nav_select(nav, m->goal);
-        nav_reach(nav, m->node);   /* the search only as far as this monster (and the tick's budget) */
+        nav3d_select(nav, m->goal);
+        nav3d_reach(nav, m->node);   /* the search only as far as this monster (and the tick's budget) */
         /* No way to the player: as near as it can get instead. Asked only
-         * once the search has truly finished (nav_known), not while a
+         * once the search has truly finished (nav3d_known), not while a
          * budgeted search is still on its way here. */
-        const bool no_way = m->node >= 0 && nav_known(nav, m->node) && nav_walk(nav, m->node) >= NAV_FAR;
-        if (no_way && m->goal == m->goal_for) m->goal = nav_nearest_reachable(nav, m->node, target);
+        const bool no_way = m->node >= 0 && nav3d_known(nav, m->node) && nav3d_walk(nav, m->node) >= NAV3D_FAR;
+        if (no_way && m->goal == m->goal_for) m->goal = nav3d_nearest_reachable(nav, m->node, target);
     }
 }
 
 /* CHASE: find the way, walk it; near enough and seeing the player: swing. */
-void mind_chase(Monster *m, const Level *l, Nav *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
+void mind_chase(Monster *m, const Level *l, Nav3d *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
                 MonsterTick *out)
 {
     if (nav != NULL && nav->built) mind_find_way(m, nav, target, dt);
@@ -293,7 +293,7 @@ static void attack(Monster *m, const Level *l, Vec3 target, bool target_alive, f
 }
 
 /* CHASE, by kind: each kind's own mind (the zombie's is mind_chase). */
-static void chase_by_kind(Monster *m, const Level *l, Nav *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
+static void chase_by_kind(Monster *m, const Level *l, Nav3d *nav, Vec3 target, Rng *rng, float dt, MoveCmd *cmd,
                           MonsterTick *out)
 {
     switch (m->kind) {
@@ -308,7 +308,7 @@ static void chase_by_kind(Monster *m, const Level *l, Nav *nav, Vec3 target, Rng
 }
 
 /* The mind: what the state does this tick, and which state comes next. */
-static void think(Monster *m, const Level *l, Nav *nav, Vec3 target, bool target_alive, Rng *rng, float dt,
+static void think(Monster *m, const Level *l, Nav3d *nav, Vec3 target, bool target_alive, Rng *rng, float dt,
                   MoveCmd *cmd, MonsterTick *out)
 {
     switch (m->state) {
@@ -344,7 +344,7 @@ static void think(Monster *m, const Level *l, Nav *nav, Vec3 target, bool target
     }
 }
 
-void monster_tick(Monster *m, const Level *l, Nav *nav, Vec3 target, bool target_alive, Rng *rng, float dt,
+void monster_tick(Monster *m, const Level *l, Nav3d *nav, Vec3 target, bool target_alive, Rng *rng, float dt,
                   MonsterTick *out)
 {
     SDL_memset(out, 0, sizeof *out);

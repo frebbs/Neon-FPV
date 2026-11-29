@@ -63,8 +63,16 @@ typedef struct Depth3Vertex {
     float pattern;        /* a MATERIAL CODE (depth3_material_code): the DEPTH3_PATTERN_ the shader draws,
                            * and the detail picture over it with its strength; the pattern alone if none */
     float see_through;    /* 0 = solid (the default a zeroed vertex gets) .. 1 = invisible: SCREEN-DOOR
-                           * transparency, see depth3_set_see_through */
+                           * transparency, see depth3_set_see_through; DEPTH3_VEIL + 0..1: the same
+                           * see-through on a VEIL, which never casts a shadow (its corners may differ) */
 } Depth3Vertex;
+
+/* A VEIL's see-through is stored as DEPTH3_VEIL plus its value (depth3d.frag
+ * takes it off again). A veil's corners differ (a soft puff is thick in the
+ * middle and gone at its rim), and the shadow pass decides corner by corner
+ * (a see-through over a half: no shadow), so a triangle half in, half out
+ * would cast a torn sliver: marked as a veil, none of its corners casts. */
+#define DEPTH3_VEIL 2.0f
 
 /* The surface details depth3d.frag draws per pixel (its PATTERN_ constants). */
 typedef enum Depth3Pattern {

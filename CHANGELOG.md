@@ -4,6 +4,28 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: soft smoke, doors in the dark
+**For a player:** smoke, dust and fireballs no longer show hard-edged discs: each thins softly to nothing at its rim,
+and a puff that comes near the eye fades away, so walking through a brazier's smoke or a blast's cloud no longer
+fills the view with a dithered sheet. Doors read in dark rooms: the slab is lighter and faintly lit, split by dark
+panel seams, with a thin trim round its edge glowing in its key's colour (teal for a plain door).
+
+**For a developer:**
+- `game/shape3d.c`: `shape_veil`, a soft see-through disc facing the eye, built vertex by vertex: a fan as thick as
+  asked inside, a band thinning to nothing at the rim (`veil_soft_edge` of the radius), every corner thinned by
+  its distance to the eye (a smoothstep from the near plane to `veil_near_fade`). Smoke and fireballs
+  (`game/effects_draw.c`) and dust (`game/actor_draw.c`) are drawn with it.
+- `game/depth3d/depth3d.h`: `DEPTH3_VEIL`: a vertex's see-through stored as 2 + 0..1 marks a VEIL;
+  `depth3d.frag` takes the 2 off, and the shadow pass (see-through over a half: no shadow) leaves every corner of a
+  veil out, so a triangle whose corners differ never casts a torn sliver.
+- `game/door_draw.c`: the slab's colour is lifted towards a light steel (`door_body_lift`) and glows faintly
+  (`door_body_glow`); `draw_panels` adds each face's trim (`door_trim_glow`, scaled with the strips' pulse on a
+  locked door) and two panel seams.
+- Tuning (a section of its own, "The look"): `veil_near_fade`, `veil_soft_edge`, `door_body_lift`,
+  `door_body_glow`, `door_trim_glow`.
+- Tests: `render` (a veil's middle, rim, marking, near fade, hard edge, nothing when fully see-through), `door`
+  (a dark door's slab lifted and lit, its trim, the material back with the tunings at 0).
+
 ## Unreleased: Neon Kit 0.27
 **For a player:** the view turns with the mouse between game ticks: no tick of lag.
 

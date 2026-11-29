@@ -20,7 +20,7 @@
 layout(location = 0) in vec3 v_world;
 layout(location = 1) in vec3 v_normal;
 layout(location = 2) in vec3 v_albedo;
-layout(location = 3) in vec3 v_material;   // x: emissive strength, y: pattern, z: see-through 0..1
+layout(location = 3) in vec3 v_material;   // x: emissive strength, y: pattern, z: see-through 0..1 (2..3: a veil's, VEIL)
 layout(location = 4) in vec3 v_shadow;     // the point on the sun's NEAR shadow map (depth3d.vert)
 layout(location = 5) in vec3 v_shadow_far; // ... and on the FAR one
 
@@ -72,6 +72,8 @@ const float PATTERN_GLASS   = 9.0;
 const float CODE_DETAIL   = 16.0;
 const float CODE_STRENGTH = 256.0;
 const float STRENGTH_STEP = 2.0 / 63.0;
+
+const float VEIL = 2.0;   // DEPTH3_VEIL: a veil's see-through is stored as VEIL + 0..1
 
 const float SKY_SPACE      = 0.0;   // Depth3Sky in depth3d.h
 const float SKY_ATMOSPHERE = 1.0;
@@ -355,7 +357,10 @@ void main()
     // The pattern is shifted by the see-through itself, so two veils at different
     // stages (smoke puffs of different ages) leave out different pixels and
     // thicken where they overlap, as real smoke does.
-    if (v_material.z > 0.0 && bayer4(gl_FragCoord.xy + floor(v_material.z * 61.0) * vec2(1.0, 3.0)) < v_material.z) discard;
+    // A veil's see-through changes across it (thick in the middle, gone at the
+    // rim and near the eye), so its pattern moves from place to place too.
+    float see = v_material.z >= VEIL ? v_material.z - VEIL : v_material.z;
+    if (see > 0.0 && bayer4(gl_FragCoord.xy + floor(see * 61.0) * vec2(1.0, 3.0)) < see) discard;
     vec3 n = normalize(v_normal);
     vec3 albedo = v_albedo;
     float emissive = v_material.x;

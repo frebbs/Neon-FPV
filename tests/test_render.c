@@ -12,7 +12,8 @@
  * shadow and air values reaching the scene (scene3d_fill). Then the surface
  * details: the material code a vertex carries (pattern, detail, strength in
  * one float), depth3_set_detail, the materials' details and the level's
- * faces wearing them.
+ * faces wearing them. Last, the soft VEILS (shape_veil): thick in the
+ * middle, gone at the rim, thinning away near the eye, all marked as veils.
  * ============================================================================= */
 
 #include "test_common.h"
@@ -22,6 +23,7 @@
 #include "game/depth3d/depth3d.h"
 #include "game/level_draw.h"
 #include "game/scene3d.h"
+#include "game/shape3d.h"
 #include "game/world.h"
 
 static bool near_f(float a, float b, float eps)
@@ -264,6 +266,49 @@ static void test_level_details(void)
     CHECK(d.detail == 0);   /* reset after the level */
 }
 
+/* A veil drawn into a fresh collecting buffer: how many vertices it made. */
+static Uint32 draw_veil(Depth3 *d, Depth3Vertex *buffer, Uint32 capacity, Vec3 c, float radius, float see_through)
+{
+    depth3_begin_collect(d, buffer, capacity);
+    CHECK(depth3_begin(d, NULL));
+    shape_veil(d, c, vec3(0, 0, 0), vec3(1, 0, 0), vec3(0, 1, 0), radius, 8, 0.0f, see_through, (Paint){ { 0.5f, 0.5f, 0.5f, 1 }, 0.0f });
+    return d->count;
+}
+
+/* A veil: a middle as thick as asked, a rim with nothing left, every corner
+ * marked as a veil (DEPTH3_VEIL + 0..1: no shadow); near the eye it thins,
+ * and inside the near plane it is gone; no soft edge: a plain fan; a veil
+ * fully see-through draws nothing. */
+static void test_veil(void)
+{
+    static Depth3Vertex buffer[256];
+    Depth3 d;
+    const float soft = tune.veil_soft_edge, fade = tune.veil_near_fade;   /* put back at the end */
+    tune.veil_soft_edge = 0.5f;
+    tune.veil_near_fade = 1.5f;
+    CHECK(draw_veil(&d, buffer, 256, vec3(0, 0, 10), 1.0f, 0.4f) == 8 * 3 * 3);   /* 8 sides: a fan and a band of 2 */
+    bool marked = true;
+    for (Uint32 i = 0; i < d.count; i++) marked = marked && buffer[i].see_through >= DEPTH3_VEIL && buffer[i].see_through <= DEPTH3_VEIL + 1.0f;
+    CHECK(marked);
+    CHECK(near_f(buffer[0].see_through, DEPTH3_VEIL + 0.4f, 1e-5f));   /* the fan's middle */
+    CHECK(near_f(buffer[1].see_through, DEPTH3_VEIL + 0.4f, 1e-5f));   /* the inner ring */
+    CHECK(near_f(buffer[4].see_through, DEPTH3_VEIL + 1.0f, 1e-5f));   /* the band's first rim corner */
+    CHECK(near_f(buffer[0].nz, -1.0f, 1e-5f));                         /* facing the eye */
+    /* Half way into the fade: thinner than far away, not yet gone. */
+    draw_veil(&d, buffer, 256, vec3(0, 0, 0.75f), 0.2f, 0.4f);
+    CHECK(buffer[0].see_through > DEPTH3_VEIL + 0.45f && buffer[0].see_through < DEPTH3_VEIL + 0.95f);
+    /* Inside the near plane: nothing left anywhere. */
+    draw_veil(&d, buffer, 256, vec3(0, 0, tune.eye_near * 0.5f), tune.eye_near * 0.3f, 0.0f);
+    bool gone = d.count > 0;
+    for (Uint32 i = 0; i < d.count; i++) gone = gone && near_f(buffer[i].see_through, DEPTH3_VEIL + 1.0f, 1e-5f);
+    CHECK(gone);
+    tune.veil_soft_edge = 0.0f;
+    CHECK(draw_veil(&d, buffer, 256, vec3(0, 0, 10), 1.0f, 0.4f) == 8 * 3);   /* a hard edge: the fan only */
+    CHECK(draw_veil(&d, buffer, 256, vec3(0, 0, 10), 1.0f, 1.0f) == 0);       /* fully see-through: nothing */
+    tune.veil_soft_edge = soft;
+    tune.veil_near_fade = fade;
+}
+
 int main(void)
 {
     printf("test_render\n");
@@ -276,5 +321,6 @@ int main(void)
     test_material_code();
     test_detail_state();
     test_level_details();
+    test_veil();
     return test_finish();
 }

@@ -69,5 +69,18 @@ void shape_quad_facing(Depth3 *d, Vec3 c, Vec3 right, Vec3 up, float half, Paint
  * 'half_b' at b, turned to face 'eye' as well as it can (a streak, a tracer). */
 void shape_streak(Depth3 *d, Vec3 a, Vec3 b, float half_a, float half_b, Vec3 eye, Paint p);
 
+/* A VEIL: a soft see-through disc facing the eye (a puff of smoke or dust,
+ * a fireball), centre 'c', 'radius' to its rim, 'sides' corners (3..12)
+ * turned by 'turn' radians; 'right' and 'up' are the camera's axes. Its
+ * middle has the see-through given (0 solid .. 1 gone); towards the rim it
+ * thins to nothing over tune.veil_soft_edge of the radius, so it has no
+ * hard edge; and every corner thins away as it comes within
+ * tune.veil_near_fade metres of 'eye', gone at the near plane, so a puff
+ * the camera passes through never fills the view as a solid sheet. Its
+ * vertices carry the see-through as a VEIL (DEPTH3_VEIL + s): a veil casts
+ * no shadow. Ignores depth3_set_see_through. */
+void shape_veil(Depth3 *d, Vec3 c, Vec3 eye, Vec3 right, Vec3 up, float radius, int sides, float turn, float see_through,
+                Paint p);
+
 /* 'c' mixed towards 'to' by t (0..1); its opacity stays. */
 Color color_mix(Color c, Color to, float t);

@@ -103,6 +103,9 @@ level keeps them, as terminals stay on); every level starts with none. The keys 
 Decided 2026-11-29: for now no locked door stands on the only way to a level's exit: each guards a store room or a
 short cut (the outpost's hut: red; the station's middle cargo door: blue; the forest's vault: yellow), so a level is
 never impossible. Gating the way itself is open.
+Decided 2026-11-29: a door reads in a dark room: its slab is lighter than its material and has a faint light of its
+own, with dark panel seams and a thin trim round its edge glowing softly in its key's colour (teal for a plain door),
+below the brightness of its light strips, so the doorway's shape shows where no lamp reaches it.
 
 ## Structure: waves, levels, modes
 Open. For stage 4 (decided 2026-11-29, a test): a death costs one of the engine's lives and the player comes back at
@@ -158,9 +161,12 @@ damage falls off in a straight line to nothing at its radius, measured to the ne
 the heart and a thing shelters it. The player takes half of their own blast and is thrown by any (a rocket jump).
 Explosive barrels (red, a hazard band) stand by the monsters; shot until their health runs out they go off a moment
 later, and a blast lights the barrels in its reach, so a row goes off one by one. Braziers and vents along the lava
-burn with flames, smoke and a flickering light. With no see-through in the 3D pass, every effect is a solid shape that
-shrinks as it fades: bright fireballs (they bloom), dark smoke, tumbling debris that bounces, a shock ring on the
-floor; a white glint where a pellet strikes.
+burn with flames, smoke and a flickering light. The 3D pass has no blending, only screen-door see-through (a dithered
+share of the pixels left out): bright fireballs (they bloom), smoke and dust thin away through it; tumbling debris
+bounces; a shock ring races over the floor; a white glint shows where a pellet strikes.
+Decided 2026-11-29: smoke, dust and fireballs are soft VEILS: each thins to nothing towards its rim (no hard-edged
+disc) and as it comes within `veil_near_fade` (1.5 m) of the eye, gone at the near plane, so walking through smoke
+never puts a solid dithered sheet over the view. Veils cast no shadow.
 
 ## Sound and music
 Open.

@@ -235,7 +235,7 @@ void level_build_station(Level *l)
     l->spawn_yaw = 0.0f;                     /* north: the door to the reactor room */
     /* Indoors: dark, cool air; the window shows space and a blue planet. */
     l->look = (LevelLook){
-        .fog = { 0.012f, 0.015f, 0.024f, 1 }, .ambient = { 0.055f, 0.060f, 0.075f, 1 },
+        .fog = { 0.012f, 0.015f, 0.024f, 1 }, .ambient = { 0.080f, 0.085f, 0.105f, 1 },
         .sky_up = { 0.030f, 0.035f, 0.050f, 1 }, .sun_dir = { -0.60f, 0.50f, 0.30f },
         .sun = { 0.110f, 0.100f, 0.095f, 1 }, .planet_dir = { -0.25f, 0.20f, 1.0f },
         .planet_radius = 0.25f, .planet_color = { 0.300f, 0.600f, 0.750f, 1 }, .sky = LEVEL_SKY_SPACE,

@@ -42,6 +42,8 @@ set(NEON_GAME_SOURCES
         game/monster_drone.c
         game/nav.c
         game/effects.c
+        game/explosion.c
+        game/flora.c
         game/combat.c
         game/campaign.c
         game/projectile.c

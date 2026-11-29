@@ -103,6 +103,23 @@ typedef enum LevelSky {
     LEVEL_SKY_ATMOSPHERE,   /* a planet's day or dusk sky over a horizon */
 } LevelSky;
 
+/* A PROP (game/flora.h): a tree, a plant or a rock drawn as a posed shape. */
+typedef enum PropKind {
+    PROP_TREE,
+    PROP_PLANT,
+    PROP_ROCK,
+    PROP_KIND_COUNT
+} PropKind;
+
+typedef struct LevelProp {
+    PropKind kind;
+    Vec3     pos;      /* its foot, on the ground */
+    float    size;     /* metres (a tree's height) */
+    Uint32   seed;     /* its shape */
+} LevelProp;
+
+enum { LEVEL_MAX_PROPS = 256 };
+
 typedef struct LevelLight {
     Vec3  pos;
     float radius;
@@ -140,6 +157,8 @@ typedef struct Level {
     float      spawn_yaw;      /* and which way it looks (radians, 0 = north) */
     LevelThing things[LEVEL_MAX_THINGS];
     int        thing_count;
+    LevelProp  props[LEVEL_MAX_PROPS];   /* trees, plants, rocks (game/flora.h) */
+    int        prop_count;
     LevelLeg   route[LEVEL_MAX_LEGS];   /* the bot's walk, round and round */
     int        route_count;
     LevelLook  look;

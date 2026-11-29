@@ -31,3 +31,11 @@
 struct SDL_GPUDevice;
 void fpv_gpu_shutdown(struct SDL_GPUDevice *gpu);
 #define GAME_GPU_SHUTDOWN fpv_gpu_shutdown
+
+/* Debug builds: the game's own cheat key (game/world.c). F2 is the
+ * engine's first key for a game's cheats (ACTION_DEV_GAME_1). */
+struct World;
+struct Input;
+void fpv_dev_keys(struct World *w, const struct Input *in);
+#define GAME_DEV_KEYS(w, in) fpv_dev_keys((w), (in))
+#define GAME_DEV_HELP "F2  NOCLIP: FLY THROUGH WALLS"

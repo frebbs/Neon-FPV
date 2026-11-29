@@ -1,10 +1,10 @@
 /* =============================================================================
  * game/world.c: the rules of Neon FPV (see world.h)
  *
- * Stage 1: the player is an eye that flies through the level (no collision
- * yet). Every tick: look (the mouse, the LOOK keys or stick), then move
- * (forward and back along the view, strafe, up with JUMP, down with
- * CROUCH), easing the velocity towards what the keys ask for.
+ * Stage 3: every tick the player looks (the mouse, the LOOK keys or stick),
+ * then moves through the level (game/pmove.h: walking, jumping, crouching,
+ * Quake's movement), or flies with the NOCLIP cheat. Falling far below
+ * the start (out of the level) puts the player back at the start.
  * The rules never play a sound or draw: they EMIT events (core/events.h).
  * ============================================================================= */
 #include "game/world.h"
@@ -12,7 +12,6 @@
 #include <SDL3/SDL.h>
 #include "core/config.h"
 #include "core/tuning.h"
-#include "game/depth3d/depth3d.h"   /* depth3_camera_axes: the same axes the drawing uses */
 #include "systems/run.h"
 
 /* Adds an event to this tick's queue, with the snapshot every event carries. */
@@ -49,9 +48,7 @@ void world_start(World *w, const GameSetup *setup)
     rng_seed(&w->rng, s.seed, 1u);
 
     level_build_hangar(&w->level);
-    Player *p = &w->player;
-    p->pos = p->prev_pos = w->level.spawn;
-    p->yaw = p->prev_yaw = w->level.spawn_yaw;
+    pmove_spawn(&w->player, w->level.spawn, w->level.spawn_yaw);
     w->phase = PHASE_PLAYING;
     emit(w, EVT_GAME_STARTED, 0);
     emit(w, EVT_WAVE_STARTED, 0);
@@ -71,21 +68,13 @@ static void look(Player *p, const Input *in, float dt)
     if (p->yaw < -SDL_PI_F) p->yaw += 2.0f * SDL_PI_F;
 }
 
-/* Free flight: the keys give a wanted velocity; the real one eases towards
- * it (tune.fly_response per second), so starts and stops are smooth. */
-static void fly(Player *p, const Input *in, float dt)
+/* The keys and sticks as a movement command (MOVE_Y is -1 for FORWARD). */
+static MoveCmd move_cmd(const Input *in)
 {
-    Vec3 forward, right;
-    depth3_camera_axes(p->yaw, p->pitch, &forward, &right, NULL);
-    const float up = (input_down(in, ACTION_JUMP) ? 1.0f : 0.0f) - (input_down(in, ACTION_CROUCH) ? 1.0f : 0.0f);
-    Vec3 wish = vec3_add(vec3_scale(forward, -in->move_y), vec3_scale(right, in->move_x));
-    wish = vec3_add(wish, vec3(0.0f, up, 0.0f));
-    const float len = vec3_length(wish);
-    if (len > 1.0f) wish = vec3_scale(wish, 1.0f / len);   /* diagonals are not faster */
-    const Vec3 target = vec3_scale(wish, tune.fly_speed);
-    const float k = SDL_min(1.0f, tune.fly_response * dt);
-    p->vel = vec3_lerp(p->vel, target, k);
-    p->pos = vec3_add(p->pos, vec3_scale(p->vel, dt));
+    return (MoveCmd){
+        .forward = -in->move_y, .side = in->move_x,
+        .jump = input_down(in, ACTION_JUMP), .crouch = input_down(in, ACTION_CROUCH),
+    };
 }
 
 void world_update(World *w, const Input *in, float dt)
@@ -98,14 +87,28 @@ void world_update(World *w, const Input *in, float dt)
     p->prev_pos = p->pos;
     p->prev_yaw = p->yaw;
     p->prev_pitch = p->pitch;
+    p->prev_eye = p->eye;
     if (w->phase != PHASE_PLAYING) return;
     look(p, in, dt);
-    fly(p, in, dt);
+    const MoveCmd cmd = move_cmd(in);
+    if (p->noclip_ending && level_box_fits(&w->level, pmove_centre(p->pos, p->crouched), pmove_half(p->crouched))) {
+        p->noclip = p->noclip_ending = false;
+    }
+    if (p->noclip) {
+        pmove_fly(p, &cmd, dt);
+    } else {
+        pmove_tick(p, &w->level, &cmd, dt);
+    }
+    if (p->pos.y < w->level.spawn.y - tune.fall_reset_depth) {   /* fell out of the level */
+        pmove_spawn(p, w->level.spawn, w->level.spawn_yaw);
+    }
 }
 
 Vec3 world_eye(const World *w, float alpha)
 {
-    return vec3_lerp(w->player.prev_pos, w->player.pos, alpha);
+    const Player *p = &w->player;
+    const Vec3 feet = vec3_lerp(p->prev_pos, p->pos, alpha);
+    return vec3_add(feet, vec3(0.0f, p->prev_eye + (p->eye - p->prev_eye) * alpha, 0.0f));
 }
 
 float world_yaw(const World *w, float alpha)
@@ -149,6 +152,29 @@ void world_cheat_set_infinite_lives(World *w, bool on)
 void world_cheat_set_immortal(World *w, bool on)
 {
     run_cheat_switch(&w->cheat_immortal, &w->cheated, on);
+}
+
+void world_cheat_set_noclip(World *w, bool on)
+{
+    Player *p = &w->player;
+    p->vel = vec3(0, 0, 0);
+    p->noclip_ending = false;
+    if (on) {
+        run_cheat_switch(&p->noclip, &w->cheated, true);
+        return;
+    }
+    /* Off inside a wall would leave the box stuck for good: it flies on
+     * until it is clear (world_update). */
+    if (level_box_fits(&w->level, pmove_centre(p->pos, p->crouched), pmove_half(p->crouched))) {
+        p->noclip = false;
+    } else if (p->noclip) {
+        p->noclip_ending = true;
+    }
+}
+
+void fpv_dev_keys(World *w, const Input *in)
+{
+    if (input_pressed(in, ACTION_DEV_GAME_1)) world_cheat_set_noclip(w, !w->player.noclip);
 }
 
 void world_cheat_clear_wave(World *w)

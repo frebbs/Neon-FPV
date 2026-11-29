@@ -10,10 +10,11 @@
 
 /* 'static const': one table, built into the program, never changed. */
 static const HowtoPage PAGES[] = {
-    { "CONTROLS", "KEYS AND WHAT THEY DO", { 0.6f, 0.85f, 1.0f, 1.0f }, 5, {
+    { "CONTROLS", "KEYS AND WHAT THEY DO", { 0.6f, 0.85f, 1.0f, 1.0f }, 6, {
         { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "MOUSE", "LOOK ROUND. THE ARROW KEYS TOO" },
         { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "W A S D", "MOVE AND STRAFE" },
-        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "SPACE / CTRL", "JUMP AND CROUCH. FOR NOW: FLY UP AND DOWN" },
+        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "SPACE / CTRL", "JUMP AND CROUCH. HOLD JUMP TO HOP" },
+        { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "STRAFE JUMP", "HOP WHILE STRAFING AND TURN WITH THE MOUSE: FASTER" },
         { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "LEFT BUTTON", "FIRE" },
         { ART_COUNT, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.85f, 0.3f, 1.0f }, false, "SETTINGS", "CONTROLS CHANGES THE KEYS. A GAMEPAD WORKS TOO" },
     } },

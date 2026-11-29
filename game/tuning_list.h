@@ -57,7 +57,49 @@ TF(look_turn_rate, 0.1f, 10.0f,
 TF(pitch_limit, 0.5f, 1.57f,
    "the furthest the view looks up or down from level, radians")
 
-TSECTION("Free flight (stage 1)")
+TSECTION("The player's body")
+TF(player_half_width, 0.1f, 2.0f,
+   "half the width of the player's box, metres (the box is square seen from above)")
+TF(player_height, 0.5f, 4.0f,
+   "the player's box standing, metres")
+TF(crouch_height, 0.3f, 4.0f,
+   "the player's box crouched, metres")
+TF(eye_height, 0.2f, 4.0f,
+   "the eye above the feet standing, metres")
+TF(crouch_eye_height, 0.1f, 4.0f,
+   "the eye above the feet crouched, metres")
+TF(eye_ease_speed, 0.1f, 50.0f,
+   "how fast the eye moves to its height after a step or a crouch, metres per second")
+
+TSECTION("Moving (Quake's movement)")
+TF(move_speed, 0.5f, 40.0f,
+   "running speed on the ground, metres per second")
+TF(crouch_speed, 0.1f, 40.0f,
+   "speed crouched, metres per second")
+TF(ground_accelerate, 0.1f, 100.0f,
+   "how hard the keys push on the ground (x the speed asked for, per second)")
+TF(friction, 0.0f, 50.0f,
+   "ground friction: the share of the speed lost per second")
+TF(stop_speed, 0.0f, 20.0f,
+   "below this speed friction acts as if at this speed, so a slow player stops soon, metres per second")
+TF(air_accelerate, 0.0f, 100.0f,
+   "how hard the keys push in the air (x the speed asked for, per second)")
+TF(air_speed_cap, 0.0f, 40.0f,
+   "in the air the keys only add speed until the share along the way asked for reaches this, metres per second (small: strafe-jumping)")
+TF(gravity, 0.0f, 100.0f,
+   "metres per second per second")
+TF(jump_speed, 0.0f, 40.0f,
+   "upward speed of a jump, metres per second (height = speed squared / 2 gravity)")
+TI(jump_hold_repeats, 0, 1,
+   "1: holding JUMP jumps again on landing (easy bunny-hopping); 0: every jump needs a new press")
+TF(step_height, 0.0f, 2.0f,
+   "the highest step walked up without jumping, metres")
+TF(max_slope_degrees, 0.0f, 89.0f,
+   "the steepest floor that can be stood on, degrees from level")
+TF(fall_reset_depth, 1.0f, 1000.0f,
+   "falling this far below the start puts the player back at the start, metres")
+
+TSECTION("Free flight (the Debug NOCLIP cheat)")
 TF(fly_speed, 0.5f, 60.0f,
    "top speed of the flying eye, metres per second")
 TF(fly_response, 0.5f, 60.0f,

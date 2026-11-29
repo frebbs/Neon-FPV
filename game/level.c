@@ -10,15 +10,16 @@
  * albedo (0..1, the share of light a surface sends back); 'emissive' is its
  * own glow (above 1 blooms). A cool, grey-blue station with warm accents. */
 static const MaterialDef MATERIALS[MAT_COUNT] = {
-    [MAT_FLOOR]   = { "floor",   { 0.36f, 0.38f, 0.42f, 1 }, 0.0f, DEPTH3_PATTERN_GRATING, false },
-    [MAT_WALL]    = { "wall",    { 0.46f, 0.50f, 0.56f, 1 }, 0.0f, DEPTH3_PATTERN_PANELS,  false },
-    [MAT_TRIM]    = { "trim",    { 0.16f, 0.17f, 0.20f, 1 }, 0.0f, DEPTH3_PATTERN_PLAIN,   false },
-    [MAT_LIGHT]   = { "light",   { 0.75f, 0.92f, 1.00f, 1 }, 3.5f, DEPTH3_PATTERN_PLAIN,   false },
-    [MAT_LAVA]    = { "lava",    { 1.00f, 0.42f, 0.10f, 1 }, 2.6f, DEPTH3_PATTERN_LAVA,    true  },
-    [MAT_ROCK]    = { "rock",    { 0.34f, 0.24f, 0.30f, 1 }, 0.0f, DEPTH3_PATTERN_ROCK,    false },
-    [MAT_HAZARD]  = { "hazard",  { 0.85f, 0.65f, 0.10f, 1 }, 0.0f, DEPTH3_PATTERN_STRIPES, false },
-    [MAT_CRATE]   = { "crate",   { 0.55f, 0.36f, 0.20f, 1 }, 0.0f, DEPTH3_PATTERN_PANELS,  false },
-    [MAT_WARNING] = { "warning", { 1.00f, 0.15f, 0.08f, 1 }, 3.0f, DEPTH3_PATTERN_PLAIN,   false },
+    [MAT_FLOOR]   = { "floor",   { 0.36f, 0.38f, 0.42f, 1 }, 0.0f, DEPTH3_PATTERN_GRATING, false, false },
+    [MAT_WALL]    = { "wall",    { 0.46f, 0.50f, 0.56f, 1 }, 0.0f, DEPTH3_PATTERN_PANELS,  false, false },
+    [MAT_TRIM]    = { "trim",    { 0.16f, 0.17f, 0.20f, 1 }, 0.0f, DEPTH3_PATTERN_PLAIN,   false, false },
+    [MAT_LIGHT]   = { "light",   { 0.75f, 0.92f, 1.00f, 1 }, 3.5f, DEPTH3_PATTERN_PLAIN,   false, false },
+    [MAT_LAVA]    = { "lava",    { 1.00f, 0.42f, 0.10f, 1 }, 2.6f, DEPTH3_PATTERN_LAVA,    true,  false },
+    [MAT_ROCK]    = { "rock",    { 0.34f, 0.24f, 0.30f, 1 }, 0.0f, DEPTH3_PATTERN_ROCK,    false, false },
+    [MAT_HAZARD]  = { "hazard",  { 0.85f, 0.65f, 0.10f, 1 }, 0.0f, DEPTH3_PATTERN_STRIPES, false, false },
+    [MAT_CRATE]   = { "crate",   { 0.55f, 0.36f, 0.20f, 1 }, 0.0f, DEPTH3_PATTERN_PANELS,  false, false },
+    [MAT_WARNING] = { "warning", { 1.00f, 0.15f, 0.08f, 1 }, 3.0f, DEPTH3_PATTERN_PLAIN,   false, false },
+    [MAT_CLIP]    = { "clip",    { 0.00f, 0.00f, 0.00f, 1 }, 0.0f, DEPTH3_PATTERN_PLAIN,   false, true },
 };
 
 const MaterialDef *material_def(int m)
@@ -100,6 +101,39 @@ bool level_point_solid(const Level *l, Vec3 p, float margin)
 {
     for (int i = 0; i < l->brush_count; i++) {
         if (brush3_contains(&l->brushes[i], p, margin)) return true;
+    }
+    return false;
+}
+
+void level_trace(const Level *l, Vec3 start, Vec3 end, Vec3 half, Trace3 *t)
+{
+    /* Every brush, the cheap box test first. A level has a few hundred
+     * brushes and a tick traces a dozen times: quick enough without a tree. */
+    brush3_trace_begin(t);
+    for (int i = 0; i < l->brush_count && !t->all_solid; i++) {
+        const Brush3 *b = &l->brushes[i];
+        if (brush3_trace_may_touch(b, start, end, half)) brush3_trace_clip(t, b, i, start, end, half);
+    }
+    brush3_trace_finish(t, start, end);
+}
+
+bool level_box_fits(const Level *l, Vec3 centre, Vec3 half)
+{
+    Trace3 t;
+    level_trace(l, centre, centre, half, &t);
+    return !t.start_solid;
+}
+
+bool level_box_touches_lava(const Level *l, Vec3 centre, Vec3 half, float margin)
+{
+    const Vec3 grown = vec3_add(half, vec3(margin, margin, margin));
+    for (int i = 0; i < l->brush_count; i++) {
+        const Brush3 *b = &l->brushes[i];
+        if (!material_def(b->material)->lava || !brush3_trace_may_touch(b, centre, centre, grown)) continue;
+        Trace3 t;
+        brush3_trace_begin(&t);
+        brush3_trace_clip(&t, b, i, centre, centre, grown);
+        if (t.start_solid) return true;
     }
     return false;
 }

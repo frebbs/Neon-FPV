@@ -4,6 +4,37 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: stage 3, Quake movement
+**For a player:** the view walks now. W A S D run with Quake's ground acceleration and friction, Space jumps and Ctrl
+crouches (a shorter body, standing up only where there is room). The player steps up stairs, slides along walls and
+slopes, and keeps control in the air: hopping while strafing and turning with the mouse gains speed (strafe-jumping).
+Holding JUMP hops again on landing. The hangar's great window has an invisible pane, so no one walks out into space;
+falling 60 m below the start puts the player back at the start. The HUD reads STAGE 3: MOVEMENT, shows the horizontal
+speed and LAVA while touching it (no damage yet: stage 4). HOW TO PLAY explains jumping, hopping and strafe-jumping.
+
+**For a developer:**
+- `game/brush3d/` (an engine candidate): box traces through brushes (`brush3_trace_begin`, `_clip`, `_finish`,
+  `_may_touch`; `Trace3` with fraction, end, normal, hit, start_solid, all_solid). Quake's clip-brush method: each
+  plane pushed out by dot(|normal|, half size), the box's own six planes always tested as bevels, stopping
+  `BRUSH3_TRACE_EPSILON` (1/256 m) short. No edge bevels yet (TECH_DEBT.md).
+- `game/level.c`: `level_trace` (every brush, a bounding-box test first), `level_box_fits`,
+  `level_box_touches_lava`; a material `MAT_CLIP` (invisible and solid; `MaterialDef.invisible`) for the window's
+  pane. `Level.spawn` is now the feet.
+- `game/pmove.c` (new, with the `Player`): Quake's movement: friction with a stop speed, ground and QuakeWorld-style
+  air acceleration (a 0.94 m/s cap), gravity, jumps (no friction on the tick a jump goes off), Quake III's slide move
+  (4 bumps, 5 planes), step-up keeping the move that went further, pressing back down after a step down, a ground
+  check up to `max_slope_degrees`, crouching, the eye height easing after steps and crouches, touching lava.
+- New tuning: "The player's body" (`player_half_width`, `player_height`, `crouch_height`, `eye_height`,
+  `crouch_eye_height`, `eye_ease_speed`) and "Moving (Quake's movement)" (`move_speed` to `fall_reset_depth`):
+  Quake's numbers at 32 of its units to the metre.
+- The free flight is a Debug-only NOCLIP cheat on F2 (`GAME_DEV_KEYS`, `GAME_DEV_HELP`, `world_cheat_set_noclip`);
+  it marks the run as cheated.
+- The demo bot walks a tour on foot: the bridge over the lava pit, the stairs to the gallery, the ramp to the deck and
+  off the deck's edge, turning with the mouse and hopping on some legs.
+- New tests, `tests/test_move.c` (`neon_fpv.move`): the traces, and the movement (friction, walls and sliding, jump
+  height, the hangar's stairs and ramp, crouching, strafe-jumping gaining over 30% past running speed while plain
+  hopping does not, lava, falling out, NOCLIP, the bot's tour). 19 tests in all.
+
 ## 0.1.0 (2026-11-29, alpha): the first Linux release
 **For a player:** the stage 1 hangar as a ready-made Linux build (`neon-fpv-0.1.0-linux-x86_64.tar.gz`): fly through it
 with the mouse and W A S D. No shooting, enemies or walking yet.

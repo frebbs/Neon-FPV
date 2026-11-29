@@ -29,6 +29,7 @@ typedef enum Material {
     MAT_HAZARD,       /* yellow and black stripes */
     MAT_CRATE,        /* cargo containers */
     MAT_WARNING,      /* red warning lights (glow) */
+    MAT_CLIP,         /* invisible: blocks the player, never drawn (the window's pane) */
     MAT_COUNT
 } Material;
 
@@ -38,6 +39,7 @@ typedef struct MaterialDef {
     float       emissive;
     int         pattern;   /* a Depth3Pattern (game/depth3d/depth3d.h): how the shader details it */
     bool        lava;      /* hurts while touched (stage 4) */
+    bool        invisible; /* never drawn; still solid */
 } MaterialDef;
 
 /* The row for 'm' (an out-of-range one gives MAT_WALL's). Static: never freed. */
@@ -57,7 +59,7 @@ typedef struct Level {
     LevelLight lights[LEVEL_MAX_LIGHTS];
     int        light_count;
     int        dropped;        /* brushes or lights refused (a full array): should stay 0 */
-    Vec3       spawn;          /* where the player's EYE starts */
+    Vec3       spawn;          /* where the player's FEET start (the middle of the bottom of their box) */
     float      spawn_yaw;      /* and which way it looks (radians, 0 = north) */
 } Level;
 
@@ -88,6 +90,17 @@ void level_light(Level *l, Vec3 pos, float radius, Color color);
 
 /* True if 'p' is inside any brush, deeper than 'margin'. */
 bool level_point_solid(const Level *l, Vec3 p, float margin);
+
+/* Sweeps an upright box (centre 'start' to 'end', 'half' its half size)
+ * through every brush of the level (brush3d.h: Trace3). t->hit is the
+ * number of the brush touched, -1 none. */
+void level_trace(const Level *l, Vec3 start, Vec3 end, Vec3 half, Trace3 *t);
+
+/* True if the box (centre, half size) is clear of every brush. */
+bool level_box_fits(const Level *l, Vec3 centre, Vec3 half);
+
+/* True if the box, grown by 'margin', touches a brush of a lava material. */
+bool level_box_touches_lava(const Level *l, Vec3 centre, Vec3 half, float margin);
 
 /* ---- The levels ------------------------------------------------------------- */
 

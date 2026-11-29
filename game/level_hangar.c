@@ -54,6 +54,7 @@ static void build_shell(Level *l)
         level_box(l, vec3((float)i * 4.0f - 0.2f, 3, 23.7f), vec3((float)i * 4.0f + 0.2f, 11, 24.3f), MAT_TRIM);
     }
     level_box(l, vec3(-12, 6.85f, 23.75f), vec3(12, 7.15f, 24.25f), MAT_TRIM);
+    level_box(l, vec3(-12, 3, 24), vec3(12, 11, 25), MAT_CLIP);   /* the pane: nobody walks out into space */
     level_light(l, vec3(0, 7, 21), 18.0f, WINDOW_LIGHT);
     /* Ceiling, with four light strips across it. */
     level_box(l, vec3(-21, 14, -25), vec3(21, 15, 25), MAT_WALL);
@@ -127,6 +128,6 @@ void level_build_hangar(Level *l)
     build_gallery(l);
     build_deck(l);
     build_props(l);
-    l->spawn = vec3(0.0f, 1.7f, -21.0f);
+    l->spawn = vec3(0.0f, 0.05f, -21.0f);   /* just above the deck: the player settles onto it */
     l->spawn_yaw = 0.0f;   /* north: the pit, the hall, the window */
 }

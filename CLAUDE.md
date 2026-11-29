@@ -58,10 +58,14 @@ ctest --test-dir build -j 30 --output-on-failure   # the engine's tests with thi
 cmake --build build --target tidy             # clang-tidy, must print no warnings
 cd build/kit/neon_fpv && NEON_SCENE=bot NEON_SNAP=/tmp/shot NEON_SNAP_AT=4,12 ./neon_fpv   # Debug: the bot plays, two frames saved
 NEON_NO_DIALOG=1 ./build/kit/neon_fpv/neon_fpv --check 60    # tests the computer: exit code 0, it runs
+cmake --build build --target neon_neon_fpv_tick_profile && build/kit/neon_fpv/neon_neon_fpv_tick_profile 60   # the rules' tick times per level
+cd build/kit/neon_fpv && NEON_BENCH=1 NEON_BENCH_WINDOW=1 ./neon_fpv   # the engine's benchmark: frame, update and draw times
 ../neon-kit/tools/release/package.sh . --out /tmp/fpv-release   # builds, tests and packs a Linux release
 ../neon-kit/tools/release/smoke.sh /tmp/fpv-release/<tarball>   # unpacks it in a fresh folder and runs --check
 ```
-A snapshot run reads no input and writes no player files; a frame is raw BGRA 1920 x 1080
+A Debug build compiles the heavy method files at -O2 (`NEON_FPV_FAST_DEBUG`, game.cmake), so it plays smoothly with the
+sanitizers on; for a profile use a Release build. A build folder made before the game had `game/sfx.def` needs a clean
+build (an engine gap: ENGINE_CANDIDATES.md). A snapshot run reads no input and writes no player files; a frame is raw BGRA 1920 x 1080
 (`magick -size 1920x1080 -depth 8 bgra:shot_4.raw shot_4.png`). Scenes: `play`, `bot`, `launch`, `achievements`,
 `howto`, `scores` (the engine's `core/snap.h`, `core/app_dev.c`).
 

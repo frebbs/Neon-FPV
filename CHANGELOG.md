@@ -4,6 +4,23 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: performance
+**For a player:** smooth play. The outpost's fights stuttered: every monster that could not reach the player searched
+the whole walking map again every tick. The view now turns with the mouse between game ticks: no tick of lag, no uneven
+turning.
+
+**For a developer:**
+- `game/nav.c`: six flow fields kept at once, each searched only as far as the furthest monster that asks
+  (`nav_select`, `nav_reach`) and resumed later; `zombie_goal_slack`: a far monster keeps its goal while the player
+  is near it. `game/level_grid.c`: traces test only the brushes near their move. `level_draw.c`: the level's faces made
+  once per level and copied each frame (`depth3_vertices`).
+- Mouse-look between ticks through the engine's new `GAME_FRAME_INPUT` hook (engine branch `feature/frame-input`;
+  without it the game builds and plays as before, a tick behind the mouse).
+- `NEON_FPV_FAST_DEBUG` (on): a Debug build compiles the method files at `-O2`, sanitizers kept.
+- `tools/tick_profile.c` (`neon_neon_fpv_tick_profile [seconds]`): the rules' tick times on every level, headless.
+- Measured (outpost, the bot playing): Release, rules tick 0.81 -> 0.033 ms on average, worst 10 -> 2.9 ms; Debug,
+  10.5 -> 0.17 ms on average, worst 71 -> 11 ms; Debug frames 125 -> 1541 fps (draw 7.4 -> 0.6 ms).
+
 ## Unreleased: a campaign and four new monsters
 **For a player:** the game is a campaign now: THE OUTPOST, then the ORBITAL STATION (corridors, a reactor room with a
 lava pit and catwalks, a cargo bay, a window on space). Each level has its monsters placed and an exit pad, a

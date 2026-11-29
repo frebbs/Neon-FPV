@@ -47,3 +47,8 @@ so adding the game's file rebuilds nothing: `SFX_COUNT` grows where `sfx.h` is c
 `sfx.c` keeps the old size, and ASan reports a global buffer overflow in `sfx_generate`. A clean build fixes it. The
 engine could name each optional list it finds in CMake (`if(EXISTS ...)`) and add it as a configure dependency, so a
 new list re-runs CMake and rebuilds its includers.
+
+## In progress: the input between ticks (engine branch `feature/frame-input`, not merged)
+The hook `GAME_FRAME_INPUT(world, input)`: the game sees the mouse's motion since the last tick each drawn frame, so a
+first-person view turns with the mouse instead of a tick behind it. Neon FPV uses it (`fpv_frame_input`); on an engine
+without it the game builds and plays as before.

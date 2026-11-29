@@ -22,7 +22,7 @@
 #include <SDL3/SDL.h>
 #include "core/config.h"   /* GAME_TICK_DT */
 #include "core/tuning.h"
-#include "game/shape3d.h"
+#include "render3d/shape3d.h"
 
 static const Color FIRE_WHITE = { 1.00f, 0.95f, 0.80f, 1 };
 static const Color FIRE_GOLD  = { 1.00f, 0.72f, 0.25f, 1 };

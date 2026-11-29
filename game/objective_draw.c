@@ -18,7 +18,7 @@
 #include "core/config.h"   /* GAME_TICK_DT */
 #include "core/tuning.h"
 #include "game/objective.h"
-#include "game/shape3d.h"
+#include "render3d/shape3d.h"
 
 static const Color CASE_DARK  = { 0.10f, 0.11f, 0.13f, 1 };
 static const Color CASE_HULL  = { 0.36f, 0.38f, 0.42f, 1 };

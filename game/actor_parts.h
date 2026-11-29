@@ -8,9 +8,9 @@
  * ============================================================================= */
 #pragma once
 
-#include "game/depth3d/depth3d.h"
+#include "render3d/depth3d.h"
 #include "game/monster.h"
-#include "game/shape3d.h"
+#include "render3d/shape3d.h"
 #include "game/world.h"
 
 /* One zombie, posed by its state, between its last tick and this ('alpha'). */

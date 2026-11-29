@@ -10,8 +10,8 @@
  * ============================================================================= */
 #pragma once
 
-#include "game/depth3d/depth3d.h"
-#include "game/shape3d.h"
+#include "render3d/depth3d.h"
+#include "render3d/shape3d.h"
 #include "game/world.h"
 
 /* The rocket launcher or the plasma rifle (not the shotgun: viewmodel.c)

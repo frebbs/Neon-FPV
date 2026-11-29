@@ -22,7 +22,11 @@ set(NEON_GAME_EXE neon_fpv)
 # The oldest engine version this game builds with. The build stops with a
 # clear message on an older engine; the engine's CHANGELOG.md says what each
 # version changed for a game.
-set(NEON_GAME_NEEDS_KIT 0.27)   # NEON_GAME_SHADERS, GAME_GPU_SHUTDOWN (0.26); GAME_FRAME_INPUT (0.27); systems/nav3d.h (engine Unreleased: raise to 0.28 when it has its number)
+# The lit 3D pass and its shapes (render3d/depth3d.h, render3d/shape3d.h) are
+# the engine's next version's (0.28): raised to 0.28 when the engine's branch
+# that adds them merges and takes that number (its PLAN.md: only a merge to
+# main gives out a version).
+set(NEON_GAME_NEEDS_KIT 0.27)   # GAME_GPU_SHUTDOWN (0.26); GAME_FRAME_INPUT (0.27); render3d/depth3d.h, systems/nav3d.h (0.28)
 
 # The game's own files in its release folder (the engine's
 # tools/release/package.sh), each at its path in this repository.
@@ -73,7 +77,6 @@ set(NEON_GAME_SOURCES
         game/drone_draw.c
         game/sound_pick.c
         game/viewmodel.c
-        game/shape3d.c
         game/demo_bot.c
         game/bot_way.c
         game/backdrop.c
@@ -87,12 +90,9 @@ set(NEON_GAME_SOURCES
         game/level_station.c
         game/level_forest.c
         game/level_draw.c
-        game/depth3d/depth3d.c
-        game/depth3d/depth3d_shadow.c
         game/brush3d/brush3d.c
         game/door.c
         game/door_draw.c
-        game/depth3d/depth3d_detail.c
 )
 
 # The game's own asset folders besides the engine's (sprites, backgrounds,
@@ -100,7 +100,8 @@ set(NEON_GAME_SOURCES
 set(NEON_GAME_ASSET_FOLDERS textures)
 
 # A Debug build optimises the game's few heavy METHOD files (the brushes'
-# traces, the level's grid, the walking map, the 3D pass and its shapes):
+# traces, the level's grid, the walking map, the trees; the engine does the
+# same for its 3D pass and shapes, NEON_KIT_FAST_DEBUG):
 # without it a Debug build plays at a fraction of the speed (the sanitizers
 # and -O0 together), and a played Debug build stutters. The sanitizers stay
 # on; the game's rules (world, combat, monsters, pmove) stay at -O0, to step
@@ -116,21 +117,12 @@ if(NEON_FPV_FAST_DEBUG)
             ${CMAKE_CURRENT_SOURCE_DIR}/src/systems/nav3d.c        # the engine's walking map (its folder: this file is included from there)
             ${CMAKE_CURRENT_SOURCE_DIR}/src/systems/nav3d_flow.c
             ${NEON_GAME_DIR}/game/bot_way.c
-            ${NEON_GAME_DIR}/game/depth3d/depth3d.c
-            ${NEON_GAME_DIR}/game/shape3d.c
             ${NEON_GAME_DIR}/game/flora_draw.c
-            ${NEON_GAME_DIR}/game/depth3d/depth3d_detail.c
             PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
 endif()
 
-# The game's own GPU shaders, compiled by the engine into the game's shaders/
-# folder beside the engine's (render/shader.h loads them by name).
-set(NEON_GAME_SHADERS
-        game/shaders/depth3d.vert
-        game/shaders/depth3d.frag
-        game/shaders/shadow3d.vert
-        game/shaders/shadow3d.frag
-)
+# The game's own GPU shaders (NEON_GAME_SHADERS): none. The 3D pass's are the
+# engine's (kit_depth3d.*, kit_shadow3d.*).
 
 # The game's own command-line tools (tools/<name>.c), built on request as
 # neon_<id>_<name>: tick_profile times the rules on every level.

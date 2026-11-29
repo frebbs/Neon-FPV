@@ -4,7 +4,7 @@
  * game/viewmodel.c)
  *
  * Both are original designs, modelled at about their natural size in the
- * gun's frame (x right, y up, z ahead along the barrel; game/shape3d.h), the
+ * gun's frame (x right, y up, z ahead along the barrel; render3d/shape3d.h), the
  * muzzle about 0.2 m ahead of the frame's origin, as the shotgun's:
  *
  * THE ROCKET LAUNCHER: a fat tube in olive hull paint over the right

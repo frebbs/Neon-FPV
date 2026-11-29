@@ -2,11 +2,11 @@
  * game/level_draw.h: a level's brushes, lights and sky into the 3D pass
  *
  * Drawing only READS the level. Every brush face becomes one polygon of the
- * depth-buffered pass (game/depth3d/depth3d.h) with its material's look.
+ * depth-buffered pass (render3d/depth3d.h) with its material's look.
  * ============================================================================= */
 #pragma once
 
-#include "game/depth3d/depth3d.h"
+#include "render3d/depth3d.h"
 #include "game/level.h"
 
 /* Every face of every brush. */

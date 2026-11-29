@@ -21,7 +21,7 @@
 #include "core/config.h"   /* GAME_TICK_DT, GAME_WIDTH, GAME_HEIGHT */
 #include "core/tuning.h"
 #include "game/door.h"
-#include "game/shape3d.h"
+#include "render3d/shape3d.h"
 #include "render/font.h"
 
 /* Deep, saturated colours: the glow (bloom) pales them towards white. */

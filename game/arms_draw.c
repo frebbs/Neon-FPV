@@ -3,7 +3,7 @@
  * weapon and ammo pickups (see arms_draw.h)
  *
  * A ROCKET is drawn along its velocity: a frame whose z axis is its way
- * (game/shape3d.h's Frame3), a grey body with a red nose and four fins, and
+ * (render3d/shape3d.h's Frame3), a grey body with a red nose and four fins, and
  * a flickering flame out of its tail. A PLASMA BOLT is light only: a short
  * blue-violet streak along its way with a white-hot core facing the eye;
  * its high glow is what the bloom spreads into a halo.

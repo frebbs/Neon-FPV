@@ -15,7 +15,7 @@
  * its back, or its face when struck from behind, twisting with a push from
  * the side: game/monster_draw.c's MonsterView), bounces once and lies there.
  * Two poses can be mixed (pose_mix), so one state flows into the next.
- * Then the body is built as a tree of frames (game/shape3d.h): the root at
+ * Then the body is built as a tree of frames (render3d/shape3d.h): the root at
  * the feet facing body.yaw, the hips and the torso from it, the shoulders
  * and the neck from the torso, each limb from its joint.
  * ============================================================================= */
@@ -24,7 +24,7 @@
 #include <SDL3/SDL.h>
 #include "core/config.h"   /* GAME_TICK_DT */
 #include "core/tuning.h"
-#include "game/shape3d.h"
+#include "render3d/shape3d.h"
 
 /* The angles of a pose, radians (pitch: positive tips a limb's end BACK;
  * forward is negative), and two lengths. */

@@ -1,335 +1,135 @@
 /* =============================================================================
- * game/pmove.c: the player's movement (see pmove.h)
+ * game/pmove.c: the player's movement, through the engine's (see pmove.h)
  *
- * The method follows the Quake engines' player movement ("pmove"): Quake's
- * acceleration, friction and air control, Quake III's slide move, Quake's
- * step-up that keeps whichever move went further. Positions inside are the
- * box's CENTRE; the Player keeps the feet.
+ * The method (Quake's acceleration, friction, air control, slide move and
+ * steps) is the engine's physics/pmove3d.c. Here the game hands it three
+ * things: its numbers (a PmoveTuning made from tune.*), its world (a trace
+ * callback over the Level) and the body (the engine's fields of a Player,
+ * copied into a PmoveBody and back: a few dozen bytes). Then the game's
+ * own parts: the Material underfoot and the lava.
  * ============================================================================= */
 #include "game/pmove.h"
 
 #include <SDL3/SDL.h>
 #include "core/tuning.h"
-#include "render3d/depth3d.h"   /* depth3_camera_axes: the same axes the drawing uses */
 
-/* Not design numbers, the method's own: */
-enum { MAX_CLIP_PLANES = 5, MAX_BUMPS = 4 };
-static const float OVERCLIP = 1.001f;       /* clip a hair more than needed, so a slide never sinks into a plane */
-static const float GROUND_PROBE = 0.01f;    /* the ground is looked for at least this far below the feet, metres */
-static const float LEAVING_GROUND = 0.3f;   /* moving away from the ground faster than this (m/s): just jumped */
-static const float TINY_SPEED = 0.003f;     /* slower than this, m/s: at rest */
+static const float LAVA_REACH = 0.01f;   /* lava is felt this far from the box, metres (the method's, not a design number) */
+
+/* The game's numbers for the engine: read from tune.* at every call, so a
+ * changed value (the tuning file reloaded, a test) acts at once. */
+static PmoveTuning tuning(void)
+{
+    return (PmoveTuning){
+        .half_width = tune.player_half_width,
+        .height = tune.player_height,
+        .crouch_height = tune.crouch_height,
+        .eye_height = tune.eye_height,
+        .crouch_eye_height = tune.crouch_eye_height,
+        .eye_ease_speed = tune.eye_ease_speed,
+        .eye_near = tune.eye_near,
+        .move_speed = tune.move_speed,
+        .crouch_speed = tune.crouch_speed,
+        .ground_accelerate = tune.ground_accelerate,
+        .friction = tune.friction,
+        .stop_speed = tune.stop_speed,
+        .air_accelerate = tune.air_accelerate,
+        .air_speed_cap = tune.air_speed_cap,
+        .gravity = tune.gravity,
+        .jump_speed = tune.jump_speed,
+        .jump_hold_repeats = tune.jump_hold_repeats != 0,
+        .step_height = tune.step_height,
+        .max_slope_degrees = tune.max_slope_degrees,
+        .fly_speed = tune.fly_speed,
+        .fly_response = tune.fly_response,
+    };
+}
+
+/* The engine's trace callback: 'user' is the Level. The engine keeps it as
+ * a plain void * (it never looks inside); it was a const Level * here, so
+ * casting back to one is safe. */
+static void trace_level(void *user, Vec3 start, Vec3 end, Vec3 half, Trace3 *out)
+{
+    level_trace((const Level *)user, start, end, half, out);
+}
+
+/* The engine's part of a Player, out ... */
+static PmoveBody body_of(const Player *p)
+{
+    return (PmoveBody){
+        .pos = p->pos, .prev_pos = p->prev_pos, .vel = p->vel,
+        .yaw = p->yaw, .prev_yaw = p->prev_yaw, .pitch = p->pitch, .prev_pitch = p->prev_pitch,
+        .eye = p->eye, .prev_eye = p->prev_eye,
+        .on_ground = p->on_ground, .ground_normal = p->ground_normal, .ground_hit = -1,
+        .crouched = p->crouched, .jump_held = p->jump_held, .speed_scale = p->speed_scale,
+    };
+}
+
+/* ... and back in. The ground's hit number becomes its Material (a brush's
+ * or a door's: level_hit_material; -1 for none). */
+static void set_body(Player *p, const PmoveBody *b, const Level *l)
+{
+    p->pos = b->pos;
+    p->prev_pos = b->prev_pos;
+    p->vel = b->vel;
+    p->yaw = b->yaw;
+    p->prev_yaw = b->prev_yaw;
+    p->pitch = b->pitch;
+    p->prev_pitch = b->prev_pitch;
+    p->eye = b->eye;
+    p->prev_eye = b->prev_eye;
+    p->on_ground = b->on_ground;
+    p->ground_normal = b->ground_normal;
+    p->ground_material = (l != NULL && b->ground_hit >= 0) ? level_hit_material(l, b->ground_hit) : -1;
+    p->crouched = b->crouched;
+    p->jump_held = b->jump_held;
+    p->speed_scale = b->speed_scale;
+}
 
 Vec3 pmove_half(bool crouched)
 {
-    const float h = crouched ? tune.crouch_height : tune.player_height;
-    return vec3(tune.player_half_width, h * 0.5f, tune.player_half_width);
+    const PmoveTuning t = tuning();
+    return pmove3_half(&t, crouched);
 }
 
 Vec3 pmove_centre(Vec3 feet, bool crouched)
 {
-    return vec3_add(feet, vec3(0.0f, pmove_half(crouched).y, 0.0f));
-}
-
-static Vec3 feet_of(Vec3 centre, bool crouched)
-{
-    return vec3_sub(centre, vec3(0.0f, pmove_half(crouched).y, 0.0f));
-}
-
-static float target_eye(const Player *p)
-{
-    return p->crouched ? tune.crouch_eye_height : tune.eye_height;
+    const PmoveTuning t = tuning();
+    return pmove3_centre(&t, feet, crouched);
 }
 
 void pmove_spawn(Player *p, Vec3 feet, float yaw)
 {
-    const bool noclip = p->noclip;   /* a cheat outlives a respawn */
-    const float speed_scale = p->speed_scale > 0.0f ? p->speed_scale : 1.0f;   /* so does the loadout's speed */
+    const bool noclip = p->noclip;   /* a cheat outlives a respawn (the speed scale does too: pmove3_spawn) */
+    const PmoveTuning t = tuning();
+    PmoveBody b = body_of(p);
+    pmove3_spawn(&b, &t, feet, yaw);
     SDL_memset(p, 0, sizeof *p);
-    p->pos = p->prev_pos = feet;
-    p->yaw = p->prev_yaw = yaw;
-    p->eye = p->prev_eye = tune.eye_height;
-    p->ground_normal = vec3(0, 1, 0);
-    p->ground_material = -1;
+    set_body(p, &b, NULL);
     p->noclip = noclip;
-    p->speed_scale = speed_scale;
 }
 
 float pmove_ground_speed(const Player *p)
 {
-    return SDL_sqrtf(p->vel.x * p->vel.x + p->vel.z * p->vel.z);
-}
-
-/* The part of 'v' along the plane of normal 'n' (pushed a hair out of it). */
-static Vec3 clip_velocity(Vec3 v, Vec3 n)
-{
-    float back = vec3_dot(v, n);
-    back = back < 0.0f ? back * OVERCLIP : back / OVERCLIP;
-    return vec3_sub(v, vec3_scale(n, back));
-}
-
-static bool walkable(Vec3 normal)
-{
-    return normal.y >= SDL_cosf(tune.max_slope_degrees * SDL_PI_F / 180.0f);
-}
-
-/* Looks just below the feet for ground to stand on. 'may_leave': moving
- * away from the ground counts as leaving it (just after a jump; not while
- * walking over a ramp's crest). */
-static void ground_check(Player *p, const Level *l, bool may_leave)
-{
-    const Vec3 c = pmove_centre(p->pos, p->crouched);
-    /* A box resting on a slope is a trace's EPSILON from it along the
-     * slope's normal: further than that straight down on a steep one. */
-    const float steepest = SDL_cosf(tune.max_slope_degrees * SDL_PI_F / 180.0f);
-    const float probe = SDL_max(GROUND_PROBE, 2.0f * BRUSH3_TRACE_EPSILON / SDL_max(steepest, 0.05f));
-    Trace3 t;
-    level_trace(l, c, vec3_sub(c, vec3(0.0f, probe, 0.0f)), pmove_half(p->crouched), &t);
-    const bool leaving = may_leave && p->vel.y > 0.0f && vec3_dot(p->vel, t.normal) > LEAVING_GROUND;
-    p->on_ground = false;
-    p->ground_material = -1;
-    if (t.all_solid) {           /* stuck inside something: stand, so the keys can walk out */
-        p->on_ground = true;
-        p->ground_normal = vec3(0, 1, 0);
-        return;
-    }
-    if (t.fraction >= 1.0f || leaving || !walkable(t.normal)) {
-        p->ground_normal = vec3(0, 1, 0);
-        return;
-    }
-    p->on_ground = true;
-    p->ground_normal = t.normal;
-    p->ground_material = level_hit_material(l, t.hit);   /* a brush's or a door's */
-}
-
-/* Quake's acceleration: add speed along 'dir' until the velocity's share
- * along it reaches 'cap', at most accel * wish_speed * dt a tick. On the
- * ground cap = wish_speed. In the air the cap is small, but the push is
- * still sized by the full wish speed: the share along a direction across
- * the velocity stays small however fast the player goes, so turning while
- * strafing keeps adding speed. */
-static void accelerate(Player *p, Vec3 dir, float wish_speed, float cap, float accel, float dt)
-{
-    const float add = cap - vec3_dot(p->vel, dir);
-    if (add <= 0.0f) return;
-    const float push = SDL_min(accel * wish_speed * dt, add);
-    p->vel = vec3_add(p->vel, vec3_scale(dir, push));
-}
-
-/* Quake's ground friction: slower by speed * friction per second, but by
- * at least stop_speed * friction, so a slow player stops soon. */
-static void friction(Player *p, float dt)
-{
-    const float speed = vec3_length(p->vel);
-    if (speed < TINY_SPEED) {
-        p->vel = vec3(0, 0, 0);
-        return;
-    }
-    const float control = SDL_max(speed, tune.stop_speed);
-    const float scale = SDL_max(speed - control * tune.friction * dt, 0.0f) / speed;
-    p->vel = vec3_scale(p->vel, scale);
-}
-
-/* Moves the centre 'c' by the velocity for 'dt', sliding along whatever it
- * touches (Quake III's PM_SlideMove). Returns true if anything was touched. */
-static bool slide_move(Player *p, const Level *l, Vec3 *c, float dt)
-{
-    const Vec3 half = pmove_half(p->crouched);
-    Vec3 planes[MAX_CLIP_PLANES];
-    int count = 0;
-    if (p->on_ground) planes[count++] = p->ground_normal;
-    planes[count++] = vec3_normalise(p->vel, vec3(0, 1, 0));   /* never turn back against the way it came */
-    float left = dt;
-    int bump = 0;
-    for (; bump < MAX_BUMPS; bump++) {
-        Trace3 t;
-        level_trace(l, *c, vec3_add(*c, vec3_scale(p->vel, left)), half, &t);
-        if (t.all_solid) {
-            p->vel.y = 0.0f;
-            return true;
-        }
-        if (t.fraction > 0.0f) *c = t.end;
-        if (t.fraction >= 1.0f) break;
-        left -= left * t.fraction;
-        if (count >= MAX_CLIP_PLANES) {
-            p->vel = vec3(0, 0, 0);
-            return true;
-        }
-        /* The same plane again (a hair's rounding): nudge out along it. */
-        int i = 0;
-        while (i < count && vec3_dot(t.normal, planes[i]) <= 0.99f) i++;
-        if (i < count) {
-            p->vel = vec3_add(p->vel, vec3_scale(t.normal, TINY_SPEED));
-            continue;
-        }
-        planes[count++] = t.normal;
-        /* A velocity along every plane touched so far. */
-        for (i = 0; i < count; i++) {
-            if (vec3_dot(p->vel, planes[i]) >= TINY_SPEED) continue;   /* not going into this one */
-            Vec3 v = clip_velocity(p->vel, planes[i]);
-            for (int j = 0; j < count; j++) {
-                if (j == i || vec3_dot(v, planes[j]) >= TINY_SPEED) continue;
-                v = clip_velocity(v, planes[j]);
-                if (vec3_dot(v, planes[i]) >= 0.0f) continue;
-                /* Into both: slide along the crease where they meet. */
-                const Vec3 crease = vec3_normalise(vec3_cross(planes[i], planes[j]), vec3(0, 0, 0));
-                v = vec3_scale(crease, vec3_dot(crease, p->vel));
-                for (int k = 0; k < count; k++) {
-                    if (k != i && k != j && vec3_dot(v, planes[k]) < TINY_SPEED) {   /* a third: a corner, stop */
-                        p->vel = vec3(0, 0, 0);
-                        return true;
-                    }
-                }
-            }
-            p->vel = v;
-            break;
-        }
-    }
-    return bump > 0;
-}
-
-static float flat_distance(Vec3 a, Vec3 b)
-{
-    return SDL_sqrtf((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
-}
-
-/* A slide move that climbs steps (on the ground). Returns how far up it stepped. */
-static float step_slide_move(Player *p, const Level *l, Vec3 *c, float dt)
-{
-    const Vec3 half = pmove_half(p->crouched);
-    const Vec3 start_c = *c, start_v = p->vel;
-    if (!slide_move(p, l, c, dt)) return 0.0f;   /* nothing in the way */
-    const Vec3 down_c = *c, down_v = p->vel;
-    /* The same move from a step higher. */
-    Trace3 t;
-    level_trace(l, start_c, vec3_add(start_c, vec3(0.0f, tune.step_height, 0.0f)), half, &t);
-    if (t.all_solid) return 0.0f;
-    const float raised = t.end.y - start_c.y;
-    *c = t.end;
-    p->vel = start_v;
-    slide_move(p, l, c, dt);
-    /* Then down onto the step. */
-    level_trace(l, *c, vec3_sub(*c, vec3(0.0f, raised, 0.0f)), half, &t);
-    const bool landed = !t.all_solid && t.fraction < 1.0f && walkable(t.normal);
-    if (!landed || flat_distance(t.end, start_c) <= flat_distance(down_c, start_c) + TINY_SPEED * dt) {
-        *c = down_c;            /* the step did not help: keep the plain move */
-        p->vel = down_v;
-        return 0.0f;
-    }
-    *c = t.end;
-    p->vel = clip_velocity(p->vel, t.normal);
-    return c->y - down_c.y;
-}
-
-/* Walking off a step down: pressed back onto the ground below, if it is
- * within a step. Returns how far down (negative), 0 if not. */
-static float stay_on_ground(const Player *p, const Level *l, Vec3 *c)
-{
-    Trace3 t;
-    level_trace(l, *c, vec3_sub(*c, vec3(0.0f, tune.step_height, 0.0f)), pmove_half(p->crouched), &t);
-    if (t.start_solid || t.fraction >= 1.0f || t.fraction <= 0.0f || !walkable(t.normal)) return 0.0f;
-    const float dy = t.end.y - c->y;
-    *c = t.end;
-    return dy;
-}
-
-/* Crouching: the box is shorter, its feet where they were. Standing up
- * only when the full box has room. */
-static void crouch(Player *p, const Level *l, bool want)
-{
-    if (want) {
-        p->crouched = true;
-    } else if (p->crouched && level_box_fits(l, pmove_centre(p->pos, false), pmove_half(false))) {
-        p->crouched = false;
-    }
-}
-
-/* Jumps if JUMP is down and the feet are on the ground (and it is a new
- * press, unless held jumps repeat). True if it jumped. */
-static bool jump(Player *p, const MoveCmd *cmd)
-{
-    const bool held = p->jump_held;
-    p->jump_held = cmd->jump;
-    if (!cmd->jump || !p->on_ground || (held && tune.jump_hold_repeats == 0)) return false;
-    /* Added to the speed up a slope (QuakeWorld's way), never to a fall. */
-    p->vel.y = SDL_max(p->vel.y, 0.0f) + tune.jump_speed;
-    p->on_ground = false;
-    return true;
-}
-
-/* The way the keys ask to go (flat, along the yaw) and how fast. */
-static float wish(const Player *p, const MoveCmd *cmd, Vec3 *dir)
-{
-    const Vec3 forward = vec3(SDL_sinf(p->yaw), 0.0f, SDL_cosf(p->yaw));
-    const Vec3 right = vec3(SDL_cosf(p->yaw), 0.0f, -SDL_sinf(p->yaw));
-    const Vec3 v = vec3_add(vec3_scale(forward, cmd->forward), vec3_scale(right, cmd->side));
-    const float len = SDL_min(vec3_length(v), 1.0f);   /* diagonals are not faster */
-    *dir = vec3_normalise(v, vec3(0, 0, 0));
-    const float scale = p->speed_scale > 0.0f ? p->speed_scale : 1.0f;   /* the loadout's (a Player never spawned: 0) */
-    return len * scale * (p->crouched ? tune.crouch_speed : tune.move_speed);
-}
-
-/* The eye eases towards its height: a step leaves it behind (at most a
- * step), crouching lowers it. It never rises out of the top of the box. */
-static void ease_eye(Player *p, float stepped, float dt)
-{
-    const float target = target_eye(p);
-    if (stepped != 0.0f) p->eye = SDL_clamp(p->eye - stepped, target - tune.step_height, target + tune.step_height);
-    const float most = tune.eye_ease_speed * dt;
-    p->eye += SDL_clamp(target - p->eye, -most, most);
-    p->eye = SDL_min(p->eye, pmove_half(p->crouched).y * 2.0f - tune.eye_near);
+    const PmoveBody b = body_of(p);
+    return pmove3_ground_speed(&b);
 }
 
 void pmove_tick(Player *p, const Level *l, const MoveCmd *cmd, float dt)
 {
-    crouch(p, l, cmd->crouch);
-    ground_check(p, l, true);
-    const bool was_on_ground = p->on_ground;
-    const bool jumped = jump(p, cmd);
-    Vec3 dir;
-    const float wish_speed = wish(p, cmd, &dir);
-    Vec3 c = pmove_centre(p->pos, p->crouched);
-    float stepped = 0.0f;
-    if (p->on_ground) {
-        friction(p, dt);
-        /* Along the floor's slope, so walking up a ramp goes up it. */
-        dir = vec3_normalise(clip_velocity(dir, p->ground_normal), vec3(0, 0, 0));
-        accelerate(p, dir, wish_speed, wish_speed, tune.ground_accelerate, dt);
-        const float speed = vec3_length(p->vel);
-        p->vel = vec3_scale(vec3_normalise(clip_velocity(p->vel, p->ground_normal), vec3(0, 0, 0)), speed);
-        stepped = step_slide_move(p, l, &c, dt);
-    } else {
-        accelerate(p, dir, wish_speed, SDL_min(wish_speed, tune.air_speed_cap), tune.air_accelerate, dt);
-        p->vel.y -= tune.gravity * dt;
-        slide_move(p, l, &c, dt);
-    }
-    /* Walking on (not jumping, rising no faster than over a ramp's crest):
-     * it keeps to the ground, pressed down onto it within a step. */
-    const bool keep_down = was_on_ground && !jumped && p->vel.y <= tune.jump_speed * 0.5f;
-    p->pos = feet_of(c, p->crouched);
-    ground_check(p, l, !keep_down);
-    if (keep_down && !p->on_ground) {
-        stepped += stay_on_ground(p, l, &c);
-        p->pos = feet_of(c, p->crouched);
-        ground_check(p, l, false);
-    }
-    if (p->on_ground) p->vel = clip_velocity(p->vel, p->ground_normal);   /* landed: no more falling */
-    ease_eye(p, stepped, dt);
-    p->in_lava = level_box_touches_lava(l, pmove_centre(p->pos, p->crouched), pmove_half(p->crouched), GROUND_PROBE);
+    const PmoveTuning t = tuning();
+    /* The cast drops const for the void * the engine hands back: trace_level
+     * puts it back, and nothing writes through it. */
+    const PmoveWorld world = { trace_level, (void *)l };
+    PmoveBody b = body_of(p);
+    pmove3_tick(&b, &t, &world, cmd, dt);
+    set_body(p, &b, l);
+    p->in_lava = level_box_touches_lava(l, pmove3_centre(&t, p->pos, p->crouched), pmove3_half(&t, p->crouched), LAVA_REACH);
 }
 
 void pmove_fly(Player *p, const MoveCmd *cmd, float dt)
 {
-    Vec3 forward, right;
-    depth3_camera_axes(p->yaw, p->pitch, &forward, &right, NULL);
-    const float up = (cmd->jump ? 1.0f : 0.0f) - (cmd->crouch ? 1.0f : 0.0f);
-    Vec3 w = vec3_add(vec3_scale(forward, cmd->forward), vec3_scale(right, cmd->side));
-    w = vec3_add(w, vec3(0.0f, up, 0.0f));
-    const float len = vec3_length(w);
-    if (len > 1.0f) w = vec3_scale(w, 1.0f / len);
-    const float k = SDL_min(1.0f, tune.fly_response * dt);
-    p->vel = vec3_lerp(p->vel, vec3_scale(w, tune.fly_speed), k);
-    p->pos = vec3_add(p->pos, vec3_scale(p->vel, dt));
-    p->on_ground = false;
-    p->ground_material = -1;
-    ease_eye(p, 0.0f, dt);
+    const PmoveTuning t = tuning();
+    PmoveBody b = body_of(p);
+    pmove3_fly(&b, &t, cmd, dt);
+    set_body(p, &b, NULL);
 }

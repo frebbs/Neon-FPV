@@ -22,12 +22,15 @@ without rewriting.
 | Functions for a game's own GPU pass (TD-002) | 0.28 (as above) | `renderer_gpu`, `renderer_frame_commands`, `renderer_scene_width`, `renderer_is_collecting` (`render/renderer.h`). |
 | Array textures from picture files | 0.28 (as above) | `render/texture_array.h`: `texture_array_load` (mipmaps on the CPU, a flat layer for a missing file). |
 
+| Brush solids and their traces (`game/brush3d/`) | 0.28 | `physics/brush3d.h`, unchanged (`Brush3`, `Trace3`, `brush3_*`). |
+| The level's grid for the traces (`game/level_grid.c`) | 0.28 | `physics/brushgrid3d.h` (`BrushGrid3`; `level_index`, `level_gather` and `level_trace` call it; `LevelGrid` is its name here). |
+| The doors' solids in `level_trace` (a slab moved by an offset, traced by shifting the move back) | 0.28 | `physics/mover3d.h` (`mover3_clip`, `mover3_contains`, `mover3_slide_offset`); the doors' rules stay in `game/door.c`. |
+| Quake's player movement (`game/pmove.c`) | 0.28 | `physics/pmove3d.h` (`pmove3_tick`, `pmove3_fly`, a trace callback, the numbers in a `PmoveTuning`). `game/pmove.c` is now the game's side: the tuning from `tune.*`, the trace callback over the `Level`, the Material underfoot, lava, the noclip cheat. Every tick of the bot's play on the three levels, the player's and every monster's, was compared before and after: the same to the bit. |
+
 ## Next candidates (game code now, generic in idea)
 | Code | Would be in the engine | What it is | Status |
 |---|---|---|---|
-| `game/brush3d/` | `physics/brush3d.h` | Convex solids made of planes: boxes, cuts (ramps), prisms; faces by clipping; point inside; box traces (`brush3_trace_*`, `Trace3`) by Quake's clip-brush method (planes pushed out by the box's size, the box's planes as bevels, stopping 1/256 m short). The base for drawing and colliding with Quake-style level geometry. No edge bevels yet (TD-006). | Stages 1 and 3, in the game |
-| `game/pmove.c` | `physics/pmove.h` | Quake's player movement for a box: friction, ground and air acceleration (strafe-jumping), gravity, jumps, the slide move, steps up and down, a ground check by slope, crouching, the eye's easing. Not yet generic: it traces through a `Level` (`level_trace`) and reads the game's tuning. A candidate once it takes a trace callback and its numbers in a struct. | Stage 3, in the game |
-| `game/door.c`, the doors in `level_trace` | `physics/brush3d.h` movers, `systems/doors.h` | MOVERS: solids that move by an offset, traced by shifting the move back by it (the same fraction), with a hit number of their own; doors that open for whoever is near and may pass, wait, never close on a body; keys by colour. Generic in idea; tied for now to `Level`, the World's monsters and the game's tuning. | Doors and keycards (2026-11-29), in the game |
+| `game/door.c` | `systems/doors.h` | Doors that open for whoever is near and may pass, wait, never close on a body; keys by colour. Their solids are the engine's movers already (`physics/mover3d.h`, 0.28); the rules are tied to `Level`, the World's monsters and the game's tuning. | Doors and keycards (2026-11-29), in the game |
 
 ## Gaps found in the engine
 | Gap | Found by | Workaround in the game |

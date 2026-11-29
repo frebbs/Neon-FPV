@@ -26,7 +26,7 @@ set(NEON_GAME_EXE neon_fpv)
 # the engine's next version's (0.28): raised to 0.28 when the engine's branch
 # that adds them merges and takes that number (its PLAN.md: only a merge to
 # main gives out a version).
-set(NEON_GAME_NEEDS_KIT 0.27)   # GAME_GPU_SHUTDOWN (0.26); GAME_FRAME_INPUT (0.27); render3d/depth3d.h, systems/nav3d.h (0.28)
+set(NEON_GAME_NEEDS_KIT 0.27)   # GAME_GPU_SHUTDOWN (0.26); GAME_FRAME_INPUT (0.27); render3d/depth3d.h, systems/nav3d.h, physics/brush3d.h, mover3d.h, pmove3d.h (0.28)
 
 # The game's own files in its release folder (the engine's
 # tools/release/package.sh), each at its path in this repository.
@@ -84,13 +84,11 @@ set(NEON_GAME_SOURCES
         game/loadout.c
         game/howto_pages.c
         game/level.c
-        game/level_grid.c
         game/level_hangar.c
         game/level_outpost.c
         game/level_station.c
         game/level_forest.c
         game/level_draw.c
-        game/brush3d/brush3d.c
         game/door.c
         game/door_draw.c
 )
@@ -99,9 +97,9 @@ set(NEON_GAME_SOURCES
 # music, sfx), copied beside the program: the surface detail pictures.
 set(NEON_GAME_ASSET_FOLDERS textures)
 
-# A Debug build optimises the game's few heavy METHOD files (the brushes'
-# traces, the level's grid, the walking map, the trees; the engine does the
-# same for its 3D pass and shapes, NEON_KIT_FAST_DEBUG):
+# A Debug build optimises the game's few heavy METHOD files (the level's
+# traces, the walking map, the trees; the engine does the same for its 3D
+# pass and shapes, NEON_KIT_FAST_DEBUG):
 # without it a Debug build plays at a fraction of the speed (the sanitizers
 # and -O0 together), and a played Debug build stutters. The sanitizers stay
 # on; the game's rules (world, combat, monsters, pmove) stay at -O0, to step
@@ -109,15 +107,20 @@ set(NEON_GAME_ASSET_FOLDERS textures)
 option(NEON_FPV_FAST_DEBUG "Optimise the game's heavy method files in a Debug build" ON)
 if(NEON_FPV_FAST_DEBUG)
     set_source_files_properties(
-            ${NEON_GAME_DIR}/game/brush3d/brush3d.c
             ${NEON_GAME_DIR}/game/level.c
-            ${NEON_GAME_DIR}/game/level_grid.c
             ${NEON_GAME_DIR}/game/level_draw.c
             ${NEON_GAME_DIR}/game/nav_world.c
             ${CMAKE_CURRENT_SOURCE_DIR}/src/systems/nav3d.c        # the engine's walking map (its folder: this file is included from there)
             ${CMAKE_CURRENT_SOURCE_DIR}/src/systems/nav3d_flow.c
             ${NEON_GAME_DIR}/game/bot_way.c
             ${NEON_GAME_DIR}/game/flora_draw.c
+            PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
+    # The engine's brush traces and brush grid (physics/, since Neon Kit
+    # 0.28) are as hot: this file is read in the engine's CMakeLists.txt, so
+    # CMAKE_CURRENT_SOURCE_DIR is the engine's folder.
+    set_source_files_properties(
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/physics/brush3d.c
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/physics/brushgrid3d.c
             PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
 endif()
 

@@ -29,6 +29,16 @@ clouds and the tuned veils (`Depth3Look`), every frame. `NEON_GAME_SHADERS` is e
 engine's (`render/color.h`). Tests: the pass's maths, marks and shapes moved to the engine's `depth3d` test;
 `render` keeps the scene's tuned values, the game's look, the materials' details and the tuned veils. TD-002 is paid.
 
+### Brushes, movers and movement in the engine
+**For a player:** nothing changes: the same movement, to the bit (every tick of the bot's play on the three levels, the
+player's and every monster's, compared before and after).
+
+**For a developer:** the brush solids and their traces (`game/brush3d/`), the level's grid (`game/level_grid.c`), the
+doors' moved solids and Quake's movement (`game/pmove.c`'s method) moved into Neon Kit 0.28: `physics/brush3d.h`,
+`physics/brushgrid3d.h`, `physics/mover3d.h`, `physics/pmove3d.h`. The game keeps its `Player` and the same `pmove_*`
+calls; `game/pmove.c` fills the engine's `PmoveTuning` from `tune.*` at every call, answers its trace callback with
+`level_trace`, and adds the Material underfoot and the lava. `LevelGrid` is the engine's `BrushGrid3`. `NEON_GAME_NEEDS_KIT` 0.28.
+
 ## Unreleased: the art's licence
 **For a developer:** the generated pictures (`assets/textures/`) are CC BY-NC 4.0 (`assets/LICENSE`, shipped in the
 release beside `assets/SOURCES.md`), as Neon Skimmer's art is; the code stays MIT. Decided 2026-11-29.

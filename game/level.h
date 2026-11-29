@@ -2,7 +2,7 @@
  * game/level.h: a level: its brushes, its lights, where the player starts
  *
  * A level is built IN CODE (decided 2026-11-29, DESIGN.md): C functions place
- * brushes (game/brush3d/brush3d.h) with the helpers below: boxes, ramps,
+ * brushes (the engine's physics/brush3d.h) with the helpers below: boxes, ramps,
  * stairs, prisms, and lights. The World holds one Level as plain data, so
  * the rules (collision, later) and the drawing read the same thing.
  *
@@ -16,7 +16,8 @@
 #pragma once
 
 #include <stdbool.h>
-#include "game/brush3d/brush3d.h"
+#include "physics/brush3d.h"
+#include "physics/brushgrid3d.h"
 #include "render/renderer.h"   /* Color */
 
 typedef enum Material {
@@ -168,24 +169,13 @@ typedef struct LevelLight {
 
 /* A GRID over the level, seen from above, for the traces: each square
  * lists the brushes over it, so a trace tests only the brushes near its
- * move instead of every brush (game/level_grid.c). Built by level_index once
- * a level is whole; brushes added after it are tested one by one, so a
- * level is always traced right, indexed or not. A brush over very many
- * squares (the ground, a mountain) is WIDE: listed once, tested always.
- * The lists are packed one after another ("first" says where each square's
- * starts: square s's brushes are refs[first[s]] .. refs[first[s + 1] - 1]). */
-enum { LEVEL_GRID_SIDE = 64, LEVEL_GRID_REFS = 32768 };
+ * move instead of every brush (the engine's physics/brushgrid3d.h). Built
+ * by level_index once a level is whole; brushes added after it are tested
+ * one by one, so a level is always traced right, indexed or not. */
+typedef BrushGrid3 LevelGrid;
 
-typedef struct LevelGrid {
-    bool   built;
-    int    brush_count;                 /* the brushes indexed: 0 .. brush_count - 1 */
-    float  x0, z0;                      /* the corner of square (0, 0) */
-    float  cell;                        /* metres a square's side */
-    int    side_x, side_z;              /* squares along x and z */
-    Uint16 first[LEVEL_GRID_SIDE * LEVEL_GRID_SIDE + 1];
-    Uint16 refs[LEVEL_GRID_REFS];       /* brush numbers */
-    Uint64 wide[LEVEL_MAX_BRUSHES / 64];   /* a bit per brush: tested by every trace */
-} LevelGrid;
+/* A set of brushes the grid holds a bit for: every brush of a level. */
+_Static_assert((int)LEVEL_MAX_BRUSHES <= (int)BRUSHGRID3_MAX_BRUSHES, "the brush grid's sets must hold every brush of a level");
 
 /* DOORS (game/door.h has their rules): a slab that slides out of a
  * doorway when someone comes near. A door is not one of the level's
@@ -202,8 +192,10 @@ typedef enum KeyColor {
     KEY_COUNT
 } KeyColor;
 
-/* A trace that touched door k says LEVEL_DOOR_HIT + k in Trace3.hit (the
- * brushes' numbers are all below it): level_hit_material tells either. */
+/* A door is a MOVER (the engine's physics/mover3d.h): its slab stays where
+ * it stands closed, and the traces shift their move back by how far it has
+ * slid. A trace that touched door k says LEVEL_DOOR_HIT + k in Trace3.hit
+ * (the brushes' numbers are all below it): level_hit_material tells either. */
 enum { LEVEL_MAX_DOORS = 16, LEVEL_DOOR_HIT = LEVEL_MAX_BRUSHES };
 
 typedef struct LevelDoor {

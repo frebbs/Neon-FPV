@@ -22,11 +22,11 @@ set(NEON_GAME_EXE neon_fpv)
 # The oldest engine version this game builds with. The build stops with a
 # clear message on an older engine; the engine's CHANGELOG.md says what each
 # version changed for a game.
-set(NEON_GAME_NEEDS_KIT 0.26)   # NEON_GAME_SHADERS, GAME_GPU_SHUTDOWN; GAME_FRAME_INPUT (engine branch feature/frame-input, unreleased)
+set(NEON_GAME_NEEDS_KIT 0.27)   # NEON_GAME_SHADERS, GAME_GPU_SHUTDOWN (0.26); GAME_FRAME_INPUT (0.27)
 
 # The game's own files in its release folder (the engine's
 # tools/release/package.sh), each at its path in this repository.
-set(NEON_GAME_RELEASE_FILES LICENSE)
+set(NEON_GAME_RELEASE_FILES LICENSE assets/SOURCES.md assets/licenses)
 
 # The game's own code, relative to this folder. New .c files go in this list.
 set(NEON_GAME_SOURCES
@@ -75,8 +75,10 @@ set(NEON_GAME_SOURCES
         game/viewmodel.c
         game/shape3d.c
         game/demo_bot.c
+        game/bot_way.c
         game/backdrop.c
         game/ship.c
+        game/loadout.c
         game/howto_pages.c
         game/level.c
         game/level_grid.c
@@ -88,7 +90,14 @@ set(NEON_GAME_SOURCES
         game/depth3d/depth3d.c
         game/depth3d/depth3d_shadow.c
         game/brush3d/brush3d.c
+        game/door.c
+        game/door_draw.c
+        game/depth3d/depth3d_detail.c
 )
+
+# The game's own asset folders besides the engine's (sprites, backgrounds,
+# music, sfx), copied beside the program: the surface detail pictures.
+set(NEON_GAME_ASSET_FOLDERS textures)
 
 # A Debug build optimises the game's few heavy METHOD files (the brushes'
 # traces, the level's grid, the walking map, the 3D pass and its shapes):
@@ -104,9 +113,11 @@ if(NEON_FPV_FAST_DEBUG)
             ${NEON_GAME_DIR}/game/level_grid.c
             ${NEON_GAME_DIR}/game/level_draw.c
             ${NEON_GAME_DIR}/game/nav.c
+            ${NEON_GAME_DIR}/game/bot_way.c
             ${NEON_GAME_DIR}/game/depth3d/depth3d.c
             ${NEON_GAME_DIR}/game/shape3d.c
             ${NEON_GAME_DIR}/game/flora_draw.c
+            ${NEON_GAME_DIR}/game/depth3d/depth3d_detail.c
             PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
 endif()
 
@@ -124,4 +135,4 @@ set(NEON_GAME_SHADERS
 set(NEON_GAME_TOOLS tick_profile)
 
 # The game's own tests (tests/test_<name>.c in this folder).
-set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw objective render fx flora gore weapons)
+set(NEON_GAME_TESTS fpv move combat monster level campaign kinds draw objective render fx flora gore weapons loadout door)

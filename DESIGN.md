@@ -86,6 +86,23 @@ all three. Keys 1 2 3 or the mouse wheel change weapons: the one in hand goes do
 fires meanwhile. Firing with no ammo clicks and changes to the best weapon that has some (plasma, then the shotgun,
 the rocket launcher last). A new weapon better than the one in hand is switched to when picked up. The demo's bot
 never runs out.
+Decided 2026-11-29 (tuning from play): rockets must not make light work of the brute. A rocket's blast does 85 at its
+heart (20 more to a monster struck directly), so a brute takes three where a zombie takes one; the launcher comes with
+6 rockets and a crate holds 4. Every level places ammunition, the forest too (it had none: a player arriving short had
+nothing to fight with).
+
+## Doors and keycards
+Decided 2026-11-29: levels have DOORS: slabs that slide out of a doorway (up, sideways or down, into the wall or the
+floor beside it) when someone who may pass comes within `door_trigger_range` of them, stay open while anyone is near
+and `door_hold_time` after, and never close on a body. A PLAIN door opens for the player and the monsters. A LOCKED
+door is red, blue or yellow and opens only for the player holding that colour's KEYCARD; walking up to it without the
+key says "YOU NEED THE BLUE KEY" (once a visit, with a sound); monsters never pass it (their walking map has no way
+through). Closed doors are walls to movement, shots, sight and blasts.
+Decided 2026-11-29: keycards are picked up by walking into them and kept until the level ends (a death within the
+level keeps them, as terminals stay on); every level starts with none. The keys held show on the HUD.
+Decided 2026-11-29: for now no locked door stands on the only way to a level's exit: each guards a store room or a
+short cut (the outpost's hut: red; the station's middle cargo door: blue; the forest's vault: yellow), so a level is
+never impossible. Gating the way itself is open.
 
 ## Structure: waves, levels, modes
 Open. For stage 4 (decided 2026-11-29, a test): a death costs one of the engine's lives and the player comes back at
@@ -127,6 +144,14 @@ stay, glowing surfaces do not darken). The sky, the lamps, flames and shots cast
 player's hands. A planet's sky has slowly drifting clouds whose shadows pass over the ground, a sun with a glowing
 halo, fog that is thicker low down and glows with the sun's colour looking towards it. The space skies stay as they
 were; indoors the sun stays weak.
+Decided 2026-11-29: SURFACE DETAIL. Faint wear over the flat colours, never a new colour: a few greyscale pictures
+(scratched and grimy metal, small plating, concrete, grainy rock and sand, alien bark), generated with the local
+ComfyUI and made seamless, shade a surface a few percent lighter or darker and tilt its light a little (a faint
+relief). They are projected from the world position along the three axes, so brushes need no texture coordinates.
+Each material names its picture and strength (`game/level.c`, beside its colour); glowing materials and the hazard
+stripes stay clean, so the neon look is untouched. The aim is the clean lit look with a little age in it: not gritty,
+not the brown of the 1990s games. Strength, relief and the size of each repeat are tuned (`texture_detail_strength`,
+`texture_detail_bump`, `texture_tile`). A missing picture leaves its surfaces flat.
 
 Decided 2026-11-29: blasts, fire and hit feedback (game/explosion.c, game/barrel.c, game/effects_draw.c). A blast's
 damage falls off in a straight line to nothing at its radius, measured to the nearest point of a box; a wall between
@@ -141,7 +166,7 @@ floor; a white glint where a pellet strikes.
 Open.
 
 ## How it maps to the engine's fixed shape
-Open (the phases, waves, lives and "craft" of the engine's screens, once the structure is decided).
+The engine's WAVE is the campaign's level (see below). Its three "craft" are the LOADOUTS (decided 2026-11-29, below).
 
 ## The technical approach
 Decided 2026-11-29: the engine's renderer draws 2D triangles in order and has no depth buffer, which cannot draw
@@ -165,7 +190,22 @@ sees, such as the pane of a window, are brushes of an invisible material (`MAT_C
   the BRUTE (slow and very tough, charges in a straight line), the DRONE (flies at eye height, strafes, shoots bolts).
   Monster shots are projectiles the player can see and dodge, never instant.
 - **Sound:** the engine's synth, with the game's own sounds (`game/sfx.def`) for each monster and weapon.
-- **The craft of the launch screen and the name:** unchanged for now.
+- **The name:** unchanged for now.
+
+## Decided 2026-11-29: loadouts
+- **The launch screen's three craft are LOADOUTS**, the kit a run starts with (`game/ship.h`, `game/loadout.c`).
+  A death gives the loadout back (what was picked up is lost, as in Quake). Every number is tuning (`loadout_*`,
+  one column per loadout); the names and the lines about them are in code.
+  - **TROOPER**, always open: the shotgun (25 shells), full health, no armour, the plain speed. The game as it was
+    before the loadouts.
+  - **DEMOLITION**: the rocket launcher in hand (6 rockets) and the shotgun (10 shells), yellow armour (100),
+    85% of the speed. Opened by finishing level 1.
+  - **SCOUT**: the plasma rifle in hand (80 cells) and the shotgun (15 shells), 75% of the health and of the most a
+    health pickup heals to, no armour, 115% of the speed. Opened by finishing level 2.
+- **Earned, not given:** a loadout opens when the exit of its level is reached in a run that counts (not cheated, not
+  the demo); the engine keeps it in the save file. `loadout_unlock_level` 0 opens one with the first game started.
+- **The launch screen** shows the loadout's weapon from the side as a neon outline (a picture in `game/art.def`
+  would replace it), its line, and its health, armour, speed and ammo; the high-score table names the loadout.
 
 ## Decided 2026-11-29: alien flora and the forest
 - **Props:** trees, plants and rocks are PROPS in the level (`game/flora.h`), each shaped wholly by a seed, drawn as
@@ -177,7 +217,8 @@ sees, such as the pane of a window, are brushes of an invisible material (`MAT_C
   chosen circles; the route is the path, so it always stays walkable.
 - **THE FOREST** is the campaign's third level: an alien jungle under a violet dusk, thick fog and a great ringed
   moon; a winding path, a clearing of ruins (an arch, a stepped platform, broken pillars), a glowing toxic pool (it
-  hurts as lava does), the exit on a ruined dais; 18 monsters of every kind. The outpost has a sparse scatter of the
+  hurts as lava does), the exit on a ruined dais; 17 monsters of every kind (one drone fewer by the first vent since 2026-11-29: four
+  monsters met the player there at once), shells, rockets and cells along the path. The outpost has a sparse scatter of the
   same flora.
 
 ## Build order (milestones)
@@ -195,7 +236,9 @@ sees, such as the pane of a window, are brushes of an invisible material (`MAT_C
 4c. **Content** (2026-11-29): the weapons and ammunition (rocket launcher, plasma rifle), objectives and the story,
    blasts, fire, explosive barrels, deaths and gore, sun shadows and a planet's sky, alien flora, a third level (the
    forest).
-5. **The game round it:** the bot, the HUD, how to play, achievements, the README's media.
+5. **The game round it:** the bot, the HUD, how to play, achievements, the README's media. The bot plays a level
+   through (2026-11-29): the terminals in the order the level places them, then the exit, by its own way over the
+   walking map.
 
 ## Open questions
 The structure (levels, modes), scoring, sound and music, the name; listed in HANDOVER.md.

@@ -56,7 +56,7 @@ static void wall_splat(World *w, Vec3 from, Vec3 dir, SplatKind kind, float size
 {
     Trace3 t;
     level_trace(&w->level, from, vec3_add(from, vec3_scale(dir, tune.gore_wall_reach)), vec3(0, 0, 0), &t);
-    if (t.fraction < 1.0f && !t.start_solid && SDL_fabsf(t.normal.y) < FLOOR_UP) {
+    if (t.fraction < 1.0f && !t.start_solid && SDL_fabsf(t.normal.y) < FLOOR_UP && t.hit < LEVEL_DOOR_HIT) {   /* not on a door: it moves */
         decals_add(&w->decals, kind, t.end, t.normal, size, &w->fx_rng);
     }
 }

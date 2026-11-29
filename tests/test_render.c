@@ -9,7 +9,10 @@
  * land on the same texel; the map must hold the eye; nearer the sun must
  * be smaller depth; the map's middle must move in whole texels only (no
  * shimmer). Then depth3_end_casters in the collecting mode, and the tuned
- * shadow and air values reaching the scene (scene3d_fill).
+ * shadow and air values reaching the scene (scene3d_fill). Then the surface
+ * details: the material code a vertex carries (pattern, detail, strength in
+ * one float), depth3_set_detail, the materials' details and the level's
+ * faces wearing them.
  * ============================================================================= */
 
 #include "test_common.h"
@@ -17,6 +20,7 @@
 #include <SDL3/SDL.h>
 #include "core/tuning.h"
 #include "game/depth3d/depth3d.h"
+#include "game/level_draw.h"
 #include "game/scene3d.h"
 #include "game/world.h"
 
@@ -167,6 +171,97 @@ static void test_scene_fill(void)
     CHECK(s.shadow_map_size == tune.shadow_map_size && s.shadow_map_size > 0);
     CHECK(near_f(s.shadow_range, tune.shadow_range, 1e-6f) && s.shadow_range > 0.0f);
     CHECK(near_f(s.cloud_cover, tune.cloud_cover, 1e-6f) && near_f(s.fog_falloff, tune.fog_falloff, 1e-6f));
+    CHECK(near_f(s.detail_strength, tune.texture_detail_strength, 1e-6f) && near_f(s.detail_bump, tune.texture_detail_bump, 1e-6f));
+    for (int i = 0; i < SURFACE_COUNT - 1; i++) CHECK(near_f(s.detail_tile[i], tune.texture_tile[i], 1e-6f) && s.detail_tile[i] > 0.0f);
+}
+
+/* A material code taken apart as depth3d.frag does. */
+static void decode(float code, int *pattern, int *detail, float *strength)
+{
+    const int c = (int)(code + 0.5f);
+    *pattern = c % DEPTH3_CODE_DETAIL;
+    *detail = (c / DEPTH3_CODE_DETAIL) % DEPTH3_CODE_DETAIL;
+    const int steps = c / DEPTH3_CODE_STRENGTH;   /* whole steps: the division drops the pattern and detail */
+    *strength = (float)steps * DEPTH3_STRENGTH_MAX / (float)DEPTH3_STRENGTH_STEPS;
+}
+
+/* The code: just the pattern with no detail (as before details); the
+ * pattern, detail and strength come back out of it; out-of-range values are
+ * clamped; the largest code is a whole number a float holds exactly. */
+static void test_material_code(void)
+{
+    CHECK(depth3_material_code(DEPTH3_PATTERN_SAND, 0, 1.0f) == (float)DEPTH3_PATTERN_SAND);
+    int p = -1, k = -1;
+    float s = -1.0f;
+    decode(depth3_material_code(DEPTH3_PATTERN_HULL, 3, 0.8f), &p, &k, &s);
+    CHECK(p == DEPTH3_PATTERN_HULL && k == 3 && near_f(s, 0.8f, DEPTH3_STRENGTH_MAX / (float)DEPTH3_STRENGTH_STEPS));
+    decode(depth3_material_code(DEPTH3_PATTERN_GLASS, 99, 50.0f), &p, &k, &s);
+    CHECK(p == DEPTH3_PATTERN_GLASS && k == DEPTH3_MAX_DETAILS && near_f(s, DEPTH3_STRENGTH_MAX, 1e-5f));
+    decode(depth3_material_code(DEPTH3_PATTERN_PLAIN, 1, -3.0f), &p, &k, &s);
+    CHECK(p == DEPTH3_PATTERN_PLAIN && k == 1 && s == 0.0f);
+    const float most = depth3_material_code(DEPTH3_PATTERN_GLASS, DEPTH3_MAX_DETAILS, DEPTH3_STRENGTH_MAX);
+    CHECK(most < 16777216.0f && most == SDL_floorf(most));   /* below 2^24: exact in a float */
+    CHECK(DEPTH3_MAX_DETAILS < DEPTH3_CODE_DETAIL && (int)DEPTH3_PATTERN_GLASS < (int)DEPTH3_CODE_DETAIL);
+}
+
+/* depth3_set_detail: polygons take the detail set (clamped), it stays until
+ * changed, and a new frame starts with none. */
+static void test_detail_state(void)
+{
+    static Depth3Vertex buffer[64];
+    Depth3 d;
+    depth3_begin_collect(&d, buffer, 64);
+    CHECK(depth3_begin(&d, NULL));
+    const Vec3 tri[3] = { vec3(0, 0, 0), vec3(1, 0, 0), vec3(0, 1, 0) };
+    depth3_polygon(&d, tri, 3, vec3(0, 0, 1), (Color){ 1, 1, 1, 1 }, 0.0f, DEPTH3_PATTERN_PANELS);
+    depth3_set_detail(&d, 2, 1.0f);
+    depth3_polygon(&d, tri, 3, vec3(0, 0, 1), (Color){ 1, 1, 1, 1 }, 0.0f, DEPTH3_PATTERN_PANELS);
+    depth3_set_detail(&d, 40, 1.0f);
+    depth3_polygon(&d, tri, 3, vec3(0, 0, 1), (Color){ 1, 1, 1, 1 }, 0.0f, DEPTH3_PATTERN_PANELS);
+    CHECK(buffer[0].pattern == (float)DEPTH3_PATTERN_PANELS);
+    CHECK(buffer[3].pattern == depth3_material_code(DEPTH3_PATTERN_PANELS, 2, 1.0f) && buffer[5].pattern == buffer[3].pattern);
+    int p = -1, k = -1;
+    float s = 0.0f;
+    decode(buffer[6].pattern, &p, &k, &s);
+    CHECK(p == DEPTH3_PATTERN_PANELS && k == DEPTH3_MAX_DETAILS);
+    depth3_end(&d, NULL, NULL);
+    CHECK(depth3_begin(&d, NULL));
+    CHECK(d.detail == 0 && d.detail_strength == 0.0f);
+}
+
+/* The materials' details: each a picture the game has (or none); glowing,
+ * invisible and striped materials stay clean; the level's faces wear their
+ * material's detail, and what is drawn after the level has none. */
+static void test_level_details(void)
+{
+    for (int m = 0; m < MAT_COUNT; m++) {
+        const MaterialDef *def = material_def(m);
+        const MaterialDetail *k = material_detail(m);
+        CHECK(k->detail >= SURFACE_NONE && k->detail < SURFACE_COUNT);
+        CHECK(k->strength >= 0.0f && k->strength <= DEPTH3_STRENGTH_MAX);
+        if (def->emissive > 0.0f || def->invisible || def->pattern == DEPTH3_PATTERN_STRIPES) CHECK(k->detail == SURFACE_NONE);
+    }
+    CHECK(material_detail(MAT_FLOOR)->detail != SURFACE_NONE && material_detail(MAT_ROCK)->detail == SURFACE_ROCK);
+    CHECK(material_detail(-1) == material_detail(MAT_WALL));
+
+    static World w;
+    start_game(&w, 7, DIFFICULTY_NORMAL);
+    static Depth3Vertex buffer[DEPTH3_MAX_VERTICES];   /* static: 12 MB, too big for the stack */
+    Depth3 d;
+    depth3_begin_collect(&d, buffer, DEPTH3_MAX_VERTICES);
+    CHECK(depth3_begin(&d, NULL));
+    level_draw(&d, &w.level);
+    CHECK(d.count > 0 && d.dropped == 0);
+    int with_detail = 0;
+    for (Uint32 i = 0; i < d.count; i++) {
+        int p = -1, k = -1;
+        float s = 0.0f;
+        decode(buffer[i].pattern, &p, &k, &s);
+        if (k != SURFACE_NONE) with_detail++;
+        CHECK(k < SURFACE_COUNT && p <= DEPTH3_PATTERN_GLASS);
+    }
+    CHECK(with_detail > 0 && with_detail < (int)d.count);
+    CHECK(d.detail == 0);   /* reset after the level */
 }
 
 int main(void)
@@ -178,5 +273,8 @@ int main(void)
     test_casters_mark();
     test_see_through();
     test_scene_fill();
+    test_material_code();
+    test_detail_state();
+    test_level_details();
     return test_finish();
 }

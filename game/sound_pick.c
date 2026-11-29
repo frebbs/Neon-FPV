@@ -14,6 +14,7 @@
  *   EVT_EXPLOSION    quieter the farther away (value: metres), never silent
  *   EVT_GIB_BURST    a drone breaking up crashes like metal (value: the kind)
  *   EVT_BODY_THUD    a brute's body lands loudest
+ *   EVT_DOOR_OPEN / EVT_DOOR_CLOSE  quieter the farther away (value: metres)
  * Runs on the main thread from the event bus; it only reads the event.
  * ============================================================================= */
 #include "game/game_info.h"
@@ -49,6 +50,11 @@ bool fpv_sound_for_event(const GameEvent *e, SfxId *id, float *volume)
         break;
     case EVT_BODY_THUD:   /* the brute is heavy */
         if (e->value == (int)MONSTER_BRUTE) *volume = 1.0f;
+        break;
+    case EVT_DOOR_OPEN:   /* a door across the level is barely heard */
+    case EVT_DOOR_CLOSE:
+        if (e->value > 40) return false;
+        *volume *= 1.0f - 0.8f * SDL_clamp((float)e->value / 40.0f, 0.0f, 1.0f);
         break;
     default: break;
     }

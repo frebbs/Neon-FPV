@@ -355,17 +355,11 @@ TF(crosshair_length, 1.0f, 200.0f,
 TF(crosshair_width, 0.5f, 20.0f,
    "width of the crosshair's strokes, units")
 
-TSECTION("The launch screen's three craft, the menus' backdrop, feel")
+TSECTION("The template's leftovers, the menus' backdrop, feel (the loadouts: at the end)")
 TI(combo_max, 1, 99,
    "highest combo multiplier (pod and head points are multiplied by it)")
 TF(player_tilt_angle, 0.0f, 1.5f,
    "how far it leans at full sideways speed, radians")
-TFA(ship_speed, 3, 0.1f, 4.0f, "x the ship's speed, per craft", "arrow dart wedge")
-TFA(ship_shot_speed, 3, 0.1f, 4.0f, "x the shot's speed, per craft (below 1: each shot is in flight longer, so it fires less often)", "arrow dart wedge")
-TIA(ship_extra_shots, 3, 0, 8, "extra shots that may be in flight at once, per craft", "arrow dart wedge")
-TFA(ship_hit_radius, 3, 0.1f, 4.0f, "x how near an enemy must come to destroy the ship, per craft (its size)", "arrow dart wedge")
-TFA(ship_draw_scale, 3, 0.1f, 4.0f, "x the drawn size, per craft", "arrow dart wedge")
-TI(ship_unlock_wave, 1, 999, "the wave whose start unlocks the Dart (its unlock text in game/ship.c names it too)")
 TF(trauma_decay, 0.0f, 10.0f,
    "how fast screen shake (trauma) fades, per second")
 TF(shake_max, 0.0f, 100.0f,
@@ -560,7 +554,7 @@ TF(drone_trail_chance, 0.0f, 1.0f, "the chance each tick a falling drone sheds a
 /* ---- The weapons and their ammo (game/weapons.c, game/pickup.c) ------------- */
 TSECTION("Weapons and ammo")
 TI(shells_start, 0, 1000,
-   "shells the shotgun holds at the start of a game and of a life")
+   "shells the shotgun holds after a reset, before the loadout's own (loadout_shells) is put on")
 TIA(ammo_max, 3, 0, 10000, "the most ammo the player can carry", "shells rockets cells")
 TIA(ammo_pickup, 3, 0, 10000, "ammo one ammo pickup gives", "shells rockets cells")
 TIA(weapon_ammo, 3, 0, 10000, "ammo that comes with a weapon picked up", "shotgun rockets plasma")
@@ -612,3 +606,46 @@ TF(plasma_light_strength, 0.0f, 20.0f,
    "how bright a plasma bolt's light is (1: as a lamp)")
 TF(plasma_bolt_size, 0.01f, 1.0f,
    "a plasma bolt's size as drawn, metres")
+/* ---- The loadouts of the launch screen (game/ship.c, game/loadout.c) ------------- */
+TSECTION("Loadouts")
+TIA(loadout_weapon, 3, 0, 2, "the weapon in hand at the start of a run and of a life, per loadout (0 the shotgun, 1 the rocket launcher, 2 the plasma rifle; the shotgun is always held too)", "trooper demolition scout")
+TIA(loadout_weapon_ammo, 3, 0, 10000, "that weapon's ammo at the start (up to its ammo_max; unused for the shotgun, which has loadout_shells)", "trooper demolition scout")
+TIA(loadout_shells, 3, 0, 10000, "the shotgun's shells at the start (up to its ammo_max)", "trooper demolition scout")
+TFA(loadout_health, 3, 0.1f, 4.0f, "x player_health at the start, and x health_max, the most a health pickup heals to", "trooper demolition scout")
+TIA(loadout_armour, 3, 0, 1000, "armour points worn at the start (0: none)", "trooper demolition scout")
+TIA(loadout_armour_type, 3, 0, 2, "the kind of that armour (0 green, 1 yellow, 2 red: armour_absorb)", "trooper demolition scout")
+TFA(loadout_speed, 3, 0.3f, 3.0f, "x the walking and running speed (move_speed, crouch_speed)", "trooper demolition scout")
+TIA(loadout_unlock_level, 3, 0, 99, "the campaign level (from 1) whose exit opens the loadout (0: the first game started; the trooper is always open)", "trooper demolition scout")
+
+
+/* ---- Doors and keycards (game/door.c, game/door_draw.c) ---- */
+TSECTION("Doors and keycards")
+TF(door_trigger_range, 0.2f, 20.0f,
+   "how near a door's slab someone who may pass it must come for it to open, metres")
+TF(door_lock_range, 0.1f, 10.0f,
+   "how near a locked door the player must come, without its key, to be told which key it needs, metres")
+TF(door_speed, 0.1f, 50.0f,
+   "how fast a door slides open or shut, metres per second")
+TF(door_hold_time, 0.0f, 60.0f,
+   "seconds a door stays open after the last one near it has gone")
+TF(door_message_time, 0.5f, 20.0f,
+   "seconds a door's message (YOU NEED THE BLUE KEY, BLUE KEY) stays on the HUD")
+TF(keycard_spin_rate, 0.0f, 20.0f,
+   "how fast a keycard lying in the level turns, radians per second")
+TF(keycard_light_radius, 0.0f, 20.0f,
+   "how far a keycard's glow lights round it, metres (0: no light)")
+TF(keycard_light_strength, 0.0f, 10.0f,
+   "how bright a keycard's light is")
+TF(door_light_radius, 0.0f, 20.0f,
+   "how far a locked door's coloured strips light round it, metres (0: no light)")
+TF(door_light_strength, 0.0f, 10.0f,
+   "how bright a locked door's light is")
+
+
+/* ---- Surface detail pictures (game/depth3d/depth3d_detail.c, scene3d.c) ---- */
+TSECTION("Surface detail pictures")
+TF(texture_detail_strength, 0.0f, 2.0f,
+   "how strongly the detail pictures (grime, grain) shade surfaces: 0 flat, 1 as designed")
+TF(texture_detail_bump, 0.0f, 8.0f,
+   "how much the detail pictures tilt the light on surfaces (a faint relief): 0 none")
+TFA(texture_tile, 5, 0.25f, 64.0f, "metres one repeat of each detail picture covers", "grime plating concrete rock organic")

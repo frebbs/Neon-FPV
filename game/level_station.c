@@ -6,12 +6,13 @@
  * 64 m long (z -32..32) under a ceiling 12 m up, in three parts from south
  * to north:
  *   - the AIRLOCK (z -32..-16), where the player starts: a low room with
- *     one door north;
+ *     one door north (it slides up as the player comes to it);
  *   - the REACTOR ROOM (z -16..10): the reactor's core rises out of a pit
  *     of molten overflow (lava: it hurts), crossed by two narrow bridges;
  *     catwalks along the west and east walls, up stairs, give the spitters
  *     a high place; crates, consoles and columns are cover;
- *   - the CARGO BAY (z 10..32), through three doors: stacks of containers,
+ *   - the CARGO BAY (z 10..32), through three doors (the middle one locked:
+ *     the blue keycard lies on the east catwalk): stacks of containers,
  *     a loading platform up a ramp in the north-east, and the great window
  *     on space in the north wall, where the EXIT pad is.
  * Its monsters: more spitters, brutes and drones than the outpost's.
@@ -21,6 +22,7 @@
 #include <SDL3/SDL.h>
 #include "game/monster.h"   /* MonsterKind */
 #include "game/objective.h" /* level_terminal */
+#include "game/door.h"      /* level_door, level_keycard */
 
 /* Light colours (HDR: 1 is bright). */
 static const Color STRIP     = { 0.85f, 0.95f, 1.10f, 1 };
@@ -219,6 +221,21 @@ static void build_things(Level *l)
     };
     for (int i = 0; i < (int)SDL_arraysize(BARRELS); i++) level_thing(l, THING_BARREL, vec3(BARRELS[i][0], 0, BARRELS[i][1]), 0);
     level_thing(l, THING_FIRE, vec3(-20, 0, 20), 0);
+    /* The blue keycard (game/door.h) on the east catwalk: it opens the
+     * cargo bay's middle door, the short way to the exit. */
+    level_keycard(l, KEY_BLUE, vec3(27.5f, CATWALK, -1.0f));
+}
+
+/* The doors (game/door.h): the airlock's rises into its lintel; of the
+ * three into the cargo bay, the west and east ones slide sideways into the
+ * wall and open for anyone; the middle one rises, locked: it needs the
+ * blue key (the monsters never pass it). */
+static void build_doors(Level *l)
+{
+    level_door(l, vec3(-2, 0, -16.2f), vec3(2, 3.5f, -15.8f), vec3(0, 3.5f, 0), KEY_NONE, MAT_HULL);
+    level_door(l, vec3(-20, 0, 9.8f), vec3(-15, 4, 10.2f), vec3(-5, 0, 0), KEY_NONE, MAT_HULL);
+    level_door(l, vec3(15, 0, 9.8f), vec3(20, 4, 10.2f), vec3(5, 0, 0), KEY_NONE, MAT_HULL);
+    level_door(l, vec3(-2, 0, 9.8f), vec3(2, 4, 10.2f), vec3(0, 4, 0), KEY_BLUE, MAT_HULL);
 }
 
 /* The bot's walk: out of the airlock, up the west side of the reactor room,
@@ -252,6 +269,7 @@ void level_build_station(Level *l)
     build_reactor(l);
     build_cargo_bay(l);
     build_things(l);
+    build_doors(l);
     build_route(l);
     l->spawn = vec3(0.0f, 0.05f, -28.0f);   /* just above the deck: the player settles onto it */
     l->spawn_yaw = 0.0f;                     /* north: the door to the reactor room */

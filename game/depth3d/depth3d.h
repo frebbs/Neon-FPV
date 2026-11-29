@@ -20,7 +20,8 @@
  *      (depth3d_shadow.c): what the sun reaches;
  *   3. a render pass into an HDR colour texture with a depth texture (4x
  *      multisampling where the GPU has it, resolved into a texture the
- *      shaders can read), lit per pixel by depth3d.frag;
+ *      shaders can read), lit per pixel by depth3d.frag, with faint DETAIL
+ *      pictures over the surfaces (depth3d_detail.c: grime, grain, bark);
  * then it hands that colour texture to the 2D batch as ONE picture covering
  * the screen (renderer_sprite). So the engine's bloom and tone mapping still
  * apply to the 3D scene, and everything drawn after (the HUD) lies on top.
@@ -59,7 +60,8 @@ typedef struct Depth3Vertex {
     float nx, ny, nz;     /* the face's normal: length 1, pointing out of it (the side that is lit) */
     float r, g, b;        /* the surface's own colour (albedo), 0..1 */
     float emissive;       /* its own glow: 0 = none; the colour times this is added, unlit (may exceed 1: it blooms) */
-    float pattern;        /* surface detail drawn by the shader: a DEPTH3_PATTERN_ value */
+    float pattern;        /* a MATERIAL CODE (depth3_material_code): the DEPTH3_PATTERN_ the shader draws,
+                           * and the detail picture over it with its strength; the pattern alone if none */
     float see_through;    /* 0 = solid (the default a zeroed vertex gets) .. 1 = invisible: SCREEN-DOOR
                            * transparency, see depth3_set_see_through */
 } Depth3Vertex;
@@ -77,6 +79,29 @@ typedef enum Depth3Pattern {
     DEPTH3_PATTERN_HULL,      /* painted plating: big panels, seams, an accent stripe low on walls */
     DEPTH3_PATTERN_GLASS,     /* glowing glass panels in a frame grid (give it emissive) */
 } Depth3Pattern;
+
+/* SURFACE DETAIL TEXTURES. Over the pattern, a face may have a DETAIL: a
+ * greyscale picture of fine wear (grime, scratches, grain, pores) that
+ * shades its colour a little lighter or darker round 1.0 and tilts its
+ * normal a little (a faint relief in the light). Detail number 0 is none;
+ * 1..DEPTH3_MAX_DETAILS are the pictures depth3_load_details was given, in
+ * order. There are no UVs to author: the shader projects the picture onto
+ * the face from its WORLD position along the three axes ("triplanar"),
+ * blending the projections by how much the face looks along each, so walls,
+ * floors, ramps and round shapes all get it, at one scale in metres.
+ *
+ * NO VERTEX GROWTH: a vertex's 'pattern' float carries the detail number
+ * and its strength beside the pattern (depth3_material_code): a whole
+ * number below 2^24, so a float holds it exactly. A picture that is
+ * missing leaves its detail flat: the face is drawn as without it. */
+enum {
+    DEPTH3_MAX_DETAILS = 8,          /* detail pictures at most (numbers 1..8) */
+    DEPTH3_DETAIL_SIZE = 1024,       /* every picture is made this square in the texture (scaled to it) */
+    DEPTH3_CODE_DETAIL = 16,         /* material code = pattern + 16 * detail + 256 * strength step */
+    DEPTH3_CODE_STRENGTH = 256,
+    DEPTH3_STRENGTH_STEPS = 63,      /* strength 0..DEPTH3_STRENGTH_MAX in this many steps */
+};
+#define DEPTH3_STRENGTH_MAX 2.0f
 
 /* Which sky PATTERN_SKY paints (depth3d.frag's SKY_ constants). */
 typedef enum Depth3Sky {
@@ -128,6 +153,10 @@ typedef struct Depth3Scene {
     float cloud_cover;         /* 0..1: how much of the sky they cover */
     float fog_falloff;         /* per metre: the fog thins this fast with height above y = 0 (0: even) */
     float sun_scatter;         /* how much the fog takes the sun's colour, looking towards it */
+    /* SURFACE DETAIL (depth3_load_details): */
+    float detail_strength;     /* all details' shading times this (0: flat, as with no pictures) */
+    float detail_bump;         /* how much a detail tilts the normal (0: shading only) */
+    float detail_tile[DEPTH3_MAX_DETAILS];   /* metres one repeat of detail 1, 2... covers (0 counts as 2) */
     Depth3Light lights[DEPTH3_MAX_LIGHTS];
     int   light_count;
 } Depth3Scene;
@@ -153,6 +182,12 @@ typedef struct Depth3 {
     SDL_GPUTextureFormat     shadow_format;
     Uint32                   shadow_size;      /* one cascade's texels a side (the texture is twice as wide) */
     float                    shadow_bias;      /* the slope bias shadow_pipeline was made with */
+    /* OWNED detail pictures (depth3_load_details): one layer each in an
+     * array texture; a 1 x 1 flat one until they are loaded. */
+    SDL_GPUTexture          *detail_map;
+    SDL_GPUSampler          *detail_sampler;   /* filtered, mipmapped, repeating */
+    int                      detail_count;     /* layers in detail_map */
+    Uint32                   detail_loaded;    /* bit n set: detail n + 1 has its picture */
 
     /* This frame's vertices: the mapped transfer buffer, or the caller's array (collecting). */
     Depth3Vertex *vertices;
@@ -160,6 +195,8 @@ typedef struct Depth3 {
     Uint32        dropped;        /* vertices refused this frame (the buffer was full): should stay 0 */
     Uint32        cast_end;       /* vertices before this cast shadows (depth3_end_casters); all by default */
     float         see_through;    /* what depth3_polygon gives its vertices (depth3_set_see_through); 0 each frame */
+    int           detail;         /* ... and the detail and its strength (depth3_set_detail); none each frame */
+    float         detail_strength;
     bool          collecting;     /* no GPU: depth3_begin_collect */
     bool          in_frame;       /* between depth3_begin and depth3_end */
 } Depth3;
@@ -200,6 +237,21 @@ void depth3_polygon(Depth3 *d, const Vec3 *points, int count, Vec3 normal, Color
  * back to 0 when done; depth3_begin does too. */
 void depth3_set_see_through(Depth3 *d, float see_through);
 
+/* SURFACE DETAIL: polygons added from now on get detail picture 'detail'
+ * (1..DEPTH3_MAX_DETAILS; 0: none) at 'strength' (1: as tuned; clamped to
+ * 0..DEPTH3_STRENGTH_MAX). Set it back to 0 when done; depth3_begin does too. */
+void depth3_set_detail(Depth3 *d, int detail, float strength);
+
+/* Loads the detail pictures (PNG, relative to the executable, as
+ * texture_load): 'paths[i]' is detail i + 1; 'count' at most
+ * DEPTH3_MAX_DETAILS. Each is read as grey, evened out (its average to the
+ * middle, its spread to a fixed one, so one strength means the same on all)
+ * and its slope worked out for the relief, then sent to the GPU with its
+ * smaller copies (mipmaps). A picture that is missing or unreadable is
+ * logged and left flat: never an error. Called once, after depth3_init;
+ * allocates only while loading. Returns how many loaded. */
+int depth3_load_details(Depth3 *d, const char *const *paths, int count);
+
 /* Vertices added from now on this frame cast NO shadow (the gun in the
  * player's hands: it is near the eye, not in the world). They are still
  * drawn and still receive shadows. */
@@ -238,6 +290,12 @@ void depth3_shadow_matrix(const Depth3Scene *scene, int cascade, float out[16]);
  * (y down) and its depth (near / ahead, 0..1). False if it is behind the
  * near plane. For tests and for placing 2D things (labels) over 3D ones. */
 bool depth3_project(const Depth3Scene *scene, Vec3 p, Vec2 *screen, float *depth);
+
+/* The number a vertex's 'pattern' float holds: the pattern, the detail
+ * (0..DEPTH3_MAX_DETAILS) and its strength (0..DEPTH3_STRENGTH_MAX, to the
+ * nearest of DEPTH3_STRENGTH_STEPS steps), packed as DEPTH3_CODE_ says.
+ * With no detail it is just the pattern, as before details. */
+float depth3_material_code(Depth3Pattern pattern, int detail, float strength);
 
 /* The collecting mode: a Depth3 with no GPU writing into 'buffer' (BORROWED:
  * the caller keeps it alive), 'capacity' vertices. depth3_begin then empties

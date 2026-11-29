@@ -18,6 +18,7 @@
 #include "core/tuning.h"
 #include "game/combat.h"
 #include "game/demo_bot.h"
+#include "game/door.h"
 #include "game/objective.h"
 #include "game/pmove.h"
 
@@ -39,6 +40,7 @@ static World *build(int level)
     w->campaign.level = level;
     campaign_build_level(w);
     combat_level_start(w);
+    nav_build_step(&w->nav, &w->level, w->nav.build_steps);   /* the walking map whole now, not over the first ticks */
     return w;
 }
 
@@ -100,31 +102,33 @@ static float wrap_angle(float a)
 }
 
 /* Once round each level's demo route, steered as the bot steers: every
- * leg's end is passed within 0.8 m in its time, the lava never touched. */
+ * leg's end is passed within 0.8 m in its time, the lava never touched.
+ * The doors (game/door.h) work meanwhile, so a route may pass a plain door
+ * (it opens as the walker comes to it) but never a locked one. */
 static void test_routes(void)
 {
     for (int i = 0; i < campaign_level_count(); i++) {
-        const World *w = build(i);
+        World *w = build(i);
         const Level *l = &w->level;
-        static Player p;
-        SDL_memset(&p, 0, sizeof p);
-        pmove_spawn(&p, l->spawn, l->spawn_yaw);
+        Player *p = &w->player;   /* the World's own player, borrowed: the doors open for it */
+        pmove_spawn(p, l->spawn, l->spawn_yaw);
         bool lava = false;
         for (int g = 0; g < l->route_count; g++) {
             const LevelLeg *leg = &l->route[g];
             float miss = 1e9f;
             for (int t = 0; t < (int)(leg->seconds * (float)GAME_TICK_RATE); t++) {
-                const float dx = leg->x - p.pos.x, dz = leg->z - p.pos.z;
+                const float dx = leg->x - p->pos.x, dz = leg->z - p->pos.z;
                 const float dist = SDL_sqrtf(dx * dx + dz * dz);
-                const float turn = dist > 0.6f ? wrap_angle(SDL_atan2f(dx, dz) - p.yaw) : 0.0f;
-                p.yaw = wrap_angle(p.yaw + SDL_clamp(turn * 0.3f, -0.12f, 0.12f));
+                const float turn = dist > 0.6f ? wrap_angle(SDL_atan2f(dx, dz) - p->yaw) : 0.0f;
+                p->yaw = wrap_angle(p->yaw + SDL_clamp(turn * 0.3f, -0.12f, 0.12f));
                 MoveCmd cmd = { 0 };
                 cmd.forward = (SDL_fabsf(turn) < 0.5f && dist > 0.4f) ? SDL_min(1.0f, dist / 1.5f) : 0.0f;
-                pmove_tick(&p, l, &cmd, GAME_TICK_DT);
-                lava = lava || p.in_lava;
-                miss = SDL_min(miss, SDL_sqrtf((leg->x - p.pos.x) * (leg->x - p.pos.x) + (leg->z - p.pos.z) * (leg->z - p.pos.z)));
+                pmove_tick(p, l, &cmd, GAME_TICK_DT);
+                doors_tick(w, GAME_TICK_DT);
+                lava = lava || p->in_lava;
+                miss = SDL_min(miss, SDL_sqrtf((leg->x - p->pos.x) * (leg->x - p->pos.x) + (leg->z - p->pos.z) * (leg->z - p->pos.z)));
             }
-            if (miss > 0.8f) fprintf(stderr, "level %d leg %d (%.1f, %.1f): ended at (%.1f, %.1f, %.1f)\n", i, g, (double)leg->x, (double)leg->z, (double)p.pos.x, (double)p.pos.y, (double)p.pos.z);
+            if (miss > 0.8f) fprintf(stderr, "level %d leg %d (%.1f, %.1f): ended at (%.1f, %.1f, %.1f)\n", i, g, (double)leg->x, (double)leg->z, (double)p->pos.x, (double)p->pos.y, (double)p->pos.z);
             CHECK(miss <= 0.8f);
         }
         CHECK(!lava);
@@ -245,6 +249,46 @@ static void test_bot_fights(void)
     }
 }
 
+/* Plays the bot on 'w' (immortal) for at most 'seconds', until the level
+ * changes or the game ends. True if it left the level by its exit. */
+static bool bot_leaves_level(World *w, int seconds)
+{
+    static Input in;   /* static: the bot remembers what was held between ticks */
+    SDL_memset(&in, 0, sizeof in);
+    const int level = w->campaign.level;
+    for (int t = 0; t < GAME_TICK_RATE * seconds; t++) {
+        const int terminals = w->campaign.objective.done_count;   /* before the exit starts the next level's */
+        demo_bot_input(w, &in, (Uint64)t);
+        world_update(w, &in, GAME_TICK_DT);
+        if (saw_event(w, EVT_LEVEL_EXIT, level + 1)) {
+            printf("  level %d: the bot left by the exit after %.1f s, %d terminal(s) switched on, %d kills\n",
+                   level + 1, (double)t / (double)GAME_TICK_RATE, terminals, w->kills);
+            return true;
+        }
+    }
+    printf("  level %d: the bot did not reach the exit in %d s (at %.1f, %.1f, %.1f; %d of %d terminals)\n", level + 1,
+           seconds, (double)w->player.pos.x, (double)w->player.pos.y, (double)w->player.pos.z,
+           w->campaign.objective.done_count, w->campaign.objective.needed);
+    return false;
+}
+
+/* TD-010: the bot finishes levels. On level 1 by its own play: it switches
+ * on the terminals and walks out by the exit. On every level with the
+ * objective done for it (NEON_OBJECTIVE=done's way): it heads for the exit. */
+static void test_bot_finishes(void)
+{
+    World *w = build(0);
+    world_cheat_set_immortal(w, true);
+    CHECK(bot_leaves_level(w, 240));
+    CHECK(w->campaign.level == 1);
+    for (int i = 0; i < campaign_level_count(); i++) {
+        w = build(i);
+        world_cheat_set_immortal(w, true);
+        objective_force_done(w);
+        CHECK(bot_leaves_level(w, 180));
+    }
+}
+
 int main(void)
 {
     printf("test_campaign\n");
@@ -255,5 +299,6 @@ int main(void)
     test_level_kills();
     test_determinism();
     test_bot_fights();
+    test_bot_finishes();
     return test_finish();
 }

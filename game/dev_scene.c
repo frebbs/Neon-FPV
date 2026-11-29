@@ -9,6 +9,8 @@
  *   NEON_FPV_LEVEL=2        start on the campaign's level 2 (counted from 1,
  *                           as the HUD shows it): 1 the outpost, 2 the
  *                           station, 3 the forest (game/campaign.c's table)
+ *   NEON_FPV_LOADOUT=2      the run played with loadout 2 (1 the trooper, 2
+ *                           demolition, 3 the scout: game/ship.h), open or not
  *   NEON_FPV_WEAPON=3       every weapon held with full ammo, weapon 3 (1 the
  *                           shotgun, 2 the rocket launcher, 3 the plasma
  *                           rifle) in hand
@@ -21,6 +23,8 @@
  *                           player (game/gore.h: fpv_gore_dev_scene)
  *   NEON_FPV_FX=1 or lava   a row of barrels blown up every few seconds
  *                           (game/fx_dev.c)
+ *   NEON_FPV_KEYS=1         every keycard held: the locked doors open
+ *                           (game/door.h)
  *
  * The engine calls fpv_dev_scene twice (stage 0 before its NEON_WAVE jump,
  * 1 after); the level and the weapons are set at stage 0, the rest at stage
@@ -37,6 +41,7 @@
 #include "game/combat.h"
 #include "game/objective.h"
 #include "game/gore.h"
+#include "game/loadout.h"
 
 /* NEON_FPV_LEVEL: the campaign's level chosen, built, and its things placed. */
 static void dev_level(World *w)
@@ -48,6 +53,19 @@ static void dev_level(World *w)
     campaign_build_level(w);   /* the level, the player at its spawn */
     combat_level_start(w);     /* its pickups and monsters */
     w->campaign.level_time = tune.level_banner_time;   /* no "LEVEL COMPLETE" banner over the picture */
+    w->cheated = true;
+}
+
+/* NEON_FPV_LOADOUT: the loadout asked for put on the player at the start. */
+static void dev_loadout(World *w)
+{
+    const char *loadout = SDL_getenv("NEON_FPV_LOADOUT");
+    if (loadout == NULL) return;
+    static const ShipType BY_NUMBER[SHIP_COUNT] = { SHIP_TROOPER, SHIP_DEMOLITION, SHIP_SCOUT };
+    w->ship = w->setup.ship = BY_NUMBER[SDL_clamp(SDL_atoi(loadout) - 1, 0, SHIP_COUNT - 1)];   /* "play again" keeps it */
+    vitals_reset(&w->vitals);
+    weapons_reset(&w->arms);
+    loadout_apply(w);
     w->cheated = true;
 }
 
@@ -87,6 +105,7 @@ static void dev_objective_and_spot(World *w)
         spot = *end == ',' ? end + 1 : end;
     }
     pmove_spawn(&w->player, vec3(v[0], v[1], v[2]), v[3]);
+    w->player.prev_pos = w->player.pos;
     w->player.pitch = w->player.prev_pitch = v[4];
     w->cheated = true;
 }
@@ -95,9 +114,14 @@ void fpv_dev_scene(struct World *w, int stage)
 {
     if (stage == 0) {
         dev_level(w);
+        dev_loadout(w);
         dev_weapon(w);
     } else {
         dev_objective_and_spot(w);
+        if (SDL_getenv("NEON_FPV_KEYS") != NULL) {   /* every key (a new level takes them away again) */
+            for (int k = KEY_RED; k < KEY_COUNT; k++) w->doors.keys[k] = true;
+            w->cheated = true;
+        }
     }
     fpv_gore_dev_scene(w, stage);
 }

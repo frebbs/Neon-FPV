@@ -4,6 +4,141 @@ What each version of Neon FPV (a working name) changes, for a player and for a d
 own (`project(... VERSION ...)` in `CMakeLists.txt`); the engine it needs is `NEON_GAME_NEEDS_KIT` in `game.cmake`.
 Releases so far are alphas.
 
+## Unreleased: Neon Kit 0.27
+**For a player:** the view turns with the mouse between game ticks: no tick of lag.
+
+**For a developer:** `NEON_GAME_NEEDS_KIT` is 0.27, the engine version with `GAME_FRAME_INPUT` (until now on an
+engine branch; the game used it when present).
+
+## Unreleased: loadouts
+**For a player:** the launch screen's three "craft" are now three LOADOUTS, the kit a run starts with and starts
+again with after every death. TROOPER (always open) is the plain start: the shotgun, full health, no armour.
+DEMOLITION has the rocket launcher in hand with six rockets, yellow armour and fewer shells, and walks slower.
+SCOUT has the plasma rifle with 80 cells and runs faster, but has three quarters of the health (health pickups heal
+it only that far). Finishing the outpost opens DEMOLITION; finishing the orbital station opens SCOUT. The launch
+screen shows the loadout's weapon as a neon outline with its health, armour, speed and ammo; the high-score table's
+LOADOUT column names the loadout each run was played with.
+
+**For a developer:**
+- `game/ship.h`, `game/ship.c`: the loadout table (`SHIP_TROOPER`, `SHIP_DEMOLITION`, `SHIP_SCOUT`; the kit's
+  `SHIP_BALANCED`, `SHIP_FAST`, `SHIP_HEAVY` are aliases, so the save file's keys and the score files' numbers
+  stay valid), the weapon icons, the unlock texts made from the tuned level, `fpv_loadout_stats` for the engine's
+  `GAME_SHIP_STATS` hook. `GAME_WORD_CRAFT` is "LOADOUT".
+- `game/loadout.c`: `loadout_apply`, called after the resets at a game's start (`combat_start`) and at a respawn:
+  the health and `Vitals.health_max` (the cap a health pickup heals to, new), the armour, the shells, the loadout's
+  weapon in hand with its ammo, `Player.speed_scale` (new; `pmove_spawn` keeps it, the walking and crouching
+  speeds are multiplied by it).
+- Tuning: the template's `ship_speed`, `ship_shot_speed`, `ship_extra_shots`, `ship_hit_radius`,
+  `ship_draw_scale` and `ship_unlock_wave` are gone; new, one column per loadout: `loadout_weapon`,
+  `loadout_weapon_ammo`, `loadout_shells`, `loadout_health`, `loadout_armour`, `loadout_armour_type`,
+  `loadout_speed`, `loadout_unlock_level`.
+- Debug: `NEON_FPV_LOADOUT=1..3` plays the run with that loadout (`game/dev_scene.c`).
+- Tests: `loadout` (the table, each loadout's start, the health cap, the speed in a flat room, the kit given back
+  after a death, the unlocks).
+
+## Unreleased: fixes and tuning
+
+**For a player:** no freeze at a level's start: the monsters' walking map is drawn up over the level's first second,
+behind its banner, while the monsters stand a moment longer. The attract mode's player now plays a level through: it
+switches on the terminals, walks to the exit and on into the next level. Tuning from play:
+- Smoke is lighter (`smoke_opacity` 0.6 -> 0.45) and fires puff less often (`fire_smoke_interval` 0.15 -> 0.2 s):
+  a blast's cloud no longer hides a fight.
+- Less gore: a hit throws at most 3 drops of blood (was 5), one per 12 damage (was 8); a burst body throws 4 drops
+  and 2 chunks (was 6 and 3); splats are smaller (`decal_size` 0.45 -> 0.38) and fade after 30 s (was 45).
+- Rockets no longer make light work of the brute: a blast does 85 at its heart (was 100; a direct strike adds 20), so
+  a brute (240 health) takes three rockets, not two; a zombie still falls to one. The launcher comes with 6 rockets
+  (was 8), a crate holds 4 (was 5): struck directly, the outpost's rockets add up to about 1.4 times its monsters' health instead of twice.
+- The forest is fairer. It placed no ammunition at all (a player arriving with few shells had nothing to fight its 18
+  monsters with): it now has two boxes of shells, a crate of rockets and a pack of cells along the path. The drone
+  west of the first spore vent is gone (four monsters met the player there at once). Measured with the bot playing
+  mortal (`tick_profile --mortal`, Release): it finishes the forest in 73 s with 3 deaths and 352 health lost, where
+  it took 100 s, 5 deaths and 558 before.
+
+**For a developer:**
+- TD-007 paid: `nav_build_begin` and `nav_build_step` build the walking map a few blocks of 16 x 16 columns at a
+  time (`NAV_BLOCKS_PER_TICK` in `game/combat.c`: the outpost's 420 blocks in 70 ticks), node for node the map
+  `nav_build` makes; the monsters do not think until it is whole. `nav_budget` holds the monsters' flow searches to
+  `NAV_SEARCH_PER_TICK` nodes a tick (a search that runs out goes on the next tick; `nav_known` tells "not reached
+  yet" from "no way"). Outpost, Release: the level start 22.5 ms -> 1.4 ms, the worst tick 2.96 -> 0.85 ms; Debug:
+  89 ms -> 3.8 ms and 11.3 -> 4.4 ms. The level's face cache (`level_draw.c`) was timed too: 1.3 ms once, in Debug.
+- TD-010 paid: `game/bot_way.c`, the bot's own flow fields over the walking map (read only: the bot never changes
+  the World; a field is a pure function of the map and the goal, kept in two slots). `demo_bot.c` heads for each
+  terminal still off, in the level's order, then the exit; with no ammo, for the nearest ammo; with the exit open it
+  fights only within 6 m. The route is its fallback (no map, off the map).
+- `tools/tick_profile.c`: stops a level when the bot leaves by its exit, prints when the walking map is whole and the
+  one-go build time for comparison; `--mortal` (the bot can die: deaths and health lost per level) and
+  `--tuning FILE` (compare a tuning file with the baked numbers).
+- Tests: `campaign` (the bot finishes the outpost by its own play and every level with the objective done),
+  `monster` (the spread build equals the one-go build; a budgeted search ends with the same walk), `weapons` (a
+  brute takes at least three rockets; the forest places ammo).
+
+## Unreleased: doors and keycards
+**For a player:** doorways have DOORS. They slide open (up into the lintel, sideways into the wall, or, in the
+forest's ancient arch, down into the moss) as you come near, stay open while anyone is about and slide shut behind
+you; monsters open plain doors too. Some doors are LOCKED, their light strips red, blue or yellow: they open only once
+you carry the KEYCARD of that colour, a glowing card turning over the floor somewhere in the level; without it a door
+tells you "YOU NEED THE BLUE KEY", and monsters never pass it. The keys you hold show as coloured cards above your
+health; a new level starts with none (a death within a level keeps them). The outpost's hall has two doors and a red
+key, which opens the store room in the hut on the mesa (health, rockets, shells); the station's airlock and cargo bay
+have doors, the middle one locked blue (the key waits up on the east catwalk); the forest has a stone gate in its
+south arch and a vault in the west, locked yellow (the key lies on the north path). No locked door stands on the only
+way to an exit.
+
+**For a developer:**
+- `game/door.h`, `door.c`: the rules. A door is a `LevelDoor` in the `Level` (a box slab, its slide, its key,
+  how open it is); the rest (keys held, keycards taken, hold timers, messages) is the World's `Doors`.
+  `level_door`, `level_keycard` build them; `doors_start` (from `campaign_build_level`) and `doors_tick` (from
+  `combat_tick`) run them. New things `THING_KEY_RED`, `_BLUE`, `_YELLOW`.
+- The traces see doors where they are now: `level_trace`, `level_point_solid` and `level_box_fits` test each door's
+  slab moved by its slide (the move shifted back instead, the same fraction); a door hit is `LEVEL_DOOR_HIT + k` in
+  `Trace3.hit`, and `level_hit_material` gives a brush's or a door's material (`pmove.c` uses it). Splats skip doors.
+- `game/nav.c`: a fourth pass cuts every link through a locked door's slab, so the monsters' map never passes it;
+  plain doors stay in the map (they open as a monster comes).
+- `game/door_draw.c`: doors and keycards in the 3D pass (they cast shadows), their lights, the keys on the HUD and
+  the messages. Events `EVT_DOOR_OPEN`, `EVT_DOOR_CLOSE` (quieter far off), `EVT_DOOR_LOCKED`, `EVT_KEY_PICKUP`
+  with their own synth sounds (`door_open`, `door_close`, `door_locked`, `keycard`).
+- Tuning: `door_trigger_range`, `door_lock_range`, `door_speed`, `door_hold_time`, `door_message_time`,
+  `keycard_spin_rate`, `keycard_light_radius`, `keycard_light_strength`, `door_light_radius`,
+  `door_light_strength`. Debug: `NEON_FPV_KEYS=1` holds every key.
+- Tests: `tests/test_door.c` (traces through a shut, half-open and open door; plain and locked doors, keycards, a door
+  never closing on a body, the walking map, every level's doors and keys, the bot through a doorway);
+  `test_campaign.c` walks every route with the doors working (the outpost's route steps a little north of the
+  walkway's middle); `test_level.c`'s tour stands the doors open.
+
+## Unreleased: surface detail textures
+**For a player:** surfaces show faint wear over their clean colours: fine scratches and grime on the decks, walls and
+hull plating, small plates and rivets on the trim and the crates, grain in the outpost's sand and rocks, pores and
+stains in the forest's ruins, and fibrous bark on the alien trees. The glowing materials (lamps, lava, glass, the
+toxic pool) and the hazard stripes stay as they were. The detail is a light shading and a faint relief in the light,
+not a new colour: the look stays clean and lit.
+
+**For a developer:**
+- `game/depth3d/depth3d_detail.c`: surface DETAIL pictures in a 2D array texture (1024 square, mipmaps made on the
+  CPU, one layer each), loaded once by `depth3_load_details`. Each picture is read as grey, evened out to a fixed
+  average and spread, and its slope stored beside it (red: the grey; green, blue: the slopes). A missing or unreadable
+  file leaves its layer flat and is never an error; with none, a 1 x 1 flat texture is bound.
+- `depth3d.frag`: `surface_detail` projects a picture from the world position along the three axes (triplanar,
+  weighted by the normal to the 4th power, explicit gradients taken before any branch), shades the albedo round 1.0
+  (about 6 % at one standard deviation, at strength 1) and tilts the normal by the slope. No UVs to author.
+- NO VERTEX GROWTH: a vertex's `pattern` float now carries a material code, pattern + 16 x detail + 256 x strength
+  step (`depth3_material_code`, 63 steps to 2.0); with no detail it is the pattern alone, as before.
+  `depth3_set_detail(d, detail, strength)` gives the polygons after it a detail, as `depth3_set_see_through` does;
+  `depth3_begin` resets it. `shadow3d.vert` reads the pattern from the code.
+- `game/level.h`: `SurfaceDetail` (grime, plating, concrete, rock, organic) and `material_detail(m)`, a table
+  beside the materials (`game/level.c`); `level_draw.c` sets each brush's detail into the level's cached faces.
+  `flora_draw.c`: bark, caps and stones (their rock-patterned faces) wear organic or rock detail.
+- Tunings: `texture_detail_strength` (1), `texture_detail_bump` (0.4), `texture_tile` (metres per repeat:
+  grime 4, plating 2, concrete 3, rock 3, organic 2). `scene3d_fill` hands them to the pass.
+- Assets: `assets/textures/*.png` (copied beside the program, `NEON_GAME_ASSET_FOLDERS`), generated with the local
+  ComfyUI (Z-Image-Turbo) and made seamless by `tools/make_textures.py`; prompts, seeds and the model's licence in
+  `assets/SOURCES.md` and `assets/licenses/` (both in the release).
+- Cost, Release build, the engine's benchmark: in a 1200 x 675 window the demo's frame is unchanged (0.93 ms on
+  average before and after); full screen at 3840 x 2160 the demo goes from 4.1 to 4.5 ms on average (p50 3.0 to
+  3.3 ms) and the title from 2.7 to 3.2 ms. Loading the five pictures takes about 60 ms at the first 3D frame (TD-020).
+- Tests (`tests/test_render.c`): the material code packs and unpacks, clamps and stays exact in a float; the detail
+  state; every material's detail is a known picture, glowing, invisible and striped materials have none, and the
+  level's faces wear them.
+
 ## 0.2.0 (2026-11-29, alpha): the campaign
 The second Linux release (`neon-fpv-0.2.0-linux-x86_64.tar.gz`): the campaign of three levels with its story and
 objectives, five kinds of monster, three weapons, Quake's movement, explosions, fire and shadows. Built on Neon Kit

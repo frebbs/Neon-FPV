@@ -18,6 +18,7 @@
 #include "game/scene3d.h"
 #include "game/actor_draw.h"
 #include "game/objective_draw.h"
+#include "game/door_draw.h"
 #include "game/effects_draw.h"
 #include "game/flora.h"
 #include "game/arms_draw.h"   /* hud_weapons_draw */
@@ -46,6 +47,7 @@ static void draw_extra(Depth3 *d, const void *ctx)
     flora_draw(d, &x->w->level, world_eye(x->w, x->alpha), world_yaw(x->w, x->alpha), world_pitch(x->w, x->alpha), x->w->time);
     actors_draw(d, x->w, x->alpha);
     objective_draw(d, x->w, x->alpha);   /* terminals, the locked exit's field, the beacon */
+    doors_draw(d, x->w, x->alpha);       /* the doors and the keycards (game/door_draw.h) */
     effects_draw(d, x->w, x->alpha);
     depth3_end_casters(d);   /* the gun in hand casts no shadow on the world */
     if (!x->w->dead) viewmodel_draw(d, x->w, x->alpha);
@@ -57,6 +59,7 @@ static void draw_scene(const World *w, Renderer *r, float alpha)
     scene3d_fill(&scene, &w->level, world_eye(w, alpha), world_yaw(w, alpha), world_pitch(w, alpha), w->time);
     actors_add_lights(&scene, w);
     objective_add_lights(&scene, w);
+    doors_add_lights(&scene, w);
     effects_add_lights(&scene, w);
     const ExtraCtx ctx = { w, alpha };
     scene3d_draw(r, &w->level, &scene, draw_extra, &ctx);
@@ -186,6 +189,7 @@ static void draw_hud(const World *w, Renderer *r)
     hud_weapons_draw(w, r, size);
     draw_campaign(w, r, size);
     objective_hud_draw(w, r, size);   /* the objective's count, prompt, messages, briefing, ending */
+    doors_hud_draw(w, r, size);       /* the keys held, "YOU NEED THE BLUE KEY" */
     if (w->cheated && !w->demo) {
         font_draw_text(r, "DEV", vec2((float)GAME_WIDTH - m, y), size * 0.7f, FONT_ALIGN_RIGHT, (Color){ 1.0f, 0.55f, 0.1f, 1.0f });
     }

@@ -16,7 +16,8 @@
  *   - the LAVA FISSURE across the east half (z about -6..-1, from x 8 to the
  *     edge), its lips of rock, crossed by a BRIDGE at x 34;
  *   - the LANDING PAD in the south-east with a parked shuttle, and cargo;
- *   - the MESA in the north-east, 3 m up a ramp, with antenna masts and a hut;
+ *   - the MESA in the north-east, 3 m up a ramp, with antenna masts and a hut
+ *     (a store room behind a door locked with the red key, found in the hall);
  *   - crystals in the north-west, rock outcrops and terraces everywhere.
  * Walkable throughout with Quake's movement: steps at most 0.49 m, slopes
  * under 20 degrees; the lava lies 1.2 m below the lips, low enough to jump
@@ -29,6 +30,7 @@
 #include "game/monster.h"   /* MonsterKind: the placed monsters */
 #include "game/objective.h" /* level_terminal, level_beacon */
 #include "game/flora.h"     /* the alien plants on the open ground */
+#include "game/door.h"      /* level_door, level_keycard */
 
 #include <SDL3/SDL.h>
 
@@ -381,6 +383,27 @@ static void mast(Level *l, Vec3 at, float height)
     lamp(l, vec3(at.x, at.y + height + 0.75f, at.z), 0.25f, 7.0f, RED, MAT_WARNING);
 }
 
+/* The hut on the mesa (x 36..41, z 30..34): a store room behind a door
+ * LOCKED with the red key (game/door.h), which lies in the hall. Its
+ * walls, its roof, the door sliding west into the wall, a lamp inside. */
+static void build_hut(Level *l)
+{
+    const float T = MESA_TOP, ROOF = 5.7f;
+    level_box(l, vec3(36, T, 30), vec3(36.3f, ROOF, 34), MAT_HULL);
+    level_box(l, vec3(40.7f, T, 30), vec3(41, ROOF, 34), MAT_HULL);
+    level_box(l, vec3(36.3f, T, 33.7f), vec3(40.7f, ROOF, 34), MAT_HULL);
+    level_box(l, vec3(36.3f, T, 30), vec3(37.8f, ROOF, 30.3f), MAT_HULL);
+    level_box(l, vec3(39.2f, T, 30), vec3(40.7f, ROOF, 30.3f), MAT_HULL);
+    level_box(l, vec3(37.8f, T + 2.3f, 30), vec3(39.2f, ROOF, 30.3f), MAT_HULL);
+    level_box(l, vec3(36, ROOF, 30), vec3(41, 6.0f, 34), MAT_HULL);
+    level_box(l, vec3(37.5f, ROOF - 0.08f, 31.5f), vec3(39.5f, ROOF, 32.2f), MAT_LIGHT);
+    level_light(l, vec3(38.5f, ROOF - 1.0f, 32.0f), 5.0f, LAMP);
+    level_door(l, vec3(37.8f, T, 30.05f), vec3(39.2f, T + 2.3f, 30.25f), vec3(-1.45f, 0, 0), KEY_RED, MAT_TRIM);
+    /* A window either side of the door, high on the front. */
+    level_box(l, vec3(36.5f, 4.4f, 29.94f), vec3(37.6f, 5.2f, 30), MAT_GLASS);
+    level_box(l, vec3(39.4f, 4.4f, 29.94f), vec3(40.5f, 5.2f, 30), MAT_GLASS);
+}
+
 /* The mesa in the north-east, 3 m up, its ramp from the south, rocks round
  * its foot, masts, a hut with a dish, solar panels. */
 static void build_mesa(Level *l)
@@ -398,8 +421,7 @@ static void build_mesa(Level *l)
     mast(l, vec3(40, MESA_TOP, 41), 18.0f);
     mast(l, vec3(47, MESA_TOP, 31), 24.0f);
     mast(l, vec3(31, MESA_TOP, 47), 13.0f);
-    level_box(l, vec3(36, MESA_TOP, 30), vec3(41, 6.0f, 34), MAT_HULL);
-    level_box(l, vec3(36.5f, 4.4f, 29.94f), vec3(40.5f, 5.2f, 30), MAT_GLASS);
+    build_hut(l);
     level_prism(l, vec3(38.5f, 6.0f, 32), 0.15f, 1.0f, 6, MAT_TRIM);
     level_prism(l, vec3(38.5f, 7.0f, 32), 1.6f, 0.12f, 10, MAT_TRIM);
     level_light(l, vec3(38.5f, 5.0f, 28.0f), 10.0f, LAMP);
@@ -539,6 +561,7 @@ static void build_flora(Level *l)
         { 30.0f, -32.0f, 14.0f },   /* the landing pad and the shuttle */
         { 0.0f, 6.0f, 8.0f },       /* the hall's airlock */
         { -30.0f, -40.0f, 5.0f },   /* the start */
+        { 38.5f, 32.0f, 4.0f },     /* the hut on the mesa, and its door */
     };
     flora_scatter(l, vec3(-50, 0, -50), vec3(50, 0, 50), 11.0f, 3.0f, KEEP, (int)(sizeof KEEP / sizeof KEEP[0]), 0x0D057u);
 }
@@ -609,6 +632,20 @@ static void build_things(Level *l)
     level_thing(l, THING_FIRE, vec3(-18, 0, -30), 0);
     level_thing(l, THING_FIRE, vec3(14, 0, -11), 0);
     level_thing(l, THING_FIRE, vec3(28, 0, 6), 0);
+    /* The red keycard (game/door.h) in the hall, on the way through; behind
+     * the hut's red door on the mesa: health, rockets and shells. */
+    level_keycard(l, KEY_RED, vec3(1.0f, FLOOR_TOP, 28.0f));
+    level_thing(l, THING_HEALTH, vec3(37.4f, MESA_TOP, 33.0f), 0);
+    level_thing(l, THING_ROCKETS, vec3(39.6f, MESA_TOP, 33.0f), 0);
+    level_thing(l, THING_SHELLS, vec3(38.5f, MESA_TOP, 32.8f), 0);
+}
+
+/* The hall's two doors (plain: they open for anyone near), each sliding
+ * sideways into the wall beside it: the south one east, the east one north. */
+static void build_doors(Level *l)
+{
+    level_door(l, vec3(-2, FLOOR_TOP, 12.1f), vec3(2, 3.6f, 12.4f), vec3(4.0f, 0, 0), KEY_NONE, MAT_TRIM);
+    level_door(l, vec3(11.6f, FLOOR_TOP, 20), vec3(11.9f, 3.6f, 23), vec3(0, 0, 3.0f), KEY_NONE, MAT_TRIM);
 }
 
 /* The bot's walk: to the airlock, through the hall and out of its east
@@ -628,7 +665,7 @@ static void build_route(Level *l)
     level_route(l, 6.0f, 22.0f, 1.5f, false);
     level_route(l, 6.0f, 28.0f, 1.2f, false);
     level_route(l, -4.0f, 28.0f, 1.5f, false);
-    level_route(l, -8.0f, 19.5f, 1.5f, false);
+    level_route(l, -8.0f, 20.2f, 1.5f, false);   /* north of the walkway's middle: the turn onto it clears its south rail */
     level_route(l, -31.0f, 19.5f, 3.0f, false);
     level_route(l, -34.0f, 11.0f, 1.5f, false);
     level_route(l, -34.0f, 0.0f, 1.8f, false);
@@ -668,6 +705,7 @@ void level_build_outpost(Level *l)
     build_rim(l);
     build_horizon(l);
     build_things(l);
+    build_doors(l);
     build_route(l);
     l->spawn = vec3(-30.0f, 0.05f, -40.0f);   /* just above the dust: the player settles onto it */
     build_flora(l);

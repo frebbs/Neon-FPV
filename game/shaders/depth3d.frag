@@ -3,10 +3,13 @@
 // lit by a soft sky light from above, a sun, and up to 16 point lights,
 // plus the surface's own glow (emissive, may go above 1 for the bloom),
 // faded into the fog with distance. A PATTERN number picks fine surface
-// detail drawn here per pixel (no texture): panel seams, floor grating,
-// flowing lava, rock, dust, hull plating, glowing glass, or the sky (the
-// starry one of space, or a planet's: a gradient from the horizon to the
-// zenith, the sun and a ringed planet, drifting clouds). The SUN's light
+// detail drawn here per pixel: panel seams, floor grating, flowing lava,
+// rock, dust, hull plating, glowing glass, or the sky (the starry one of
+// space, or a planet's: a gradient from the horizon to the zenith, the sun
+// and a ringed planet, drifting clouds). Over that, a face may have a
+// DETAIL picture (grime, scratches, grain: depth3d_detail.c) projected from
+// its world position along the three axes, shading its colour a little
+// round 1.0 and tilting its normal a little (surface_detail). The SUN's light
 // is taken away where the shadow map (depth3d_shadow.c) says something
 // stands between the point and the sun, and where a cloud's shadow passes;
 // the lamps and the ambient light stay. The fog is thicker low down (height
@@ -25,6 +28,9 @@ layout(location = 5) in vec3 v_shadow_far; // ... and on the FAR one
 // sampler2DShadow is read with a depth to compare: the answer is how lit
 // (0..1), the GPU blending four texels' answers.
 layout(set = 2, binding = 0) uniform sampler2DShadow shadow_map;
+// The detail pictures, one per layer (depth3d_detail.c): r the grey (0.5:
+// no change), g and b its slope across and down (0.5: flat).
+layout(set = 2, binding = 1) uniform sampler2DArray detail_map;
 
 layout(location = 0) out vec4 out_color;
 
@@ -44,6 +50,8 @@ layout(set = 3, binding = 0) uniform Scene {
     vec4 sky_kind;         // rgb: the zenith's colour (SKY_ATMOSPHERE), a: which sky (SKY_ constants)
     vec4 shadow;           // x: one shadow-map texel's height (v; the texture is two maps wide), y: the shadow's strength (0: none)
     vec4 atmos;            // x: cloud speed (m/s), y: cloud cover 0..1, z: fog falloff per metre up, w: sun scatter
+    vec4 detail;           // x: all details' strength, y: their relief (bump)
+    vec4 detail_scale[2];  // repeats per metre of detail 1..8 (x, y, z, w of each); < 0: no picture
     vec4 light_pos[MAX_LIGHTS];     // xyz, w: radius (metres)
     vec4 light_color[MAX_LIGHTS];   // rgb, a: unused
 };
@@ -58,6 +66,12 @@ const float PATTERN_STRIPES = 6.0;
 const float PATTERN_SAND    = 7.0;
 const float PATTERN_HULL    = 8.0;
 const float PATTERN_GLASS   = 9.0;
+
+// A vertex's material code (depth3_material_code): pattern + 16 x detail
+// + 256 x the detail's strength step (63 steps to 2.0).
+const float CODE_DETAIL   = 16.0;
+const float CODE_STRENGTH = 256.0;
+const float STRENGTH_STEP = 2.0 / 63.0;
 
 const float SKY_SPACE      = 0.0;   // Depth3Sky in depth3d.h
 const float SKY_ATMOSPHERE = 1.0;
@@ -184,6 +198,42 @@ float grid_line(vec2 uv, float size, float width)
     return line;
 }
 
+// SURFACE DETAIL. The picture 'layer' read three times, projected along
+// x, y and z from the world point 'p' ('scale' repeats a metre), each
+// weighted by how much the face looks along that axis (to the 4th power:
+// a wall or a floor uses one, a slant blends two). Pictures stand upright
+// on walls (their top up). The derivatives of p ('dpx', 'dpy') are taken
+// once, before any branch, so the GPU picks the right mipmap in all of
+// them. Returns the shade (1 + strength x (grey - 0.5) / 2: about 6 % lighter
+// or darker at one standard deviation of the picture, at strength 1) and
+// tilts 'n' by the picture's slope times 'bump'.
+float surface_detail(vec3 p, vec3 dpx, vec3 dpy, inout vec3 n, float layer, float scale, float strength, float bump)
+{
+    vec3 w = pow(abs(n), vec3(4.0));
+    w /= max(w.x + w.y + w.z, 1e-5);
+    vec3 q = p * scale, qx = dpx * scale, qy = dpy * scale;
+    float grey = 0.0;
+    vec3 slope = vec3(0.0);
+    if (w.x > 0.02) {   // a wall facing east or west: across = z, down = -y
+        vec4 t = textureGrad(detail_map, vec3(q.z, -q.y, layer), vec2(qx.z, -qx.y), vec2(qy.z, -qy.y));
+        grey += w.x * t.r;
+        slope += w.x * vec3(0.0, -(t.b - 0.5), t.g - 0.5);
+    }
+    if (w.y > 0.02) {   // a floor or a ceiling: across = x, down = z
+        vec4 t = textureGrad(detail_map, vec3(q.x, q.z, layer), qx.xz, qy.xz);
+        grey += w.y * t.r;
+        slope += w.y * vec3(t.g - 0.5, 0.0, t.b - 0.5);
+    }
+    if (w.z > 0.02) {   // a wall facing north or south: across = x, down = -y
+        vec4 t = textureGrad(detail_map, vec3(q.x, -q.y, layer), vec2(qx.x, -qx.y), vec2(qy.x, -qy.y));
+        grey += w.z * t.r;
+        slope += w.z * vec3(t.g - 0.5, -(t.b - 0.5), 0.0);
+    }
+    // Only the slope along the surface tilts it (the part along n would not).
+    n = normalize(n - (slope - n * dot(slope, n)) * bump);
+    return 1.0 + strength * (grey - 0.5) * 0.5;
+}
+
 // The sky: stars by direction, a faint band of nebula, and a planet.
 vec3 sky(vec3 dir)
 {
@@ -299,6 +349,9 @@ float bayer4(vec2 pixel)
 
 void main()
 {
+    // How far the world point moves to the next pixel across and down (for
+    // the detail pictures' mipmaps): taken first, while every pixel runs.
+    vec3 dpx = dFdx(v_world), dpy = dFdy(v_world);
     // The pattern is shifted by the see-through itself, so two veils at different
     // stages (smoke puffs of different ages) leave out different pixels and
     // thicken where they overlap, as real smoke does.
@@ -306,7 +359,10 @@ void main()
     vec3 n = normalize(v_normal);
     vec3 albedo = v_albedo;
     float emissive = v_material.x;
-    float pattern = floor(v_material.y + 0.5);
+    float code = floor(v_material.y + 0.5);
+    float pattern = mod(code, CODE_DETAIL);
+    float detail_index = mod(floor(code / CODE_DETAIL), CODE_DETAIL);   // 0: none, else 1..8
+    float detail_amount = floor(code / CODE_STRENGTH) * STRENGTH_STEP;
     vec3 to_eye = eye_time.xyz - v_world;
     float dist = length(to_eye);
 
@@ -367,6 +423,16 @@ void main()
         float frame = grid_line(uv, 1.0, 2.0);
         glow_mod = (0.75 + 0.25 * noise2(uv * 1.5 + vec2(eye_time.w * 0.2, 0.0))) * (1.0 - 0.9 * frame);
         albedo *= 1.0 - 0.7 * frame;
+    }
+
+    // The detail picture over the pattern: shade and relief (none if the
+    // picture is missing: its scale is then below 0).
+    if (detail_index > 0.5 && detail.x > 0.0) {
+        int i = int(detail_index) - 1;
+        float scale = detail_scale[i / 4][i % 4];
+        if (scale > 0.0) {
+            albedo *= surface_detail(v_world, dpx, dpy, n, float(i), scale, detail.x * detail_amount, detail.y * detail_amount);
+        }
     }
 
     // Light: ambient (more on faces that look up), the sun, the point lights.

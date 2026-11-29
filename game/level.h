@@ -52,6 +52,29 @@ typedef struct MaterialDef {
 /* The row for 'm' (an out-of-range one gives MAT_WALL's). Static: never freed. */
 const MaterialDef *material_def(int m);
 
+/* SURFACE DETAIL: the greyscale pictures of fine wear laid over materials
+ * (game/depth3d/depth3d.h's details; the files: scene3d.c). A missing file
+ * leaves its surfaces flat, as they were before details. */
+typedef enum SurfaceDetail {
+    SURFACE_NONE,       /* no picture */
+    SURFACE_GRIME,      /* scuffed, scratched metal: decks, walls, hulls */
+    SURFACE_PLATING,    /* small plates with seams and rivets: trim, crates */
+    SURFACE_CONCRETE,   /* pores, stains, hairline cracks: old stone */
+    SURFACE_ROCK,       /* grainy rock and packed sand */
+    SURFACE_ORGANIC,    /* fibrous alien bark */
+    SURFACE_COUNT
+} SurfaceDetail;
+
+/* Which picture a material wears, and how strongly (1: as tuned by
+ * texture_detail_strength; up to 2). Design, kept in code beside the colours. */
+typedef struct MaterialDetail {
+    SurfaceDetail detail;
+    float         strength;
+} MaterialDetail;
+
+/* The detail of material 'm' (an out-of-range one gives MAT_WALL's). Static. */
+const MaterialDetail *material_detail(int m);
+
 enum { LEVEL_MAX_BRUSHES = 1024, LEVEL_MAX_LIGHTS = 96, LEVEL_MAX_THINGS = 64 };
 
 /* What stands in a level besides its brushes (stage 4): where monsters come
@@ -73,6 +96,10 @@ typedef enum ThingType {
     THING_SHELLS,          /* ammo: a box of shells */
     THING_ROCKETS,         /* ammo: rockets */
     THING_CELLS,           /* ammo: plasma cells */
+    /* Keycards (game/door.h): each opens the locked doors of its colour. */
+    THING_KEY_RED,
+    THING_KEY_BLUE,
+    THING_KEY_YELLOW,
     THING_TYPE_COUNT
 } ThingType;
 
@@ -160,6 +187,33 @@ typedef struct LevelGrid {
     Uint64 wide[LEVEL_MAX_BRUSHES / 64];   /* a bit per brush: tested by every trace */
 } LevelGrid;
 
+/* DOORS (game/door.h has their rules): a slab that slides out of a
+ * doorway when someone comes near. A door is not one of the level's
+ * brushes (those never move, and the drawing keeps their faces for the
+ * whole level); it is a box of its own that the traces test where it is
+ * NOW: level_trace, level_point_solid and level_box_fits see a closed
+ * door as a wall and an open one as gone. A door with a KEY opens only for
+ * the player holding the keycard of that colour. */
+typedef enum KeyColor {
+    KEY_NONE,      /* a plain door: it opens for anyone near (the monsters too) */
+    KEY_RED,
+    KEY_BLUE,
+    KEY_YELLOW,
+    KEY_COUNT
+} KeyColor;
+
+/* A trace that touched door k says LEVEL_DOOR_HIT + k in Trace3.hit (the
+ * brushes' numbers are all below it): level_hit_material tells either. */
+enum { LEVEL_MAX_DOORS = 16, LEVEL_DOOR_HIT = LEVEL_MAX_BRUSHES };
+
+typedef struct LevelDoor {
+    Brush3 slab;        /* its solid box where it stands closed */
+    Vec3   slide;       /* the way it moves to open, its length the distance (metres) */
+    int    key;         /* a KeyColor: KEY_NONE for a plain door */
+    float  open;        /* 0 closed .. 1 open: moved by the rules (game/door.c), read by the traces */
+    float  prev_open;   /* last tick's, so the drawing can blend between ticks */
+} LevelDoor;
+
 typedef struct Level {
     Brush3     brushes[LEVEL_MAX_BRUSHES];
     int        brush_count;
@@ -176,6 +230,8 @@ typedef struct Level {
     int        route_count;
     LevelLook  look;
     LevelGrid  grid;           /* level_index: which brushes are where */
+    LevelDoor  doors[LEVEL_MAX_DOORS];   /* game/door.h: level_door places them */
+    int        door_count;
 } Level;
 
 /* ---- Building --------------------------------------------------------------- */
@@ -237,6 +293,13 @@ void level_trace(const Level *l, Vec3 start, Vec3 end, Vec3 half, Trace3 *t);
 
 /* True if the box (centre, half size) is clear of every brush. */
 bool level_box_fits(const Level *l, Vec3 centre, Vec3 half);
+
+/* Where door 'd''s slab is moved to now: its slide times how open it is. */
+Vec3 level_door_offset(const LevelDoor *d);
+
+/* The material of what a trace touched (t.hit: a brush's number or
+ * LEVEL_DOOR_HIT + a door's); -1 for nothing. */
+int level_hit_material(const Level *l, int hit);
 
 /* True if the box, grown by 'margin', touches a brush of a lava material. */
 bool level_box_touches_lava(const Level *l, Vec3 centre, Vec3 half, float margin);

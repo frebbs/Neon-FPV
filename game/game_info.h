@@ -17,6 +17,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>            /* size_t: the loadout stats hook below */
 #include "audio/sfx.h"         /* SfxId: the sound hook below */
 #include "core/events.h"       /* GameEvent */
 
@@ -57,4 +58,12 @@ void fpv_frame_input(struct World *w, const struct Input *in);
 #define GAME_FRAME_INPUT fpv_frame_input
 
 #define GAME_DEV_HELP "F2  NOCLIP: FLY THROUGH WALLS"
+
+/* The launch screen's "craft" are this game's LOADOUTS (game/ship.h): the
+ * engine's screens say LOADOUT, and the line of numbers under the chosen
+ * one is the game's own (game/ship.c). */
+#define GAME_WORD_CRAFT "LOADOUT"
+struct ShipDef;
+void fpv_loadout_stats(const struct ShipDef *def, char *text, size_t size);
+#define GAME_SHIP_STATS fpv_loadout_stats
 
